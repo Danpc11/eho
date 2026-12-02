@@ -49,7 +49,8 @@ def rebuild_memory(model, ds, passes: int = 2):
 
 def fit_central(model, train, val, epochs=20, lr=2e-3, episodes_per_batch=4, eco_warmup=5,
                 consolidate_every=1, verbose=False, log=None, anchor_lambda: float = 0.0,
-                memory_from=None, rebuild: bool = True, succession: int = 0, schedule: str = "constante"):
+                memory_from=None, rebuild: bool = True, succession: int = 0, schedule: str = "constante",
+                evo=None, ecology_update: bool = True):
     """anchor_lambda > 0: penaliza alejarse de los pesos de partida, λ Σ (w - w0)².
     Sirve al ajustar con datos nuevos para no olvidar lo anterior (regularización tipo L2-SP).
     rebuild: al final, reconstruir memoria plasmodial y mapa de novedad con el codificador final,
@@ -92,9 +93,13 @@ def fit_central(model, train, val, epochs=20, lr=2e-3, episodes_per_batch=4, eco
             else:
                 for b in episode_batches(train, 16, shuffle=False):
                     model.map_visit(b)                              # "dónde he estado"
-        if model.use_ecology and ep >= succession:
+        # ecology_update=False (v0.9.4): no tocar abundancias ni extinciones (ecología congelada)
+        if model.use_ecology and ep >= succession and ecology_update:
             # estadísticas de ecología con lectura en contexto, como en el uso real
-            ecology_epoch(_EpisodicView(model), val, log, allow_extinction=ep >= eco_warmup)
+            # evo (v0.9.3): datos para la selección de expertos, distintos de la validación; si la
+            # validación decide qué expertos viven, deja de ser evidencia independiente
+            ecology_epoch(_EpisodicView(model), evo if evo is not None else val, log,
+                          allow_extinction=ep >= eco_warmup)
         if sched is not None:
             sched.step()
         log.setdefault("perdida", []).append(tot / max(n, 1))
@@ -145,11 +150,24 @@ def evaluate_fewshot(model, ds, k_context, seed=0):
     return {k: v / n for k, v in errs.items()}
 
 
+VARIABLE_BUFFERS = ("novelty_map.", "memory.mpc.")     # únicos buffers que pueden cambiar de tamaño
+
+
 def load_flexible(model, state):
     """Carga un state_dict saltándose los buffers de tamaño variable (nodos de memoria, mapa de novedad),
     que un modelo recién creado tiene vacíos. Sin esto, load_state_dict falla (error presente desde v0.4)."""
     own = model.state_dict()
-    model.load_state_dict({k: v for k, v in state.items() if k in own and own[k].shape == v.shape}, strict=False)
+    skipped = [k for k, v in state.items() if k not in own or own[k].shape != v.shape]
+    bad = [k for k in skipped if not k.startswith(VARIABLE_BUFFERS)]
+    if bad:                                          # v0.9.3: nunca descartar pesos entrenados en silencio
+        raise RuntimeError(f"load_flexible: parámetros incompatibles que no son memorias de tamaño variable: {bad[:5]}")
+    res = model.load_state_dict({k: v for k, v in state.items() if k not in skipped}, strict=False)
+    # v0.9.4: también se revisan las claves que FALTAN en el archivo; un parámetro ausente quedaría con
+    # su inicialización aleatoria sin aviso
+    faltan = [k for k in res.missing_keys if not k.startswith(VARIABLE_BUFFERS)]
+    if faltan:
+        raise RuntimeError(f"load_flexible: faltan parámetros en el estado de origen: {faltan[:5]}")
+    model.claves_omitidas = skipped
     return model
 
 

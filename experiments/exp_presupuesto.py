@@ -21,6 +21,8 @@ import time
 import torch
 
 sys.path.insert(0, ".")
+from eho.procedencia import procedencia, directorio_resultados
+RES = directorio_resultados()
 from eho import Gemelo
 from eho.dominios import concat, subset
 from eho.baselines import select
@@ -39,7 +41,8 @@ DOMINIO = {
     "edp1d": {"nombre": "edp1d", "regimenes": ["difusivo", "advectivo"]},
     "burgers1d": {"nombre": "burgers1d", "regimenes": ["viscoso", "poco_viscoso"]},
 }
-TODAS = ["aleatoria", "novedad_codiciosa", "valor_codicioso", "varianza", "coreset", "colmena", "colmena_v08"]
+TODAS = ["aleatoria", "novedad_codiciosa", "valor_codicioso", "varianza", "coreset", "colmena", "colmena_v08",
+         "colmena_medida"]
 
 
 def stop_regret(col, ref, key="nuevo_escalares"):
@@ -70,26 +73,40 @@ def main():
     n_src = len(base.dominios)
     vk = {"simulador": "pries"} if name == "sangre" else {}         # en sangre, la verdad es un 3er modelo
     known_t, new_t = base.dominio_variante(0, **vk), base.dominio_variante(0, **vk, **NUEVO[name])
-    test_known = concat(*[known_t.generate(1, 10, regs[i % len(regs)], 7000 + i) for i in range(16)])
-    test_new = concat(*[new_t.generate(1, 10, regs[i % len(regs)], 7500 + i) for i in range(16)])
+    # v0.9.4: semillas de prueba y de reserva lejos de las de entrenamiento (1000 s + i), que con
+    # seed = 0 coincidían con las primeras de la reserva (100000 s + 1000 r + i)
+    test_known = concat(*[known_t.generate(1, 10, regs[i % len(regs)], 20_000_000 + 1000 * seed + i) for i in range(16)])
+    test_new = concat(*[new_t.generate(1, 10, regs[i % len(regs)], 20_500_000 + 1000 * seed + i) for i in range(16)])
 
     def pool(r, a):
         kn = base.dominio_variante(a % n_src)
         nw = base.dominio_variante(a % n_src, **NUEVO[name])
-        parts = [kn.generate(1, 8, regs[i % len(regs)], 100000 * seed + 1000 * r + i) for i in range(N_CONOCIDOS)]
+        parts = [kn.generate(1, 8, regs[i % len(regs)], 10_000_000 + 100000 * seed + 1000 * r + i) for i in range(N_CONOCIDOS)]
         cual = kn if (AGOTA >= 0 and r >= AGOTA) else nw           # reserva agotada: los "nuevos" son conocidos
-        parts += [cual.generate(1, 8, regs[i % len(regs)], 100000 * seed + 1000 * r + 500 + i) for i in range(N_NUEVOS)]
+        parts += [cual.generate(1, 8, regs[i % len(regs)], 10_000_000 + 100000 * seed + 1000 * r + 500 + i) for i in range(N_NUEVOS)]
         return concat(*parts)
 
     def evaluate(g):
         k, n = g.evaluar(test_known), g.evaluar(test_new)
+        ck, cn = g.evaluar_colectivo(test_known), g.evaluar_colectivo(test_new)
+        # *_escalares y *_campos: promedio de errores individuales de los agentes (como hasta v0.9.3);
+        # *_ensemble y *_colmena: error del predictor conjunto (v0.9.4)
         return {"conocido_escalares": k["escalares_MAE"], "conocido_campos": k["campos_L2rel"],
-                "nuevo_escalares": n["escalares_MAE"], "nuevo_campos": n["campos_L2rel"]}
+                "nuevo_escalares": n["escalares_MAE"], "nuevo_campos": n["campos_L2rel"],
+                "conocido_ensemble": ck["MAE_ensemble"], "nuevo_ensemble": cn["MAE_ensemble"],
+                "nuevo_colmena": cn["MAE_colmena"], "nuevo_cobertura": cn["cobertura"]}
 
+    from eho.dominios import assert_disjoint
+    for i_tr, tr in enumerate(base.datos_entrenamiento or []):
+        assert_disjoint(tr, pool(0, i_tr), "entrenamiento y reserva")
+        assert_disjoint(tr, test_known, "entrenamiento y prueba")
     res = {"dominio": name, "semilla": seed, "presupuesto_por_ronda": PRESUPUESTO, "rondas": RONDAS,
            "inicial": evaluate(base), "estrategias": {}}
     for strat in strats:
         g = copy.deepcopy(base)
+        if strat == "colmena_medida":                         # v0.10: parar por ganancia medida
+            g.cfg.activo.parada, g.cfg.activo.ganancia = "mvt", "medida"
+            g.cfg.activo.presupuesto_total = RONDAS * PRESUPUESTO
         if strat == "colmena_v08":
             g.cfg.activo.parada = "mvt"                       # forrajeo + urgencia + descubrimiento mínimo
             g.cfg.activo.presupuesto_total = RONDAS * PRESUPUESTO
@@ -97,7 +114,7 @@ def main():
         hist, total = [{"ronda": -1, "acumuladas": 0, **res["inicial"]}], 0
         for r in range(RONDAS):
             pools = [pool(r, a) for a in range(len(g.agentes))]
-            ids = select("colmena" if strat == "colmena_v08" else strat, g, pools[0], PRESUPUESTO, gen=gen)
+            ids = select("colmena" if strat in ("colmena_v08", "colmena_medida") else strat, g, pools[0], PRESUPUESTO, gen=gen)
             n_new = sum(1 for e in ids if e >= N_CONOCIDOS) if not (AGOTA >= 0 and r >= AGOTA) else 0
             if ids:
                 g.incorporar([subset(p, torch.nonzero(torch.isin(p["episode"], torch.tensor(ids))).flatten())
@@ -107,13 +124,14 @@ def main():
             hist.append({"ronda": r, "acumuladas": total, "nuevas": n_new, **ev})
             print(strat, r, total, n_new, {k: round(v, 4) for k, v in ev.items()}, flush=True)
         res["estrategias"][strat] = hist
-    for c in ("colmena", "colmena_v08"):
+    for c in ("colmena", "colmena_v08", "colmena_medida"):
         if c in res["estrategias"] and "valor_codicioso" in res["estrategias"]:
             res[f"{c}_paro"] = stop_regret(res["estrategias"][c], res["estrategias"]["valor_codicioso"])
     res["segundos"] = round(time.time() - t0, 1)
     res["agota_en_ronda"] = AGOTA
     tag = ("" if strats == TODAS else "_" + "-".join(strats)) + (f"_agota{AGOTA}" if AGOTA >= 0 else "")
-    json.dump(res, open(f"results/presupuesto_{name}_s{seed}{tag}.json", "w"), ensure_ascii=False, indent=1)
+    res["procedencia"] = procedencia()
+    json.dump(res, open(f"{RES}/presupuesto_{name}_s{seed}{tag}.json", "w"), ensure_ascii=False, indent=1)
     print("listo", res["segundos"], "s")
 
 

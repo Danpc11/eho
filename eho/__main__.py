@@ -24,7 +24,7 @@ sys.path.insert(0, os.getcwd())          # para dominios propios "paquete.modulo
 
 
 def _cargar_pt(ruta):
-    return torch.load(ruta, map_location="cpu", weights_only=False)
+    return torch.load(ruta, map_location="cpu", weights_only=True)      # datos: solo tensores
 
 
 def cmd_dominios(a):
@@ -80,26 +80,35 @@ def cmd_entrenar(a):
     g = Gemelo(cfg).entrenar()
     if a.prueba:
         print(json.dumps(g.evaluar(_cargar_pt(a.prueba)), indent=1))
-    ruta = g.guardar(a.salida or f"modelos/{cfg.nombre}.eho")
-    print(f"modelo guardado en {ruta}")
+    # v0.9.5: por defecto se guarda un punto de control para REANUDAR (lleva los datos de repaso), porque
+    # el flujo normal sigue con `incorporar`. Desde v0.9.4 un archivo de despliegue se niega a seguir
+    # aprendiendo, y la línea de comandos guardaba despliegue: `incorporar` había dejado de funcionar.
+    modo = "despliegue" if getattr(a, "despliegue", False) else "reanudar"
+    ruta = g.guardar(a.salida or f"modelos/{cfg.nombre}.eho", modo=modo)
+    print(f"modelo guardado en {ruta} (modo {modo})")
+    if modo == "reanudar":
+        print("Para usarlo con info, predecir, proponer o incorporar añada --permitir-pickle (es un archivo propio).")
+    if modo == "reanudar":
+        print("AVISO: este archivo contiene los datos de entrenamiento. Para compartirlo, use --despliegue.")
 
 
-def _gemelo(ruta, dispositivo=None):
+def _gemelo(ruta, dispositivo=None, permitir_pickle=False):
     from .gemelo import Gemelo
-    return Gemelo.cargar(ruta, dispositivo)
+    return Gemelo.cargar(ruta, dispositivo, permitir_pickle=permitir_pickle)
 
 
 def cmd_info(a):
-    print(json.dumps(_gemelo(a.modelo, "cpu").resumen(), ensure_ascii=False, indent=1))
+    print(json.dumps(_gemelo(a.modelo, "cpu", getattr(a, "permitir_pickle", False)).resumen(), ensure_ascii=False, indent=1))
 
 
 def cmd_evaluar(a):
-    g = _gemelo(a.modelo, a.dispositivo)
-    print(json.dumps(g.evaluar(_cargar_pt(a.datos), a.k), indent=1))
+    g = _gemelo(a.modelo, a.dispositivo, getattr(a, "permitir_pickle", False))
+    datos = _cargar_pt(a.datos)
+    print(json.dumps({"agentes": g.evaluar(datos, a.k), "colectivo": g.evaluar_colectivo(datos, a.k)}, indent=1))
 
 
 def cmd_predecir(a):
-    g = _gemelo(a.modelo, a.dispositivo)
+    g = _gemelo(a.modelo, a.dispositivo, getattr(a, "permitir_pickle", False))
     r = g.predecir(_cargar_pt(a.consulta), _cargar_pt(a.contexto) if a.contexto else None)
     if a.salida:
         torch.save(r, a.salida)
@@ -110,7 +119,7 @@ def cmd_predecir(a):
 
 
 def cmd_proponer(a):
-    g = _gemelo(a.modelo, a.dispositivo)
+    g = _gemelo(a.modelo, a.dispositivo, getattr(a, "permitir_pickle", False))
     elegidos = g.proponer(_cargar_pt(a.candidatos), a.presupuesto)
     print(json.dumps({"elegidos": elegidos,
                       "mensaje": "nada vale la pena simular" if not elegidos else f"{len(elegidos)} a simular"},
@@ -118,11 +127,12 @@ def cmd_proponer(a):
 
 
 def cmd_incorporar(a):
-    g = _gemelo(a.modelo, a.dispositivo)
+    g = _gemelo(a.modelo, a.dispositivo, getattr(a, "permitir_pickle", False))
     if a.repaso:
         g.datos_entrenamiento = [_cargar_pt(p) for p in a.repaso]
     g.incorporar(_cargar_pt(a.nuevos))
-    print(f"modelo actualizado en {g.guardar(a.salida or a.modelo)}")
+    modo = "despliegue" if getattr(a, "despliegue", False) else "reanudar"
+    print(f"modelo actualizado en {g.guardar(a.salida or a.modelo, modo=modo)} (modo {modo})")
 
 
 def main(argv=None):
@@ -147,6 +157,9 @@ def main(argv=None):
         s = sub.add_parser(nombre, help=ayuda)
         s.add_argument("modelo")
         s.add_argument("--dispositivo")
+        s.add_argument("--permitir-pickle", action="store_true",
+                       help="cargar un punto de control de entrenamiento (pickle). Solo archivos propios: "
+                            "un pickle ajeno puede ejecutar código")
         if nombre == "evaluar":
             s.add_argument("datos"); s.add_argument("-k", type=int, default=2)
         if nombre == "predecir":
@@ -157,6 +170,9 @@ def main(argv=None):
         if nombre == "incorporar":
             s.add_argument("nuevos"); s.add_argument("-o", "--salida")
             s.add_argument("--repaso", nargs="*", help="datos de entrenamiento originales para repasar")
+        if nombre in ("entrenar", "incorporar"):
+            s.add_argument("--despliegue", action="store_true",
+                           help="guardar solo para inferencia (sin datos; no podrá seguir aprendiendo)")
         s.set_defaults(f=fn)
     a = p.parse_args(argv)
     a.f(a)

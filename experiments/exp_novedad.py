@@ -22,6 +22,8 @@ import time
 import torch
 
 sys.path.insert(0, ".")
+from eho.procedencia import procedencia, directorio_resultados
+RES = directorio_resultados()
 from eho import Gemelo
 from eho.dominios import concat
 from eho.baselines import novelty_detectors, auroc_ic, episode_mean
@@ -46,10 +48,10 @@ def build_sets(g, name, seed, n_ep=16, per=8):
     vis_d = g.dominio_variante(0, **s["visible"].get("cambios", {}))
     hid_d = g.dominio_variante(0, **s["oculto"].get("cambios", {}))
     mk = lambda d, reg_fn, base: concat(*[d.generate(1, per, reg_fn(i), base + i) for i in range(n_ep)])
-    known = mk(known_d, lambda i: regs[i % len(regs)], 9000 + 100 * seed)
-    visible = mk(vis_d, lambda i: regs[i % len(regs)], 9300 + 100 * seed)
+    known = mk(known_d, lambda i: regs[i % len(regs)], 40_000_000 + 1000 * seed)
+    visible = mk(vis_d, lambda i: regs[i % len(regs)], 40_300_000 + 1000 * seed)
     hreg = s["oculto"].get("regimen")
-    hidden = mk(hid_d, (lambda i: hreg) if hreg else (lambda i: regs[i % len(regs)]), 9600 + 100 * seed)
+    hidden = mk(hid_d, (lambda i: hreg) if hreg else (lambda i: regs[i % len(regs)]), 40_600_000 + 1000 * seed)
     return known, visible, hidden
 
 
@@ -75,7 +77,7 @@ def main():
     for k in S:
         S[k]["inspeccion_con_etiquetas"] = insp[k]
     # v0.8: centinela (sorpresa normalizada ACh/NE + martingala conformal) y sondeo activo
-    calib = concat(*[g.dominio_variante(0).generate(1, 8, regs_[i % len(regs_)], 8500 + 100 * seed + i)
+    calib = concat(*[g.dominio_variante(0).generate(1, 8, regs_[i % len(regs_)], 41_000_000 + 1000 * seed + i)
                      for i, regs_ in [(i, g.cfg.dominio.regimenes) for i in range(60)]])
     cen = Centinela(g.agentes, g.escala, k=None).fit(calib, seed=seed)
     sets = {"conocido": known, "visible": visible, "oculto": hidden}
@@ -84,6 +86,8 @@ def main():
         ne, lm, eps_ = cen.episode_scores(ds, seed=seed)
         bcast = lambda v: torch.stack([v[eps_ == e][0] for e in ds["episode"]])
         S[k]["centinela_sorpresa"] = bcast(ne)
+        zs = cen.scores(ds, seed=seed)                                   # línea base clásica (v0.9.6)
+        S[k]["cusum_por_paciente"] = bcast(torch.tensor([cen.cusum(zs[ds["episode"] == e]) for e in eps_]))
         S[k]["centinela_martingala"] = bcast(lm)
         alarmas[k] = float((lm >= torch.log(torch.tensor(1 / cen.alpha))).float().mean())
         for nombre, aleat in (("sondeo_aleatorio_3", True), ("sondeo_activo_3", False)):
@@ -94,7 +98,7 @@ def main():
     # v0.9.2: alarma por paciente con p-valor conformal entre pacientes; 64 conocidos extra para medir
     # bien la tasa de falsas alarmas
     extra = concat(*[g.dominio_variante(0).generate(1, 8, g.cfg.dominio.regimenes[i % len(g.cfg.dominio.regimenes)],
-                                                     7700 + 100 * seed + i) for i in range(64)])
+                                                     42_000_000 + 1000 * seed + i) for i in range(64)])
     res["alarma_por_paciente"] = {k: float(cen.patient_alarms(ds, seed=seed)[0].float().mean())
                                   for k, ds in {**sets, "conocido_64": extra}.items()}
     res["n_calibracion_pacientes"] = int(cen.cal_ep.numel())
@@ -109,7 +113,8 @@ def main():
             row[shift] = {"auroc": a, "ic95": [lo, hi], "auroc_episodio": ae, "ic95_episodio": [loe, hie]}
         res["detectores"][det] = row
     res["segundos"] = round(time.time() - t0, 1)
-    out = f"results/novedad_{name}{ETQ}_s{seed}.json"
+    out = f"{RES}/novedad_{name}{ETQ}_s{seed}.json"
+    res["procedencia"] = procedencia()
     json.dump(res, open(out, "w"), ensure_ascii=False, indent=1)
     print(f"{name} s{seed} ({res['segundos']} s)")
     print(f"{'detector':28s} {'visible':>16s} {'oculto':>16s}")

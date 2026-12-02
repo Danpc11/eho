@@ -17,6 +17,8 @@ import time
 import torch
 
 sys.path.insert(0, ".")
+from eho.procedencia import procedencia, directorio_resultados
+RES = directorio_resultados()
 from eho.dominios import Sangre, concat, subset
 from eho.central import EHOCentral
 from eho.train_central import fit_central, evaluate_fewshot
@@ -56,7 +58,8 @@ def main():
         res["variantes"][name] = {"etapas": rows, "error_final_medio": sum(final[k] for k in TASKS) / 3,
                                   "olvido_sano": final["sano"] - rows[0]["sano"]}
     res["segundos"] = round(time.time() - t0, 1)
-    json.dump(res, open(f"results/ecologia_s{seed}.json", "w"), ensure_ascii=False, indent=1)
+    res["procedencia"] = procedencia()
+    json.dump(res, open(f"{RES}/ecologia_s{seed}.json", "w"), ensure_ascii=False, indent=1)
     print("listo", res["segundos"])
 
 

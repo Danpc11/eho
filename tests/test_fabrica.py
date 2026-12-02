@@ -101,5 +101,5 @@ def test_cli_nuevo_dominio_y_entrenar(tmp_path):
     (tmp_path / "configs" / "prueba_x.yaml").write_text(cfg)
     out = run("entrenar", "configs/prueba_x.yaml", "-o", "m.eho", "--dispositivo", "cpu")
     assert (tmp_path / "m.eho").exists(), out.stderr
-    info = run("info", "m.eho")
+    info = run("info", "m.eho", "--permitir-pickle")      # punto de control propio (v0.9.7)
     assert "prueba_x" in info.stdout

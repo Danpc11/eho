@@ -77,6 +77,7 @@ class Burgers1D(Dominio):
     d_cond = 1
     n_fields = 1
     n_scalars = 2
+    malla_regular = True
     expert = "generico"
     regimes = ["viscoso", "intermedio", "poco_viscoso"]
 

@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from eho.memory.plasmodial import PlasmodialMemory
-from eho.colony import ltt_threshold, binom_pvalue
+from eho.colony import heuristic_threshold as ltt_threshold, binom_pvalue
 from eho.dominios.burgers1d import solve_burgers, Burgers1D
 from eho.data.synthetic import pries_in_vitro, ground_truth, sample_theta
 from eho.baselines import auroc, Mahalanobis, knn_score

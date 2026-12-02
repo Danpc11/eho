@@ -1,0 +1,221 @@
+{
+ "dominio": "sangre",
+ "semilla": 1,
+ "epocas": 25,
+ "tasa": "coseno",
+ "modelos": {
+  "eho": {
+   "k=0": {
+    "campos_L2rel": 0.05423367644349734,
+    "escalares_MAE": 0.026498476415872572
+   },
+   "k=2": {
+    "campos_L2rel": 0.05392728611826897,
+    "escalares_MAE": 0.012757843248546124
+   },
+   "k=5": {
+    "campos_L2rel": 0.05470551656825202,
+    "escalares_MAE": 0.011967538164130279
+   },
+   "adaptacion": "memoria",
+   "parametros": 204347,
+   "segundos_entrenamiento": 64.7,
+   "parametros_compacto": 56297
+  },
+  "eho_nucleo_atencion": {
+   "k=0": {
+    "campos_L2rel": 0.06636800989508629,
+    "escalares_MAE": 0.026014123779411116
+   },
+   "k=2": {
+    "campos_L2rel": 0.06631815582513809,
+    "escalares_MAE": 0.02153423901647329
+   },
+   "k=5": {
+    "campos_L2rel": 0.06709292424576623,
+    "escalares_MAE": 0.019284234728131976
+   },
+   "adaptacion": "memoria",
+   "parametros": 255130,
+   "segundos_entrenamiento": 56.7,
+   "parametros_compacto": 107080
+  },
+  "eho_atencion_compartida": {
+   "k=0": {
+    "campos_L2rel": 0.0652011235555013,
+    "escalares_MAE": 0.031205235545833907
+   },
+   "k=2": {
+    "campos_L2rel": 0.06562899976968765,
+    "escalares_MAE": 0.014817468933761119
+   },
+   "k=5": {
+    "campos_L2rel": 0.06660801683153425,
+    "escalares_MAE": 0.013860773960394519
+   },
+   "adaptacion": "memoria",
+   "parametros": 217210,
+   "segundos_entrenamiento": 52.6,
+   "parametros_compacto": 69160
+  },
+  "eho_sin_nucleo": {
+   "k=0": {
+    "campos_L2rel": 0.08786849031845728,
+    "escalares_MAE": 0.027078420234223206
+   },
+   "k=2": {
+    "campos_L2rel": 0.08763478755950928,
+    "escalares_MAE": 0.010394077133387327
+   },
+   "k=5": {
+    "campos_L2rel": 0.08879562275750297,
+    "escalares_MAE": 0.009490983826773507
+   },
+   "adaptacion": "memoria",
+   "parametros": 198250,
+   "segundos_entrenamiento": 57.3,
+   "parametros_compacto": 50200
+  },
+  "eho_sin_memoria": {
+   "k=0": {
+    "campos_L2rel": 0.0450965516269207,
+    "escalares_MAE": 0.025211703901489576
+   },
+   "k=2": {
+    "campos_L2rel": 0.0484826135635376,
+    "escalares_MAE": 0.01749590624123812,
+    "segundos_por_episodio": 0.36556800170001225,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "k=5": {
+    "campos_L2rel": 0.04211257110748972,
+    "escalares_MAE": 0.013823672091322285,
+    "segundos_por_episodio": 0.43607386370002815,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "adaptacion": "ajuste fino",
+   "parametros": 191978,
+   "segundos_entrenamiento": 33.9
+  },
+  "mlp_por_punto": {
+   "k=0": {
+    "campos_L2rel": 0.050832217931747435,
+    "escalares_MAE": 0.02395583288744092
+   },
+   "k=2": {
+    "campos_L2rel": 0.06469312146306037,
+    "escalares_MAE": 0.011584056317806244,
+    "segundos_por_episodio": 0.1347581932000253,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "k=5": {
+    "campos_L2rel": 0.05290261421884809,
+    "escalares_MAE": 0.007960601443690913,
+    "segundos_por_episodio": 0.16358353375002252,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "adaptacion": "ajuste fino",
+   "parametros": 117252,
+   "segundos_entrenamiento": 12.6
+  },
+  "fno": {
+   "no_aplica": "FNO exige una malla 1D uniforme; el dominio 'sangre' es una nube de puntos"
+  },
+  "deeponet": {
+   "k=0": {
+    "campos_L2rel": 0.08500142718354861,
+    "escalares_MAE": 0.024019994586706162
+   },
+   "k=2": {
+    "campos_L2rel": 0.08634298503398895,
+    "escalares_MAE": 0.010441391058266162,
+    "segundos_por_episodio": 0.08302421104999666,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "k=5": {
+    "campos_L2rel": 0.08475680478981563,
+    "escalares_MAE": 0.0065764689019748145,
+    "segundos_por_episodio": 0.11345100534999801,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "adaptacion": "ajuste fino",
+   "parametros": 57124,
+   "segundos_entrenamiento": 4.5
+  },
+  "transolver": {
+   "k=0": {
+    "campos_L2rel": 0.04394680721064408,
+    "escalares_MAE": 0.023781251255422832
+   },
+   "k=2": {
+    "campos_L2rel": 0.05372907251119614,
+    "escalares_MAE": 0.014302658177912235,
+    "segundos_por_episodio": 0.29286848005000365,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "k=5": {
+    "campos_L2rel": 0.04350894221237728,
+    "escalares_MAE": 0.008724591907645974,
+    "segundos_por_episodio": 0.3073340116000395,
+    "hiperparametros": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "todo"
+    }
+   },
+   "adaptacion": "ajuste fino",
+   "parametros": 80827,
+   "segundos_entrenamiento": 17.9
+  }
+ },
+ "segundos": 386.7,
+ "procedencia": {
+  "version": "0.10.2",
+  "commit": "49a81a6668898d4c736b910eea66a5e8631fe780",
+  "cambios_sin_confirmar": true,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cu132",
+  "python": "3.13.18",
+  "dispositivo": "cpu",
+  "gpu": null,
+  "hilos_cpu": 1,
+  "entorno": {
+   "EHO_TASA": "coseno",
+   "EHO_RESULTADOS": "corridas/v0.10.2",
+   "EHO_DEVICE": "cpu"
+  },
+  "fecha_utc": "2026-12-02T18:14:16+00:00"
+ }
+}

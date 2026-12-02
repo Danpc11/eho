@@ -1,3 +1,400 @@
+# Resultados v0.10.2: líneas base de operador y ablación del núcleo (2 de diciembre de 2026)
+
+Tres semillas por dominio; CPU; datos sintéticos; 25 épocas; 80 pacientes de entrenamiento de dos
+regímenes; prueba en 20 pacientes de un régimen intermedio no visto. Mismos datos, optimizador y pérdida
+para todos. Las líneas base son implementaciones compactas propias (`eho/operadores.py`), no los códigos
+oficiales. Con k mediciones, los modelos con memoria leen el contexto sin gradiente; los demás se ajustan
+por paciente (pasos y tasa elegidos en validación). Media [intervalo del 95 % por remuestreo
+entre 3 semillas, que con tan pocas es casi el mínimo y el máximo]. Archivos: `results/lineas_base_*.json`. Parámetros del EHO: tras compactar expertos.
+
+### burgers1d (3 semillas)
+
+| Modelo | Adaptación | Parámetros | Escalares k=0 | k=2 | k=5 | Campos k=0 | k=5 | Entrenar (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | memoria | 54,405 | 0.308 [0.259, 0.380] | 0.285 [0.252, 0.341] | 0.242 [0.188, 0.315] | 0.494 [0.454, 0.562] | 0.477 [0.421, 0.569] | 44 |
+| EHO, núcleo de atención | memoria | 105,188 | 0.326 [0.226, 0.386] | 0.270 [0.257, 0.286] | 0.237 [0.214, 0.262] | 0.548 [0.533, 0.573] | 0.518 [0.487, 0.548] | 42 |
+| EHO, atención compartida | memoria | 67,268 | 0.304 [0.291, 0.317] | 0.267 [0.230, 0.297] | 0.242 [0.210, 0.276] | 0.514 [0.480, 0.531] | 0.515 [0.505, 0.534] | 44 |
+| EHO, sin núcleo | memoria | 48,308 | 0.323 [0.273, 0.374] | 0.291 [0.273, 0.319] | 0.278 [0.246, 0.327] | 0.526 [0.507, 0.541] | 0.484 [0.464, 0.514] | 42 |
+| EHO, sin memoria | ajuste fino | 180,626 | 0.298 [0.276, 0.330] | 0.318 [0.311, 0.328] | 0.281 [0.257, 0.297] | 0.507 [0.497, 0.527] | 0.465 [0.454, 0.476] | 22 |
+| MLP por punto | ajuste fino | 116,611 | 0.343 [0.329, 0.358] | 0.412 [0.380, 0.435] | 0.363 [0.338, 0.401] | 0.637 [0.619, 0.650] | 0.658 [0.637, 0.696] | 12 |
+| FNO | ajuste fino | 62,179 | 0.267 [0.242, 0.290] | 0.239 [0.233, 0.246] | 0.215 [0.192, 0.228] | 0.342 [0.292, 0.381] | 0.204 [0.197, 0.212] | 10 |
+| DeepONet | ajuste fino | 61,251 | 0.368 [0.337, 0.396] | 0.344 [0.290, 0.403] | 0.318 [0.302, 0.344] | 0.460 [0.445, 0.473] | 0.443 [0.428, 0.459] | 4 |
+| Transolver | ajuste fino | 80,442 | 0.314 [0.271, 0.387] | 0.327 [0.293, 0.361] | 0.285 [0.258, 0.319] | 0.565 [0.475, 0.723] | 0.489 [0.448, 0.571] | 20 |
+
+### edp1d (3 semillas)
+
+| Modelo | Adaptación | Parámetros | Escalares k=0 | k=2 | k=5 | Campos k=0 | k=5 | Entrenar (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | memoria | 54,725 | 0.127 [0.112, 0.156] | 0.113 [0.100, 0.124] | 0.110 [0.099, 0.117] | 0.656 [0.608, 0.682] | 0.647 [0.576, 0.733] | 31 |
+| EHO, núcleo de atención | memoria | 105,508 | 0.111 [0.098, 0.119] | 0.110 [0.101, 0.123] | 0.109 [0.097, 0.122] | 0.755 [0.752, 0.760] | 0.760 [0.749, 0.781] | 28 |
+| EHO, atención compartida | memoria | 67,588 | 0.111 [0.092, 0.137] | 0.111 [0.089, 0.125] | 0.110 [0.091, 0.131] | 0.667 [0.623, 0.724] | 0.681 [0.653, 0.726] | 30 |
+| EHO, sin núcleo | memoria | 48,628 | 0.119 [0.101, 0.152] | 0.121 [0.101, 0.134] | 0.117 [0.100, 0.132] | 0.726 [0.686, 0.750] | 0.755 [0.695, 0.807] | 25 |
+| EHO, sin memoria | ajuste fino | 180,626 | 0.123 [0.116, 0.132] | 0.159 [0.153, 0.162] | 0.139 [0.123, 0.148] | 0.618 [0.605, 0.634] | 0.607 [0.586, 0.629] | 14 |
+| MLP por punto | ajuste fino | 116,611 | 0.135 [0.130, 0.142] | 0.150 [0.139, 0.158] | 0.144 [0.141, 0.146] | 0.769 [0.745, 0.788] | 0.767 [0.763, 0.774] | 8 |
+| FNO | ajuste fino | 62,179 | 0.149 [0.121, 0.192] | 0.149 [0.122, 0.197] | 0.130 [0.118, 0.144] | 0.515 [0.487, 0.529] | 0.339 [0.332, 0.349] | 7 |
+| DeepONet | ajuste fino | 61,251 | 0.139 [0.134, 0.145] | 0.147 [0.145, 0.151] | 0.142 [0.129, 0.152] | 0.594 [0.583, 0.602] | 0.568 [0.561, 0.576] | 3 |
+| Transolver | ajuste fino | 80,442 | 0.124 [0.102, 0.145] | 0.144 [0.137, 0.148] | 0.121 [0.110, 0.131] | 0.613 [0.581, 0.634] | 0.571 [0.534, 0.608] | 14 |
+
+### sangre (decaimiento coseno) (3 semillas)
+
+| Modelo | Adaptación | Parámetros | Escalares k=0 | k=2 | k=5 | Campos k=0 | k=5 | Entrenar (s) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | memoria | 56,297 | 0.028 [0.024, 0.032] | 0.016 [0.013, 0.017] | 0.014 [0.012, 0.015] | 0.052 [0.051, 0.054] | 0.052 [0.051, 0.055] | 40 |
+| EHO, núcleo de atención | memoria | 107,080 | 0.032 [0.025, 0.045] | 0.022 [0.010, 0.034] | 0.020 [0.010, 0.032] | 0.058 [0.053, 0.066] | 0.058 [0.053, 0.067] | 37 |
+| EHO, atención compartida | memoria | 69,160 | 0.029 [0.025, 0.031] | 0.015 [0.013, 0.017] | 0.014 [0.013, 0.015] | 0.059 [0.052, 0.065] | 0.058 [0.052, 0.067] | 37 |
+| EHO, sin núcleo | memoria | 50,200 | 0.027 [0.025, 0.029] | 0.010 [0.010, 0.011] | 0.010 [0.009, 0.011] | 0.078 [0.072, 0.088] | 0.078 [0.071, 0.089] | 41 |
+| EHO, sin memoria | ajuste fino | 191,978 | 0.030 [0.025, 0.034] | 0.019 [0.017, 0.020] | 0.014 [0.013, 0.014] | 0.049 [0.045, 0.052] | 0.043 [0.038, 0.048] | 29 |
+| MLP por punto | ajuste fino | 117,252 | 0.087 [0.024, 0.209] | 0.075 [0.012, 0.201] | 0.073 [0.006, 0.204] | 0.052 [0.051, 0.054] | 0.055 [0.053, 0.057] | 17 |
+| FNO | no aplica (sin malla regular) | | | | | | | |
+| DeepONet | ajuste fino | 57,124 | 0.028 [0.024, 0.033] | 0.012 [0.010, 0.013] | 0.006 [0.006, 0.007] | 0.087 [0.085, 0.089] | 0.086 [0.085, 0.087] | 6 |
+| Transolver | ajuste fino | 80,827 | 0.028 [0.024, 0.032] | 0.016 [0.014, 0.018] | 0.008 [0.008, 0.009] | 0.045 [0.043, 0.048] | 0.046 [0.044, 0.050] | 25 |
+
+## Lectura (3 semillas: orientativa, no concluyente)
+
+- **Campos: FNO gana con mucha diferencia donde hay malla.** Error relativo con k = 5: 0.20 frente a 0.48
+  del EHO en Burgers y 0.34 frente a 0.65 en advección-difusión, en las 3 semillas de cada dominio. El
+  EHO no es competitivo en la predicción de campos sobre malla regular.
+- **La memoria del EHO no adapta los campos.** Su error de campos es igual con k = 0 que con k = 5 en los
+  tres dominios: la memoria guarda y corrige escalares. El ajuste fino sí usa los campos medidos del
+  paciente (FNO pasa de 0.34 a 0.20 en Burgers).
+- **Escalares, sangre: el ajuste fino de DeepONet y de Transolver gana con k = 5** (0.006 y 0.008 frente
+  a 0.014 del EHO, 3 de 3 semillas). Con k = 2 están empatados (0.012 a 0.016).
+- **Escalares, advección-difusión: el EHO gana a todas las líneas base ajustadas** (0.110 frente a 0.121
+  a 0.144; 3 de 3 semillas frente a FNO, DeepONet y MLP). En Burgers, EHO y FNO empatan.
+- **Ablación del núcleo de Hopfield: no hay evidencia de que aporte exactitud.** En escalares, Hopfield,
+  atención convencional, atención compartida y sin núcleo quedan dentro del ruido entre semillas; en
+  sangre, el modelo SIN núcleo es mejor en las 3 semillas (0.010 frente a 0.014). En campos, el núcleo de
+  Hopfield es mejor que no tener núcleo en sangre y en advección-difusión (3 de 3) y que la atención
+  convencional en advección-difusión (3 de 3), pero no en Burgers. Cuesta lo mismo entrenarlo.
+- **Lo que sí distingue al EHO** es adaptarse sin gradiente (una lectura de memoria, sin copia del modelo
+  ni optimizador por paciente) y con menos parámetros tras compactar. La exactitud no lo distingue.
+- La prueba de no inferioridad prerregistrada no es evaluable con 3 semillas (mínimo 5).
+
+## Advertencias
+
+- Líneas base de tamaño reducido y sin búsqueda de hiperparámetros de arquitectura; el EHO tampoco la tuvo.
+- La rejilla del ajuste fino es pequeña (10 o 30 pasos; tasa 0.001 o 0.003; todos los pesos).
+- MLP por punto en sangre tiene una semilla que no converge (0.209); su media no es representativa.
+- FNO no aplica a sangre (nube de puntos sin malla). No se probaron MAML ni MC dropout.
+
+---
+
+# Resultados v0.10.1: auditoría de la v0.10.0 (2 de diciembre de 2026)
+
+Detalle en `docs/AUDITORIA_v0.10.md`. Una semilla; CPU; datos sintéticos.
+
+**Se retira un resultado de la v0.10.0.** "La regla de parada con ganancia medida se detiene a las 12
+simulaciones" (sección C de la v0.10, más abajo) lo producían dos defectos de la referencia (apartaba
+siempre los casos nuevos y no los contaba en la primera ronda). Corregidos, la regla no se detuvo: usó
+las 24 simulaciones (error del ensamble en lo nuevo 0.621; codicioso 0.644). El riesgo tras cada
+reajuste oscila más (0.47 a 0.64) que la ganancia que se quiere medir.
+
+**Tolerancias prerregistradas (propuestas, sin confirmar).** Sangre: falla el 0.8 % de las predicciones
+y el certificado se obtiene aceptando todo. Burgers: falla el 10.3 % y con 90 pacientes de calibración no
+se certifica nada, ni con riesgo 0.2. Advección-difusión: sin medir.
+
+**Este archivo estuvo truncado de la v0.9.5 a la v0.10.0** (cada versión solo traía su propia sección).
+Se reconstruyó a partir de los zips entregados; no se perdió nada.
+
+Los resultados A y B de la v0.10 (memoria bayesiana y qué medir) no dependen de los defectos corregidos.
+
+---
+
+# Resultados v0.10: memoria bayesiana, diseño de mediciones y ganancia medida (27 de noviembre de 2026)
+
+Detalle en `docs/v0.10_MEMORIA_BAYESIANA_Y_PRERREGISTRO.md`. **Una semilla por dominio, en CPU y con
+datos sintéticos: indicativo.** 30 pacientes (mitad de un régimen intermedio no visto); de cada uno, 4
+condiciones objetivo y 8 candidatas a medirse. Error absoluto medio en el objetivo.
+
+## A. Adaptación con pocas mediciones (elegidas al azar)
+
+| Dominio | Método | k = 0 | k = 1 | k = 2 | k = 5 |
+|---|---|---|---|---|---|
+| burgers1d | Sin mediciones (base) | 0.5099 | 0.5099 | 0.5099 | 0.5099 |
+| burgers1d | Memoria del EHO | 0.5099 | 0.3220 | 0.3020 | 0.2775 |
+| burgers1d | Memoria bayesiana | 0.5099 | 0.2434 | 0.2373 | 0.1914 |
+| burgers1d | Cobertura del intervalo del 95 % (bayesiana) | 1.00 | 0.99 | 0.97 | 0.98 |
+| sangre | Sin mediciones (base) | 0.0419 | 0.0419 | 0.0419 | 0.0419 |
+| sangre | Memoria del EHO | 0.0419 | 0.0283 | 0.0255 | 0.0252 |
+| sangre | Memoria bayesiana | 0.0419 | 0.0144 | 0.0105 | 0.0073 |
+| sangre | Cobertura del intervalo del 95 % (bayesiana) | 1.00 | 0.98 | 0.98 | 0.99 |
+
+- La memoria bayesiana reduce el error frente a la memoria del EHO en los dos dominios y en todos los k.
+- Su intervalo del 95 % cubre entre el 97 % y el 99 %: la incertidumbre está bien calibrada, algo conservadora.
+- No hay ningún paso de gradiente al adaptar: es álgebra lineal de r x r por paciente.
+
+## B. Qué medirle a un paciente (predicción con la memoria bayesiana)
+
+| Dominio | Criterio para elegir | 1 medición | 2 mediciones | 3 mediciones |
+|---|---|---|---|---|
+| burgers1d | Al azar | 0.2625 | 0.2326 | 0.2078 |
+| burgers1d | Desacuerdo entre agentes | 0.2720 | 0.2107 | 0.2079 |
+| burgers1d | D-óptimo | 0.2014 | 0.1968 | 0.1966 |
+| burgers1d | Orientado al objetivo | 0.1996 | 0.1959 | 0.1932 |
+| sangre | Al azar | 0.0142 | 0.0093 | 0.0094 |
+| sangre | Desacuerdo entre agentes | 0.0121 | 0.0099 | 0.0088 |
+| sangre | D-óptimo | 0.0122 | 0.0092 | 0.0080 |
+| sangre | Orientado al objetivo | 0.0113 | 0.0084 | 0.0077 |
+
+- Elegir por información (D-óptimo u orientado al objetivo) supera al azar y al desacuerdo entre agentes.
+  En Burgers, UNA medición bien elegida da el error de TRES al azar.
+- El desacuerdo entre agentes (el sondeo de v0.8) no es consistentemente mejor que el azar: gana en unos
+  casos y pierde en otros, como ya se vio en v0.9.1.
+- La diferencia entre D-óptimo y orientado al objetivo es pequeña aquí, porque el objetivo son otras
+  condiciones del mismo paciente; debería crecer cuando el objetivo sea una cantidad derivada (perfusión).
+
+## C. Regla de parada con ganancia medida (Burgers, reserva que se agota en la ronda 2)
+
+| Regla de parada | Simulaciones usadas | Error en lo nuevo (agentes) | Error en lo nuevo (ensamble) |
+|---|---|---|---|
+| Sorpresa (v0.9) | 16 de 24 | 0.678 | 0.654 |
+| Ganancia medida (v0.10) | 12 de 24 | 0.577 | 0.537 |
+
+- Con ganancia medida la campaña se detiene a las 12 simulaciones, justo cuando la reserva deja de traer
+  casos nuevos; con la sorpresa seguía hasta 16. Es un ahorro del 50 % frente al presupuesto de 24.
+- El error final no es peor (0.577 frente a 0.678), aunque de esas 12 simulaciones 3 se apartaron como
+  referencia y no se usaron para aprender. Que sea MENOR es probablemente ruido de una semilla.
+- "Agentes" es el promedio de los errores individuales; "ensamble", el error de la media de predicciones.
+- Una semilla y un dominio: hay que repetirlo antes de afirmarlo, y con la prueba de no inferioridad
+  prerregistrada frente al codicioso con presupuesto completo (que aquí no se corrió).
+
+## Advertencias
+
+- La comparación A no incluye el ajuste fino afinado ni el árbitro en este mismo protocolo: hay que
+  añadirlos antes de afirmar que la memoria bayesiana es la mejor opción.
+- La memoria bayesiana no participa todavía en la abstención certificada ni en el centinela.
+- Advección-difusión no se corrió en esta ronda.
+
+---
+
+# Resultados v0.9.7: cuarta auditoría externa (27 de noviembre de 2026)
+
+Detalle en `docs/AUDITORIA_EXTERNA_v0.9.6.md`. Esta versión corrige errores de método y de código; no
+trae resultados nuevos salvo dos comprobaciones.
+
+## Señal de abstención elegida solo con la referencia (sangre, semilla 1)
+
+La señal se elige con el conjunto de referencia y se congela antes de mirar calibración y prueba:
+**clasificador** (AUROC 0.94 en la referencia). El certificado es por observación
+(una consulta al azar por paciente); las otras dos columnas son lecturas clínicas NO certificadas.
+
+| Riesgo pedido | Cobertura certificada | Riesgo por observación | Riesgo medio por paciente | Pacientes con algún fallo |
+|---|---|---|---|---|
+| 0.1 | nada | — | — | — |
+| 0.2 | 54% | 0.11 | 0.12 | 24% |
+| 0.3 | 97% | 0.26 | 0.26 | 60% |
+
+Lectura: que el riesgo por observación esté acotado no significa que un paciente no tenga ningún fallo.
+Para afirmar algo por paciente hay que certificar con esa unidad. Una semilla: orientativo.
+
+## Energía del núcleo de Hopfield: descenso garantizado
+
+Con el paso por defecto (α = 0.1), 0 % de pasos con energía creciente (como en v0.9.6). Con pasos
+grandes (α = 2 y α = 20) el paso fijo viola en ~25 % de los pasos; el modo `armijo` da 0 % en todos los
+casos, por construcción. Con α = 0.1 ambos modos dan exactamente la misma energía final.
+
+## Sin cambios en los resultados anteriores
+
+La inspección unificada no cambia los números con 2 mediciones de contexto (la corrida de comprobación
+reproduce los de la v0.9.6); sí cambia el comportamiento con 5. Los resultados previos a la v0.9.4 siguen
+pendientes de regenerar.
+
+---
+
+# Resultados v0.9.6: corrección de los errores que persistían (27 de noviembre de 2026)
+
+Detalle en `docs/PENDIENTES_v0.9.6.md`.
+
+## Señales de abstención (2 semillas por dominio): AUROC para detectar predicciones fallidas
+
+| Señal de confianza | burgers1d | edp1d | sangre |
+|---|---|---|---|
+| desviacion | 0.70 | 0.49 | 0.69 |
+| mad | 0.61 | 0.48 | 0.58 |
+| distancia | 0.70 | 0.49 | 0.69 |
+| inspeccion | 0.53 | 0.46 | 0.73 |
+| confianza | 0.53 | 0.46 | 0.73 |
+| colmena | 0.63 | 0.46 | 0.66 |
+| clasificador | 0.69 | 0.56 | 0.76 |
+
+Lectura: **el apoyo de la colmena no es la mejor señal en ningún dominio.** La desviación entre agentes
+la supera en Burgers y en sangre, y un clasificador ligero (desviación, MAD e inspección) es la mejor o
+empata en los tres. En advección-difusión ninguna señal separa bien (≈ 0.5). La colmena cuesta unos
+38 ms por predicción; las demás, casi nada.
+
+## Cobertura certificable con la rejilla LTT corregida
+
+**burgers1d, semilla 1** (27% de fallos en la prueba). Cobertura certificada (riesgo real):
+
+| Señal | riesgo 0.1 | riesgo 0.2 | riesgo 0.3 |
+|---|---|---|---|
+| desviacion | nada | nada | 83% (0.20) |
+| mad | nada | nada | nada |
+| distancia | nada | nada | 84% (0.21) |
+| inspeccion | nada | nada | nada |
+| confianza | nada | nada | nada |
+| colmena | nada | nada | nada |
+| clasificador | nada | nada | 79% (0.19) |
+
+**sangre, semilla 1** (27% de fallos en la prueba). Cobertura certificada (riesgo real):
+
+| Señal | riesgo 0.1 | riesgo 0.2 | riesgo 0.3 |
+|---|---|---|---|
+| desviacion | nada | 65% (0.14) | 100% (0.27) |
+| mad | nada | nada | 99% (0.27) |
+| distancia | nada | 69% (0.15) | 99% (0.27) |
+| inspeccion | nada | 48% (0.14) | 78% (0.21) |
+| confianza | nada | 68% (0.18) | 68% (0.18) |
+| colmena | nada | nada | 91% (0.25) |
+| clasificador | nada | 54% (0.11) | 97% (0.26) |
+
+Lectura:
+- Hasta v0.9.5 no se certificaba nada con ningún riesgo: la secuencia de umbrales empezaba con muy pocos
+  casos y un solo fallo la detenía. Con la rejilla informada por los datos de referencia sí se certifica,
+  y **el riesgo real queda por debajo del riesgo pedido en todos los casos certificados**.
+- Con riesgo 0.1 sigue sin certificarse nada cuando el 27 % de las predicciones falla: es un límite de
+  los datos y de la tolerancia elegida (2 veces el error mediano), no del procedimiento.
+- La colmena certifica menos cobertura que la desviación entre agentes o el clasificador con el mismo riesgo.
+- Una semilla por dominio en esta tabla: orientativo.
+
+## Energía del núcleo de Hopfield con pasos discretos
+
+`EHOCentral.energy_trace()`: 480 muestras por dominio (Burgers, sangre, advección-difusión), 3 pasos, con
+el modelo sin entrenar y entrenado: **0 % de pasos con energía creciente**. Evidencia empírica; no es
+una cota.
+
+## Formato de despliegue seguro
+
+El archivo de despliegue se lee sin ejecutar código y da predicciones idénticas al modelo original
+(diferencia 0.0 en escalares, campos, apoyo y aceptación), también después de compactar.
+
+---
+
+# Resultados v0.9.5: tercera auditoría externa y auditoría propia (27 de noviembre de 2026)
+
+Detalle en `docs/AUDITORIA_EXTERNA_v0.9.4.md`: 14 hallazgos del evaluador confirmados (11 corregidos,
+3 parciales) y 4 errores propios encontrados y corregidos.
+
+## ¿Hace falta la dinámica de abejas para abstenerse?
+
+`experiments/exp_abstencion.py`: mismos agentes, misma predicción (la media) y la misma certificación
+Learn-then-Test (riesgo 0.1, δ = 0.1, 90 pacientes de calibración) para siete puntuaciones de confianza.
+Prueba: 60 pacientes de regímenes conocidos y de uno intermedio. **Una semilla por dominio** (la segunda
+se cortó por tiempo). AUROC: detectar fallos (mayor es mejor). AURC: área bajo la curva riesgo-cobertura
+(menor es mejor).
+
+| Puntuación de confianza | burgers1d: AUROC / AURC | edp1d: AUROC / AURC | sangre: AUROC / AURC |
+|---|---|---|---|
+| desviacion | 0.67 / 0.759 | 0.57 / 0.700 | 0.60 / 0.612 |
+| mad | 0.56 / 0.984 | 0.52 / 0.795 | 0.54 / 0.645 |
+| distancia | 0.66 / 0.763 | 0.56 / 0.704 | 0.61 / 0.612 |
+| inspeccion | 0.48 / 1.025 | 0.47 / 0.772 | 0.77 / 0.510 |
+| confianza | 0.48 / 1.027 | 0.46 / 0.787 | 0.77 / 0.509 |
+| colmena | 0.58 / 0.853 | 0.52 / 0.718 | 0.67 / 0.543 |
+| clasificador | 0.66 / 0.739 | 0.54 / 0.706 | 0.73 / 0.542 |
+
+Certificación con el mismo procedimiento:
+
+| Puntuación | burgers1d: cobertura certificada / riesgo real | edp1d: cobertura certificada / riesgo real | sangre: cobertura certificada / riesgo real |
+|---|---|---|---|
+| desviacion | sin certificar | sin certificar | sin certificar |
+| mad | sin certificar | sin certificar | sin certificar |
+| distancia | sin certificar | sin certificar | sin certificar |
+| inspeccion | sin certificar | sin certificar | sin certificar |
+| confianza | sin certificar | sin certificar | sin certificar |
+| colmena | sin certificar | sin certificar | sin certificar |
+| clasificador | sin certificar | sin certificar | sin certificar |
+
+(burgers1d: 34% de fallos, colmena 37.6 ms por predicción; edp1d: 25% de fallos, colmena 37.6 ms por predicción; sangre: 20% de fallos, colmena 38.5 ms por predicción.)
+
+Las conclusiones de esta tabla están en `docs/AUDITORIA_EXTERNA_v0.9.4.md` y deben repetirse con más
+semillas antes de cambiar valores por defecto.
+
+## Aclaración sobre la comparación de la v0.9.4
+
+Los tres mecanismos de agregación se calibraron para una cobertura objetivo del 80 % en validación: no
+comparten umbral numérico ni cobertura exacta en la prueba, y no se usó LTT. Esa tabla compara el error
+de la agregación, no la abstención certificada.
+
+---
+
+# Resultados v0.9.4: segunda auditoría externa (27 de noviembre de 2026)
+
+97 pruebas pasan (2 solo con GPU). Detalle punto por punto en `docs/AUDITORIA_EXTERNA_v0.9.3.md`.
+Los 21 hallazgos de código se confirmaron; 18 corregidos y 3 con arreglo parcial.
+
+## El hallazgo principal: la colmena calibrada era un promedio
+
+Hasta v0.9.3 el predictor calibrado devolvía siempre la media aritmética de los agentes: el ganador de
+la dinámica de abejas nunca cambiaba el valor predicho. Corregido, se compararon las tres opciones con
+los mismos agentes y el mismo umbral (`experiments/exp_prediccion_colectiva.py`; error escalar MAE,
+2 semillas por dominio; sangre con decaimiento coseno):
+
+| Dominio (semillas) | Conjunto | Promedio de errores de agentes | Media | Ponderada | Ganador |
+|---|---|---|---|---|---|
+| burgers1d (2) | conocido | 0.3315 | 0.2974 | 0.2971 | 0.3112 |
+| burgers1d (2) | intermedio | 0.2864 | 0.2451 | 0.2457 | 0.2606 |
+| edp1d (2) | conocido | 0.1359 | 0.1067 | 0.1080 | 0.1199 |
+| edp1d (2) | intermedio | 0.1365 | 0.1105 | 0.1120 | 0.1241 |
+| sangre (2) | conocido | 0.0350 | 0.0298 | 0.0285 | 0.0290 |
+| sangre (2) | intermedio | 0.0295 | 0.0235 | 0.0233 | 0.0232 |
+
+- **El centro ganador de la colmena es peor que la media**: +5.2 % de error en promedio (peor en Burgers
+  y en advección-difusión; igual en sangre).
+- **La media ponderada por confianza no se distingue de la media simple** (-0.5 %).
+- **Promediar sí ayuda**: la media de las predicciones tiene 10-22 % menos error que el promedio de los
+  errores individuales de los agentes.
+- Por eso `colmena.prediccion` queda en `media` por defecto; `ganador` y `ponderada` son opciones.
+
+**Consecuencia para el artículo:** la dinámica de abejas no mejora la predicción. Lo que aporta la
+colmena es el apoyo con el que se decide abstenerse (y, en el aprendizaje activo, la regla de parada).
+Debe describirse como "ensamble con abstención colectiva calibrada", no como "decisión colectiva de la
+predicción".
+
+## Resultados anteriores que quedan invalidados hasta regenerarlos
+
+- Los errores de los experimentos de presupuesto y parada (v0.7-v0.9.3) son el promedio de los errores de
+  los agentes, no el error del predictor conjunto. `exp_presupuesto.py` ahora reporta ambos.
+- Con semilla 0, la reserva de candidatos compartía semillas con el entrenamiento. Las semillas están
+  ahora en rangos separados y el experimento comprueba por huellas que no haya episodios repetidos.
+- Las alarmas por paciente (v0.9.2) estimaban s0 con los mismos pacientes de calibración, y el sondeo
+  activo no usaba el mismo protocolo al calibrar. Corregido; falta repetir las cifras.
+- Sigue pendiente de la v0.9.3: repetir todo con el conjunto de evolución separado.
+
+Nada de esto se ha vuelto a correr todavía, salvo la comparación de arriba.
+
+---
+
+# Resultados v0.9.3: correcciones de la auditoría externa (27 de noviembre de 2026)
+
+83 pruebas pasan (2 solo con GPU). Detalle punto por punto en `docs/AUDITORIA_EXTERNA_v0.9.2.md`.
+
+Los 13 hallazgos de código de la auditoría se confirmaron. 11 están corregidos; 2 tienen arreglo parcial
+(formato de archivo seguro; consistencia integral entre campos y escalares).
+
+**Afirmaciones que se retiran o se acotan:**
+- La martingala del centinela NO garantiza falsas alarmas "en cualquier momento". La única garantía es
+  la alarma por paciente (marginal, bajo intercambiabilidad de pacientes).
+- La garantía Learn-then-Test solo vale con calibración independiente (ahora obligatoria) y con la
+  rejilla de umbrales fijada con otros datos.
+- La función de Lyapunov de la ecología vale con parámetros congelados; no demuestra estabilidad del
+  sistema que aprende. La energía de Hopfield decrece en tiempo continuo; el paso discreto no tiene cota.
+- La regla de forrajeo no es óptima en sentido de aprendizaje activo: usa el error antes de aprender.
+
+**Hallazgo propio al corregir la red microvascular:** con la tolerancia fija de 1e-10, el acoplamiento
+hematocrito-flujo del árbol de 4 niveles nunca convergía (se estanca en ~1e-7) y el resultado se
+devolvía sin aviso. Ahora hay tolerancia de 1e-6, 100 iteraciones e indicador `convergio`.
+
+**Comprobación de que la regla de parada corregida sigue funcionando** (reserva agotada en la ronda 2,
+semilla 0): para a las 16 simulaciones en los dos dominios, como antes. Error en lo nuevo: sangre 0.064
+(antes 0.060), Burgers 0.594 (antes 0.581). Una semilla; las diferencias están dentro del ruido visto.
+Estas corridas ya incluyen la recalibración tras cada incorporación.
+
+Los resultados de versiones anteriores NO se han repetido con el conjunto de evolución separado ni con
+la rejilla LTT nueva: hay que regenerarlos en el clúster antes de citarlos.
+
+---
+
 # Resultados v0.9.2: alarma por paciente y regla de parada en sangre (26 de noviembre de 2026)
 
 71 pruebas pasan (2 solo con GPU). Sangre con decaimiento coseno. 3 semillas en la alarma, 2 en la parada.

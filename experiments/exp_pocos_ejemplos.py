@@ -17,6 +17,8 @@ import time
 import torch
 
 sys.path.insert(0, ".")
+from eho.procedencia import procedencia, directorio_resultados
+RES = directorio_resultados()
 from eho.dominios import crear_dominio, concat
 from eho.central import EHOCentral
 from eho.train_central import fit_central, evaluate_fewshot
@@ -93,7 +95,8 @@ def main():
         print("arbitro triple", k, row[f"k={k}"], flush=True)
     res["variantes"]["arbitro_triple"] = row
     res["segundos"] = round(time.time() - t0, 1)
-    json.dump(res, open(f"results/pocos_ejemplos_{name}{ETQ}_s{seed}.json", "w"), ensure_ascii=False, indent=1)
+    res["procedencia"] = procedencia()
+    json.dump(res, open(f"{RES}/pocos_ejemplos_{name}{ETQ}_s{seed}.json", "w"), ensure_ascii=False, indent=1)
     print("listo", res["segundos"], "s")
 
 

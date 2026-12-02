@@ -51,6 +51,8 @@ class Dominio:
     expert = "generico"      # "generico" o un nombre que el núcleo sepa construir ("sangre")
     extra_key = None          # clave del lote que recibe el experto como `extra`
     regimes: list[str] = []
+    malla_regular = False     # v0.10.2: True si los tokens son una malla 1D uniforme y periódica, en orden
+                              # (lo exigen los operadores espectrales como FNO)
 
     def generate(self, n_episodes: int, per_episode: int, regime: str, seed: int = 0) -> dict:
         raise NotImplementedError
@@ -89,3 +91,34 @@ def split_episodes(ds, k_context: int, seed: int = 0):
         ctx.append(idx[:k_context])
         qry.append(idx[k_context:])
     return torch.cat(ctx), torch.cat(qry)
+
+
+def episode_hashes(ds) -> set:
+    """Huella de cada episodio (entradas y condiciones), para comprobar que dos particiones no
+    comparten episodios físicamente iguales aunque tengan identificadores distintos (v0.9.4)."""
+    import hashlib
+    out = set()
+    for e in ds["episode"].unique():
+        m = ds["episode"] == e
+        # v0.9.5: invariante al orden de las muestras. Se calcula la huella de cada muestra, se
+        # ordenan y se resume; el mismo episodio con las filas en otro orden da la misma huella.
+        P, C = ds["points"][m].contiguous().numpy(), ds["cond"][m].contiguous().numpy()
+        filas = sorted(hashlib.sha1(P[i].tobytes() + C[i].tobytes()).hexdigest() for i in range(P.shape[0]))
+        out.add(hashlib.sha1("".join(filas).encode()).hexdigest())
+    return out
+
+
+def sample_hashes(ds) -> set:
+    """Huella de cada MUESTRA: detecta también episodios que comparten solo parte de sus observaciones."""
+    import hashlib
+    P, C = ds["points"].contiguous().numpy(), ds["cond"].contiguous().numpy()
+    return {hashlib.sha1(P[i].tobytes() + C[i].tobytes()).hexdigest() for i in range(P.shape[0])}
+
+
+def assert_disjoint(a, b, nombre="particiones"):
+    comunes = episode_hashes(a) & episode_hashes(b)
+    if comunes:
+        raise ValueError(f"{nombre}: {len(comunes)} episodios idénticos en ambas particiones")
+    muestras = sample_hashes(a) & sample_hashes(b)
+    if muestras:
+        raise ValueError(f"{nombre}: {len(muestras)} muestras idénticas en ambas particiones")

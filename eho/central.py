@@ -11,7 +11,7 @@ import torch
 import torch.nn as nn
 
 from .slicing import PhysicsSlicing
-from .hopfield import EnergyHopfieldCore
+from .hopfield import EnergyHopfieldCore, AttentionCore, IdentityCore
 from .ecology import EcoMoE, Expert, GenericExpert
 from .memory import MemorySystem, NoveltyMap
 from . import to_device
@@ -20,14 +20,24 @@ from . import to_device
 class EHOCentral(nn.Module):
     def __init__(self, dominio, d: int = 48, n_slices: int = 12, hopfield_steps: int = 3, j_init: int = 4,
                  j_max: int = 12, top_k: int = 2, memory: str = "completa", d_val: int | None = None,
-                 mpc_kwargs=None, ltm_kwargs=None, ecology: bool = True):
-        """memory: "ninguna" | "episodica" | "completa" (episódica + neuronal + plasmodial)."""
+                 mpc_kwargs=None, ltm_kwargs=None, ecology: bool = True, core: str = "hopfield"):
+        """memory: "ninguna" | "episodica" | "completa" (episódica + neuronal + plasmodial).
+        core (v0.10.2): "hopfield" | "atencion" (transformador convencional) | "atencion_compartida"
+        (el mismo bloque en todos los pasos) | "ninguno". Las tres últimas son ablaciones del núcleo."""
         super().__init__()
         self.dominio = dominio
         dc, nf, ns = dominio.d_cond, dominio.n_fields, dominio.n_scalars
         self.encoder = nn.Sequential(nn.Linear(dominio.d_point + dc, d), nn.GELU(), nn.Linear(d, d))
         self.slicing = PhysicsSlicing(d, n_slices)
-        self.core = EnergyHopfieldCore(d, n_heads=4, d_head=12, n_patterns=32, steps=hopfield_steps, alpha=0.1)
+        self.core_kind = core
+        if core == "hopfield":
+            self.core = EnergyHopfieldCore(d, n_heads=4, d_head=12, n_patterns=32, steps=hopfield_steps, alpha=0.1)
+        elif core in ("atencion", "atencion_compartida"):
+            self.core = AttentionCore(d, n_heads=4, steps=hopfield_steps, compartido=core.endswith("compartida"))
+        elif core == "ninguno":
+            self.core = IdentityCore(d)
+        else:
+            raise ValueError(f"core desconocido: {core!r} (hopfield | atencion | atencion_compartida | ninguno)")
         self.pool = nn.Sequential(nn.Linear(d + dc, d), nn.GELU(), nn.Linear(d, d))
         if dominio.expert == "sangre":
             factory = lambda: Expert(d, dc, nf)
@@ -91,6 +101,27 @@ class EHOCentral(nn.Module):
         scal = self.dominio.postprocess(scal)
         return {"fields": fields, "scalars": scal, "pi": pi, "pooled": pooled0,
                 "per_expert": per_expert, "energies": energies}
+
+    @torch.no_grad()
+    def energy_trace(self, batch):
+        """Energía del núcleo de Hopfield en cada paso DISCRETO para un lote (v0.9.6).
+        La prueba de energía decreciente vale en tiempo continuo; con paso finito α no hay cota. Esto
+        mide lo que pasa de verdad: devuelve las energías [pasos + 1, B] y la fracción de pasos en los
+        que la energía sube (violaciones). Úselo para reportar la distribución, no solo casos de prueba."""
+        if getattr(self, "core_kind", "hopfield") != "hopfield":
+            raise ValueError("energy_trace: solo el núcleo de Hopfield tiene energía")
+        batch = to_device(batch, self.device)
+        x = torch.cat([batch["points"], batch["cond"].unsqueeze(1).expand(-1, batch["points"].shape[1], -1)], -1)
+        z = self.slicing(self.encoder(x))[0] if isinstance(self.slicing(self.encoder(x)), tuple) else self.slicing(self.encoder(x))
+        with torch.enable_grad():
+            _, energies = self.core(z, return_energy=True)
+        if torch.is_tensor(energies):                 # el núcleo devuelve [B, pasos + 1]
+            E = energies.reshape(energies.shape[0], -1).T
+        else:
+            E = torch.stack([e.reshape(-1) for e in energies])
+        sube = (E[1:] - E[:-1]) > 1e-6 * E.abs().clamp(min=1.0)[:-1]
+        return {"energias": E, "fraccion_violaciones": float(sube.float().mean()),
+                "aumento_maximo": float((E[1:] - E[:-1]).max())}
 
     @torch.no_grad()
     def compact(self):

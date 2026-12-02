@@ -34,6 +34,7 @@ class ConfigDominio:
     # datos propios en lugar de generarlos: rutas a archivos .pt con el formato de dominios/base.py
     datos_entrenamiento: list = field(default_factory=list)   # una ruta por simulador (o una sola)
     datos_validacion: str | None = None
+    datos_evolucion: str | None = None                        # v0.9.3: episodios para la selección de expertos
     datos_calibracion: str | None = None                      # v0.7: episodios para la garantía LTT
     episodios_calibracion: int = 60                           # si se generan (uno por paciente cuenta)
 
@@ -51,6 +52,7 @@ class ConfigModelo:
     novedad: str = "coseno"            # v0.7: coseno | resistencia (Kirchhoff en la memoria plasmodial)
     ecologia: bool = True              # v0.7: False = expertos con enrutador fijo (ablación del núcleo)
     sucesion: int = 0                  # v0.8: épocas pioneras sin Lotka-Volterra ni extinciones
+    nucleo: str = "hopfield"           # v0.10.2: hopfield | atencion | atencion_compartida | ninguno (ablaciones)
 
 
 @dataclass
@@ -63,6 +65,14 @@ class ConfigColmena:
     quorum: float = 0.5
     cobertura: float = 0.8             # fracción de casos conocidos que la colmena debe aceptar al predecir
     k_contexto: int = 2                # ejemplos del mismo episodio usados como contexto
+    protocolos: list = field(default_factory=list)   # v0.9.6: números de mediciones de contexto con certificado
+                                                     # propio, p. ej. [0, 1, 2, 5]; vacío = solo k_contexto
+    tolerancia_absoluta: list | None = None   # v0.10: tolerancia por salida en unidades físicas; si se da,
+                                              # un fallo es mean_d(|error_d| / tolerancia_d) > 1 y no depende de
+                                              # la escala estimada con los datos
+    garantia_conjunta: bool = True     # v0.9.7: δ se reparte entre los protocolos (cota de unión); así
+                                       # TODOS los certificados valen a la vez con probabilidad ≥ 1 - δ
+    prediccion: str = "media"          # v0.9.4: media | ganador | ponderada (ver RESULTADOS v0.9.4)
     calibracion: str = "cobertura"     # v0.7: cobertura | ltt (garantía de muestra finita)
     riesgo: float = 0.1                # ltt: P(error > tolerancia | aceptada) ≤ riesgo ...
     delta: float = 0.1                 # ... con probabilidad ≥ 1 - delta
@@ -93,11 +103,20 @@ class ConfigActivo:
     epocas_ajuste: int = 6
     lr_ajuste: float = 1e-3
     # v0.8: parar por forrajeo y no por quórum (eho/forrajeo.py)
+    recalibrar: bool = True            # v0.9.3: recalibrar la abstención después de cada incorporar()
+    ganancia: str = "sorpresa"         # v0.10: sorpresa (error antes de aprender) | medida (riesgo antes y
+                                       # después en una referencia apartada de lo incorporado)
+    fraccion_referencia: float = 0.25  # medida: parte de cada lote que se aparta como referencia de campaña
     parada: str = "mvt"                # quorum (v0.7) | mvt (valor marginal + tiempo de rendición)
     tau_campana: float = 8.0           # mvt: costo de la campaña en simulaciones
     rendicion: int = 2                 # mvt: rondas sin simulaciones útiles antes de parar
     n_min: int = 4                     # mvt: simulaciones mínimas
-    presupuesto_total: int = 24        # para la urgencia σ(t) de la colmena
+    presupuesto_total: int | None = 24  # tope global de la campaña (None = sin tope); también fija la urgencia σ(t)
+    presupuesto_ejecuciones: int | None = None   # v0.9.5: tope de ejecuciones (condiciones x simuladores)
+    presupuesto_costo: float | None = None        # v0.9.5: tope de costo (horas de GPU u otra unidad)
+    permitir_repetidos: bool = False   # v0.9.6: incorporar dos veces la misma simulación es un error
+    presupuesto_estricto: bool = True  # v0.9.4: incorporar() falla si se excede el tope
+    ecologia_en_ajuste: bool = True    # v0.9.4: False = abundancias congeladas al incorporar
     gamma_min: float = 0.05            # descubrimiento espontáneo mínimo de la colmena
 
 

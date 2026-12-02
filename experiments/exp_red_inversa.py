@@ -78,13 +78,17 @@ if __name__ == "__main__":
     net_res = {}
     for name, th in [("sano", torch.tensor([[0.2, 0.2, 0.2, 0.3]])), ("dt2", torch.tensor([[0.8, 0.8, 0.6, 0.6]]))]:
         net = arbol_binario(niveles=4)
-        r = net.solve(viscosity_from_eho(th), PhaseSeparation(), iters=40)
+        r = net.solve(viscosity_from_eho(th), PhaseSeparation())
+        if not r["valida"]:                                     # v0.9.5: no usar soluciones físicamente inválidas
+            raise RuntimeError(f"Solución microvascular inválida ({name}): {r['comprobaciones']}")
         Q = r["Q"].abs()
         terminal = Q[-16:]                                                  # 16 ramas terminales
         net_res[name] = {"flujo_total": float(Q[0]), "CV_perfusion_terminal": float(terminal.std() / terminal.mean()),
                          "H_terminal_min": float(r["H"][-16:].detach().min()), "H_terminal_max": float(r["H"][-16:].detach().max()),
                          "residuo_masa_max": float(r["mass_residual"].abs().max()),
-                         "residuo_globulos_max": float(r["rbc_residual"].abs().max())}
+                         "residuo_globulos_max": float(r["rbc_residual"].abs().max()),
+                         "valida": r["valida"], "iteraciones": r["iteraciones"],
+                         "residuo_constitutivo": r["residuo_constitutivo"], "H_maximo": r["H_maximo"]}
     net_res["caida_de_flujo_dt2_vs_sano_%"] = 100 * (1 - net_res["dt2"]["flujo_total"] / net_res["sano"]["flujo_total"])
     res["red"] = net_res
     print(json.dumps(net_res, indent=1), flush=True)

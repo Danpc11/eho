@@ -1,4 +1,5 @@
 """Dominios enchufables del EHO. Para uno nuevo: `python -m eho nuevo-dominio <nombre>`."""
+from .base import episode_hashes, assert_disjoint
 from .base import (Dominio, concat, subset, split_episodes, registrar_dominio, crear_dominio,
                    dominios_disponibles, REGISTRO)
 from .sangre import Sangre

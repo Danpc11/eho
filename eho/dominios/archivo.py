@@ -41,7 +41,7 @@ class DominioArchivo(Dominio):
 
     def _load(self, regime):
         if regime not in self._cache:
-            d = torch.load(self.archivos[regime], weights_only=False)
+            d = torch.load(self.archivos[regime], weights_only=True)
             self._meta = d.pop("meta", None) if isinstance(d.get("meta"), dict) else None
             self._cache[regime] = d
         return self._cache[regime]

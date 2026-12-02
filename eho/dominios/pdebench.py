@@ -32,6 +32,7 @@ class PDEBench1D(Dominio):
     d_cond = 1
     n_fields = 1
     n_scalars = 2
+    malla_regular = True
     expert = "generico"
 
     def __init__(self, archivos: dict, n_grid: int = 64, t_index_range=(5, 100), max_traj: int | None = None,

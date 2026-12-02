@@ -14,6 +14,14 @@ from .train_central import fit_central
 from .dominios.base import subset, split_episodes
 
 ARCHS = [dict(n_slices=8, d=40), dict(n_slices=12, d=48), dict(n_slices=16, d=56), dict(n_slices=12, d=40)]
+# v0.9.4: la diversidad de arquitectura es un DESPLAZAMIENTO respecto a la configuración base
+# (modelo.d, modelo.n_slices). Con la base por defecto (48, 12) da exactamente ARCHS; con otra base la
+# respeta (antes, ARCHS reemplazaba en silencio lo configurado).
+ARCH_DELTAS = [dict(n_slices=-4, d=-8), dict(n_slices=0, d=0), dict(n_slices=4, d=8), dict(n_slices=0, d=-8)]
+
+
+def diverse_archs(base_d: int, base_slices: int):
+    return [dict(n_slices=max(2, base_slices + x["n_slices"]), d=max(8, base_d + x["d"])) for x in ARCH_DELTAS]
 # v0.5: todos con memoria completa. Los agentes sin memoria plasmodial daban una señal de
 # novedad débil y dividían a la colmena (2 contra 2). La diversidad queda en datos,
 # simulador y arquitectura.
@@ -27,8 +35,11 @@ def build_hive(dominios, train_sets, val, n_agents=4, diverse=True, epochs=30, d
     diverse=False: todos con el mismo simulador (el primero), la misma arquitectura y memoria;
     solo cambia la semilla (colmena homogénea, para comparar).
     """
-    archs = archs or ARCHS
     model_kwargs = dict(model_kwargs or {})
+    explicit = archs is not None and len(archs) > 0
+    if not explicit:
+        archs = diverse_archs(model_kwargs.get("d", 48), model_kwargs.get("n_slices", 12)) if diverse else \
+            [dict(d=model_kwargs.get("d", 48), n_slices=model_kwargs.get("n_slices", 12))]
     mem_default = model_kwargs.pop("memory", "completa")
     fit_kwargs = {"eco_warmup": 5, **(fit_kwargs or {})}
     agents = []
@@ -39,7 +50,7 @@ def build_hive(dominios, train_sets, val, n_agents=4, diverse=True, epochs=30, d
         eps = full["episode"].unique()
         keep = eps[torch.randperm(eps.numel())[: int(bootstrap * eps.numel())]] if diverse else eps
         tr = subset(full, torch.nonzero(torch.isin(full["episode"], keep)).flatten())
-        arch = archs[a % len(archs)] if diverse else archs[min(1, len(archs) - 1)]
+        arch = archs[a % len(archs)] if diverse else archs[min(1, len(archs) - 1) if explicit else 0]
         mem = mem_default
         kw = {**model_kwargs, **arch}
         m = EHOCentral(dom, memory=mem, d_val=d_val, **kw).to(device)
@@ -48,8 +59,29 @@ def build_hive(dominios, train_sets, val, n_agents=4, diverse=True, epochs=30, d
             print(f"  agente {a + 1}/{n_agents} listo ({getattr(dom, 'simulador', dom.name)}, {arch})", flush=True)
         m.eval()
         m.hive_info = {"simulador": getattr(dom, "simulador", dom.name), "memoria": mem, **arch}
+        m.init_kwargs = dict(memory=mem, d_val=d_val, **kw)       # v0.9.6: para reconstruirlo sin pickle
+        m.indice_dominio = i
         agents.append(m)
     return agents
+
+
+@torch.no_grad()
+def context_inspection(agents, ctx) -> torch.Tensor:
+    """Error de inspección por agente [A]: cada medición del contexto se predice con TODAS las demás
+    (leave-one-out). v0.9.7: es la ÚNICA implementación, usada en calibración, evaluación y despliegue
+    (antes el despliegue usaba como mucho k_contexto auxiliares y la calibración todas: con 5 mediciones
+    la señal de confianza no era la misma que la certificada)."""
+    n = int(ctx["episode"].numel())
+    errs = []
+    for m in agents:
+        m.eval()
+        err = 0.0
+        for i in range(n):
+            other = torch.cat([torch.arange(i), torch.arange(i + 1, n)])
+            o = m(subset(ctx, torch.tensor([i])), context=subset(ctx, other) if other.numel() else None)["scalars"].cpu()
+            err += float((o - ctx["scalars"][i:i + 1]).abs().mean())
+        errs.append(err / max(n, 1))
+    return torch.tensor(errs)
 
 
 @torch.no_grad()
@@ -69,15 +101,8 @@ def predict_with_inspection(agents, ds, k=2, seed=0, return_episodes=False):
             continue
         P.append(torch.stack([m(subset(ds, q), context=subset(ds, c) if k > 0 else None)["scalars"].cpu()
                               for m in agents]))
-        errs = []
-        for m in agents:
-            err = 0.0
-            for i in range(c.numel()):
-                other = torch.cat([c[:i], c[i + 1:]])
-                o = m(subset(ds, c[i:i + 1]), context=subset(ds, other) if other.numel() else None)["scalars"].cpu()
-                err += float((o - ds["scalars"][c[i:i + 1]]).abs().mean())
-            errs.append(err / max(c.numel(), 1))
-        CE.append(torch.tensor(errs).unsqueeze(-1).expand(-1, q.numel()))
+        errs = context_inspection(agents, subset(ds, c)) if c.numel() else torch.zeros(len(agents))
+        CE.append(errs.unsqueeze(-1).expand(-1, q.numel()))
         Y.append(ds["scalars"][q])
         EP.append(ds["episode"][q])
     out = (torch.cat(P, 1), torch.cat(Y), torch.cat(CE, 1))

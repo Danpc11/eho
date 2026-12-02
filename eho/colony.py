@@ -40,7 +40,7 @@ class BeeColony:
         # v0.8: descubrimiento espontáneo mínimo (Seeley et al. 2012): las exploradoras nunca dejan de
         # descubrir del todo, así la colmena no se queda quieta cuando todo vale poco (arranque en frío)
         self.gamma_min = gamma_min
-        self.gen = torch.Generator().manual_seed(seed)
+        self.seed = seed
 
     def decide(self, values: torch.Tensor, weights: torch.Tensor | None = None) -> Decision:
         """values [A, O] en [0, 1]: valoración de cada agente para cada opción.
@@ -49,6 +49,9 @@ class BeeColony:
         Dinámica de campo medio por agente: Ψ_{a,i} con tasas que dependen de v_{a,i};
         la inhibición cruzada y el quórum se calculan sobre la colmena completa.
         """
+        # v0.9.4: generador nuevo en cada llamada. Con uno persistente, el apoyo de una consulta dependía
+        # de cuántas consultas se habían hecho antes y en qué orden.
+        gen = torch.Generator().manual_seed(self.seed)
         V = values.clamp(0, 1).double()
         A, O = V.shape
         w = (torch.full((A,), 1.0 / A) if weights is None else weights / weights.sum()).double()
@@ -61,7 +64,7 @@ class BeeColony:
             others = tot.sum() - tot                                      # Σ_{j≠i} Ψ_j
             dPsi = (torch.clamp(self.gamma * V, min=self.gamma_min) * U - self.alpha * (1 - V) * Psi
                     + self.rho * V * U * tot.unsqueeze(0) - self.sigma * Psi * others.unsqueeze(0))
-            eta = self.noise * (self.dt ** 0.5) * torch.randn(Psi.shape, generator=self.gen, dtype=torch.float64)
+            eta = self.noise * (self.dt ** 0.5) * torch.randn(Psi.shape, generator=gen, dtype=torch.float64)
             Psi = (Psi + self.dt * dPsi + eta * Psi.clamp(min=1e-3).sqrt()).clamp(min=0.0)
             Psi = Psi / Psi.sum(-1, keepdim=True).clamp(min=1.0)          # Σ_i Ψ_{a,i} ≤ 1
             tot = (w.unsqueeze(-1) * Psi).sum(0)
@@ -107,12 +110,14 @@ def agreement_values(preds: torch.Tensor, centers: torch.Tensor, scale, conf: to
     return v
 
 
-def colony_predict(preds: torch.Tensor, scale, colony: BeeColony | None = None, conf=None):
+def colony_predict(preds: torch.Tensor, scale, colony: BeeColony | None = None, conf=None, mode: str = "ganador"):
     """Predicción colectiva por muestra. preds [A, B, D]; scale: tolerancia por dimensión.
 
     Las predicciones compatibles se agrupan en opciones; cada agente apoya las opciones
     cercanas a su propia predicción. Si una opción alcanza el quórum, la predicción es su
     centro; si no, la muestra queda en abstención (se devuelve la media solo como referencia).
+    mode: "ganador" (centro de la opción con más apoyo), "media" (media de los agentes) o
+    "ponderada" (media ponderada por la confianza de inspección).
     Devuelve (predicción [B, D], aceptada [B] bool, apoyo ganador [B]).
     """
     colony = colony or BeeColony()
@@ -124,10 +129,19 @@ def colony_predict(preds: torch.Tensor, scale, colony: BeeColony | None = None, 
         centers, _ = cluster_options(preds[:, b], scale)
         c = None if conf is None else conf[:, b]
         dec = colony.decide(agreement_values(preds[:, b], centers, scale, c))
-        support[b] = float(dec.support.max())
-        if dec.choice is not None:
-            out[b] = centers[dec.choice]
-            accepted[b] = True
+        winner = int(dec.support.argmax())
+        support[b] = float(dec.support[winner])
+        accepted[b] = dec.choice is not None
+        # v0.9.4: el ganador de la dinámica y el cumplimiento del quórum son cosas distintas. Hasta
+        # v0.9.3 la predicción solo cambiaba si había quórum; el predictor calibrado usa quórum 1.01
+        # (para que la dinámica corra completa), así que devolvía SIEMPRE la media de los agentes.
+        if mode == "ganador":
+            out[b] = centers[winner]
+        elif mode == "ponderada" and c is not None and float(c.sum()) > 0:
+            w = c.clamp(0, 1) / c.clamp(0, 1).sum()
+            out[b] = (w.unsqueeze(-1) * preds[:, b]).sum(0)
+        elif mode not in ("media", "ganador", "ponderada"):
+            raise ValueError(f"modo de predicción desconocido: {mode}")
     return out, accepted, support
 
 
@@ -174,7 +188,9 @@ class ColonyPredictor:
     ejemplos etiquetados del contexto (conf = exp(-error / (2 τ)), τ = mediana en validación).
     """
 
-    def __init__(self, scale, colony: BeeColony | None = None):
+    def __init__(self, scale, colony: BeeColony | None = None, mode: str = "media"):
+        self.mode = mode
+        self.fail_scale = None            # tolerancia absoluta por salida (None = usar la escala)
         self.scale = scale
         self.colony = colony or BeeColony(quorum=1.01)        # nunca se detiene antes: apoyo final
         self.tau = None
@@ -185,7 +201,7 @@ class ColonyPredictor:
 
     def _run(self, preds, ctx_err):
         conf = None if (ctx_err is None or self.tau is None) else self.confidence(ctx_err)
-        return colony_predict(preds, self.scale, self.colony, conf=conf)
+        return colony_predict(preds, self.scale, self.colony, conf=conf, mode=getattr(self, "mode", "media"))
 
     def fit(self, preds, y, ctx_err=None, target_coverage: float | None = 0.8, max_error: float | None = None,
             method: str = "cobertura", risk: float = 0.1, delta: float = 0.1, tolerance: float = 1.0,
@@ -202,11 +218,19 @@ class ColonyPredictor:
         if ctx_err is not None:
             self.tau = ctx_err.median(1).values.clamp(min=1e-6).unsqueeze(-1)
         if method == "ltt":
-            if calib is not None:
-                preds, y, ctx_err = calib
+            if calib is None:                       # v0.9.3: la calibración independiente es obligatoria
+                raise ValueError("LTT requiere calib=(preds, y, ctx_err) con episodios independientes de "
+                                 "los usados para la escala y τ; sin ellos la garantía no es válida")
+            # rejilla de umbrales fijada ANTES de ver la calibración, con el apoyo del primer conjunto
+            pred0, _, sup0 = self._run(preds, ctx_err)
+            fs = getattr(self, "fail_scale", None)
+            fs = self.scale if fs is None else fs              # v0.10: tolerancia absoluta si se fijó
+            fail0 = ((pred0 - y).abs() / fs).mean(-1) > tolerance
+            preds, y, ctx_err = calib
             pred, _, support = self._run(preds, ctx_err)
-            err = ((pred - y).abs() / self.scale).mean(-1)
-            self.threshold, self.ltt_info = ltt_threshold(support, err > tolerance, risk, delta)
+            err = ((pred - y).abs() / fs).mean(-1)
+            grid = ltt_grid(sup0, support.numel(), risk, delta, reference_fail=fail0)
+            self.threshold, self.ltt_info = ltt_threshold(support, err > tolerance, risk, delta, grid=grid)
             self.method, self.risk, self.delta, self.tolerance = "ltt", risk, delta, tolerance
             return self
         self.method = "cobertura"
@@ -224,6 +248,10 @@ class ColonyPredictor:
 
     def predict(self, preds, ctx_err=None):
         pred, _, support = self._run(preds, ctx_err)
+        if getattr(self, "method", "") == "ltt" and not self.ltt_info.get("certificado", False):
+            # sin umbral certificado la abstención es un ESTADO, no un umbral aproximado: se rechaza
+            # todo, también un apoyo futuro mayor que cualquiera visto en calibración
+            return pred, torch.zeros_like(support, dtype=torch.bool), support
         return pred, support >= self.threshold, support
 
 
@@ -236,7 +264,42 @@ def binom_pvalue(n_fail: int, n: int, risk: float) -> float:
     return float(binom.cdf(n_fail, n, risk))
 
 
-def ltt_threshold(support: torch.Tensor, fail: torch.Tensor, risk: float = 0.1, delta: float = 0.1):
+def ltt_grid(reference_support: torch.Tensor, n_calib: int, risk: float, delta: float, points: int = 15,
+             reference_fail: torch.Tensor | None = None, margin: float = 0.8):
+    """Rejilla decreciente de umbrales para la secuencia fija, calculada con datos AJENOS a la calibración
+    (v0.9.3). La prueba de secuencia fija exige que el orden de las hipótesis se fije antes de ver los
+    datos con los que se prueban; ordenar por los apoyos de la propia calibración no lo cumple.
+    El primer umbral es el cuantil del apoyo de referencia con el que se esperan ~1.5 m_min casos
+    aceptados en la calibración (con menos, ni 0 fallos dan p ≤ δ). Lista vacía = nada certificable."""
+    import math
+    m_min = max(1, math.ceil(math.log(delta) / math.log(1 - risk)))
+    frac = min(1.0, 1.5 * m_min / max(n_calib, 1))
+    if n_calib < m_min:
+        return []
+    ref = reference_support.double()
+    if reference_fail is not None and ref.numel() >= 10:
+        # v0.9.6: rejilla informada por los datos de REFERENCIA (ajenos a la calibración, así que sigue
+        # siendo válida). La rejilla ciega empezaba en un umbral muy estricto, con ~1.5 m_min casos: un
+        # solo fallo temprano detenía la secuencia y no se certificaba nada (en sangre se certificaba con
+        # riesgo 0.2 y no con 0.3). Ahora se busca en la referencia la cobertura c* más amplia cuyo riesgo
+        # selectivo estimado deja margen (≤ 0.8 riesgo) y se prueban pocos umbrales, de c*/2 a c*: cada
+        # prueba tiene muchos más casos y, por tanto, potencia.
+        f = reference_fail.bool()
+        orden = ref.argsort(descending=True)
+        riesgo_acum = f[orden].double().cumsum(0) / torch.arange(1, ref.numel() + 1)
+        cov = torch.arange(1, ref.numel() + 1) / ref.numel()
+        ok = (riesgo_acum <= margin * risk) & (cov >= frac)
+        if bool(ok.any()):
+            c_star = float(cov[ok].max())
+            qs = [1.0 - c for c in (max(frac, c_star / 2), max(frac, 0.75 * c_star), c_star)]
+            return sorted({float(torch.quantile(ref, float(min(max(q, 0.0), 1.0)))) for q in qs}, reverse=True)
+        # v0.9.7: si la referencia no sugiere ningún umbral (margin es una heurística), NO se abstiene de
+        # entrada: se usa la rejilla ciega, que aún puede certificar con los datos de calibración
+    qs = torch.linspace(1.0 - frac, 0.0, points)
+    return sorted({float(torch.quantile(ref, float(q))) for q in qs}, reverse=True)
+
+
+def ltt_threshold(support: torch.Tensor, fail: torch.Tensor, risk: float = 0.1, delta: float = 0.1, grid=None):
     """Learn-then-Test con prueba de secuencia fija sobre umbrales decrecientes de apoyo.
 
     Se recorren los umbrales del más estricto al más permisivo; se acepta cada umbral mientras su
@@ -245,6 +308,30 @@ def ltt_threshold(support: torch.Tensor, fail: torch.Tensor, risk: float = 0.1, 
     certificado y un resumen. Si ninguno se certifica, el umbral queda por encima de todo apoyo
     observado: la colmena se abstiene siempre (lo correcto si no hay evidencia suficiente).
     """
+    s, f = support.double(), fail.bool()
+    if grid is None:
+        raise ValueError("ltt_threshold exige una rejilla fijada con datos ajenos a la calibración "
+                         "(ltt_grid). El umbral ordenado con la propia calibración es heuristic_threshold, sin garantía.")
+    if True:
+        # secuencia fija sobre una rejilla predefinida: se acepta cada umbral mientras p ≤ δ
+        best = float("inf")
+        info = {"aceptados_calibracion": 0, "cobertura_calibracion": 0.0, "tasa_fallo_calibracion": float("nan"),
+                "n_calibracion": int(s.numel()), "rejilla": len(grid), "certificado": False}
+        for lam in grid:
+            acc = s >= lam
+            m, k = int(acc.sum()), int((f & acc).sum())
+            if binom_pvalue(k, m, risk) > delta:
+                break
+            best = float(lam)
+            info.update(aceptados_calibracion=m, cobertura_calibracion=m / max(s.numel(), 1),
+                        tasa_fallo_calibracion=k / max(m, 1), certificado=True)
+        return best, info
+
+
+def heuristic_threshold(support: torch.Tensor, fail: torch.Tensor, risk: float = 0.1, delta: float = 0.1):
+    """Umbral HEURÍSTICO, SIN GARANTÍA ESTADÍSTICA (era la rama grid=None de ltt_threshold hasta v0.9.3).
+    Ordena los umbrales con los apoyos de la propia calibración, lo que invalida la prueba de secuencia
+    fija. Se conserva solo para comparar; no lo use para afirmar control del riesgo."""
     s, f = support.double(), fail.bool()
     order = s.argsort(descending=True)
     s_sorted, f_sorted = s[order], f[order]
@@ -265,4 +352,5 @@ def ltt_threshold(support: torch.Tensor, fail: torch.Tensor, risk: float = 0.1, 
         best, certified = float(s_sorted[m - 1]), m
         cov, rate = m / n_total, float(cum_fail[m - 1]) / m
     return best, {"aceptados_calibracion": certified, "cobertura_calibracion": cov,
-                  "tasa_fallo_calibracion": rate, "n_calibracion": n_total}
+                  "tasa_fallo_calibracion": rate, "n_calibracion": n_total, "certificado": False,
+                  "heuristico": True}

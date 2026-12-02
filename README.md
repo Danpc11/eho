@@ -2,6 +2,42 @@
 
 HemoTwin-EHO: EcoHopfield Operator. Repositorio: https://github.com/Danpc11/eho
 
+> **Estado (v0.10.2, 2 de diciembre de 2026).** Todo está probado solo con datos sintéticos y con 1 a 3
+> semillas: ningún resultado es citable todavía. Qué falta y en qué orden: `docs/AUDITORIA_v0.10.md`.
+> Historial de cambios: `CHANGELOG.md`. Historial de resultados: `RESULTADOS.md`.
+>
+> Lo que los datos sostienen hoy: un ensamble de operadores con memoria que se adapta a un paciente con
+> pocas mediciones, se abstiene con garantía estadística, detecta cambios ocultos (centinela) y decide
+> cuándo dejar de simular. La dinámica de abejas no mejora la predicción ni la abstención frente a la
+> media del ensamble; la memoria plasmodial no supera a un vecino más cercano. Las secciones de abajo que
+> describen la colmena como predictor son anteriores a ese resultado.
+>
+> **v0.10.2:** primera comparación con FNO, DeepONet y Transolver y ablación del núcleo de Hopfield (3
+> semillas, sintético). FNO predice los campos mucho mejor en malla regular; el ajuste fino de DeepONet y
+> Transolver gana en escalares de sangre con 5 mediciones; el núcleo de Hopfield no mejora la exactitud
+> frente a atención convencional. Detalle en `RESULTADOS.md`.
+>
+> Corridas para el artículo: `python3 experiments/rejilla.py --gpus 0,1,2,3 --definitivo` (exige
+> `configs/preregistro.yaml` confirmado y el repositorio sin cambios pendientes).
+>
+> **v0.10:** memoria bayesiana de bajo rango con incertidumbre explícita, diseño de mediciones orientado
+> a un objetivo, regla de parada con ganancia medida y prerregistro del análisis
+> (`docs/v0.10_MEMORIA_BAYESIANA_Y_PRERREGISTRO.md`). El prerregistro está SIN confirmar.
+>
+> **v0.9.7:** correcciones de método y de código previas al clúster (`docs/AUDITORIA_EXTERNA_v0.9.6.md`,
+> con la lista de comprobación y la hoja de ruta matemática).
+>
+> **v0.9.6:** formato de despliegue seguro (sin pickle), un certificado de abstención por protocolo de
+> contexto, identificador y manifiesto por simulación (`docs/PENDIENTES_v0.9.6.md`).
+>
+> **v0.9.5:** tercera auditoría externa y auditoría propia (`docs/AUDITORIA_EXTERNA_v0.9.4.md`).
+>
+> **v0.9.4:** segunda auditoría externa (21 hallazgos; `docs/AUDITORIA_EXTERNA_v0.9.3.md`). La colmena es un
+> ensamble con abstención colectiva calibrada: su dinámica no mejora la predicción frente a la media.
+>
+> **v0.9.3:** correcciones de una auditoría externa (13 hallazgos; ver `docs/AUDITORIA_EXTERNA_v0.9.2.md`
+> y `CHANGELOG.md`). Estado: todo está probado solo con datos sintéticos.
+>
 > **v0.9:** auditoría de eficiencia. `compact()` (−72 % de parámetros), centinela en un paso por agente,
 > regla de parada calibrada, árbitro entre tres predictores, decaimiento coseno opcional y curvas de
 > aprendizaje (`experiments/exp_eficiencia.py`, `exp_estabilidad.py`). Ver `RESULTADOS.md`.

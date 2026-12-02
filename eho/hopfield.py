@@ -125,6 +125,31 @@ class EnergyHopfieldCore(nn.Module):
         e_mem = -(1.0 / self.beta_xi) * torch.logsumexp(self.beta_xi * g @ xi.T, dim=-1).sum(dim=1)
         return e_att + e_mem
 
+    step_mode = "fixed"          # "fixed" (v0.1-v0.9.6) | "armijo" (v0.9.7, solo en evaluación)
+
+    @torch.no_grad()
+    def _armijo_step(self, z, v, E0, rho: float = 0.5, max_halvings: int = 20):
+        """Paso con descenso de energía GARANTIZADO por muestra (búsqueda por retroceso).
+
+        La energía decrece en tiempo continuo; con paso fijo α no hay cota. Aquí, para cada muestra, se
+        prueba α, α ρ, α ρ², ... y se acepta el primer paso con E(z - α_j v) ≤ E(z). Si ninguno lo cumple
+        tras max_halvings reducciones, la muestra no se mueve. Así E_{t+1} ≤ E_t se cumple SIEMPRE por
+        construcción (propiedad verificable), a costa de evaluaciones extra de la energía. Solo en
+        evaluación: en entrenamiento se usa el paso fijo, que es diferenciable de extremo a extremo."""
+        alpha = torch.full((z.shape[0],) + (1,) * (z.dim() - 1), float(self.alpha), device=z.device, dtype=z.dtype)
+        z_new = z - alpha * v
+        hecho = torch.zeros(z.shape[0], dtype=torch.bool, device=z.device)
+        for _ in range(max_halvings + 1):
+            E1 = self.energy(self.norm(z_new))
+            ok = E1 <= E0
+            hecho = hecho | ok
+            if bool(hecho.all()):
+                break
+            alpha = torch.where(hecho.view(alpha.shape), alpha, alpha * rho)
+            z_new = torch.where(hecho.view(alpha.shape), z_new, z - alpha * v)
+        z_new = torch.where(hecho.view(alpha.shape), z_new, z)             # sin descenso posible: no moverse
+        return z_new.detach().requires_grad_(True)
+
     def forward(self, z: torch.Tensor, return_energy: bool = False):
         energies = []
         create = self.training
@@ -137,9 +162,53 @@ class EnergyHopfieldCore(nn.Module):
                 (dEdg,) = torch.autograd.grad(E.sum(), g, create_graph=create)
                 if return_energy:
                     energies.append(E.detach())
-                z = z - self.alpha * dEdg
+                if getattr(self, "step_mode", "fixed") == "armijo" and not create:
+                    z = self._armijo_step(z, dEdg, E)
+                else:
+                    z = z - self.alpha * dEdg
             if return_energy:
                 energies.append(self.energy(self.norm(z)).detach())
         if not create:
             z = z.detach()
         return (z, torch.stack(energies, dim=1)) if return_energy else z
+
+
+class AttentionCore(nn.Module):
+    """Núcleo de atención CONVENCIONAL sobre los estados rebanados (v0.10.2): la ablación del núcleo de
+    Hopfield. Misma interfaz que EnergyHopfieldCore (forward(z, return_energy), .norm, .steps), para que
+    todo lo demás del modelo (rebanado, memoria, ecología de expertos) quede idéntico.
+
+    Cada paso es un bloque de transformador con prenormalización: atención multicabeza entre estados y
+    una red por estado. compartido=True usa los mismos pesos en todos los pasos (recurrente, como el
+    núcleo de Hopfield); False (por defecto) da pesos propios a cada paso, que es lo habitual y lo que
+    usa Transolver: es la comparación más exigente para el núcleo de Hopfield. No tiene energía."""
+
+    def __init__(self, d: int, n_heads: int = 4, steps: int = 3, compartido: bool = False):
+        super().__init__()
+        self.steps = steps
+        n = 1 if compartido else steps
+        self.n1 = nn.ModuleList(nn.LayerNorm(d) for _ in range(n))
+        self.att = nn.ModuleList(nn.MultiheadAttention(d, n_heads, batch_first=True) for _ in range(n))
+        self.n2 = nn.ModuleList(nn.LayerNorm(d) for _ in range(n))
+        self.ff = nn.ModuleList(nn.Sequential(nn.Linear(d, 2 * d), nn.GELU(), nn.Linear(2 * d, d)) for _ in range(n))
+        self.norm = nn.LayerNorm(d)
+
+    def forward(self, z: torch.Tensor, return_energy: bool = False):
+        for t in range(self.steps):
+            i = t % len(self.att)
+            g = self.n1[i](z)
+            z = z + self.att[i](g, g, g, need_weights=False)[0]
+            z = z + self.ff[i](self.n2[i](z))
+        return (z, None) if return_energy else z
+
+
+class IdentityCore(nn.Module):
+    """Sin núcleo: los estados rebanados pasan sin interactuar (ablación, v0.10.2)."""
+
+    def __init__(self, d: int):
+        super().__init__()
+        self.steps = 0
+        self.norm = nn.LayerNorm(d)
+
+    def forward(self, z: torch.Tensor, return_energy: bool = False):
+        return (z, None) if return_energy else z
