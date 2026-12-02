@@ -55,7 +55,16 @@ class Operador(nn.Module):
     def forward(self, batch, context=None, **_):
         batch = to_device(batch, self.device)
         fields, scal = self.operador(batch)
+        self._rasgos = tuple(t.detach() for t in self._rasgos)     # sin grafo: el modelo debe poder copiarse
         return {"fields": fields, "scalars": self.dominio.postprocess(scal)}
+
+    @torch.no_grad()
+    def representations(self, batch):
+        """Rasgos internos, como EHOCentral.representations: "pooled" [B, d] (resumen global) y "tokens"
+        [B, N, d'] (por punto). Los usa la memoria bayesiana, que así se monta sobre cualquier operador."""
+        self(batch)
+        tok, pooled = self._rasgos
+        return {"pooled": pooled, "tokens": tok}
 
 
 class PointMLP(Operador):
@@ -71,6 +80,7 @@ class PointMLP(Operador):
     def operador(self, b):
         h = self.enc(self.entrada(b))
         g = h.mean(1)
+        self._rasgos = (h, g)
         return self.f(torch.cat([h, g.unsqueeze(1).expand_as(h)], -1)), self.s(torch.cat([g, b["cond"]], -1))
 
 
@@ -108,6 +118,7 @@ class FNO1d(Operador):
             if i < len(self.capas) - 1:
                 v = torch.nn.functional.gelu(v)
         v = v.transpose(1, 2)
+        self._rasgos = (v, v.mean(1))
         return self.f(v), self.s(torch.cat([v.mean(1), b["cond"]], -1))
 
 
@@ -147,6 +158,7 @@ class DeepONet(Operador):
         else:
             r = self.rama(cond)
         t = self.tronco(pts).view(B, N, self.nf, self.p)
+        self._rasgos = (torch.cat([t.reshape(B, N, -1), r.unsqueeze(1).expand(B, N, -1)], -1), r)
         f = torch.einsum("bfp,bnfp->bnf", r.view(B, self.nf, self.p), t) / self.p ** 0.5 + self.sesgo
         return f[..., :self.dominio.n_fields], self.s(torch.cat([r, cond], -1))
 
@@ -182,6 +194,7 @@ class Transolver(Operador):
         for bl in self.bloques:
             h = bl(h)
         h = self.norm(h)
+        self._rasgos = (h, h.mean(1))
         return self.f(h), self.s(torch.cat([h.mean(1), b["cond"]], -1))
 
 

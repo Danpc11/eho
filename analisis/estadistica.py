@@ -217,6 +217,37 @@ def lineas_base():
                 print(f"- frente a {NOMBRES_LB.get(m, m)}: {frase_ni(val('eho', 5, 'escalares_MAE'), val(m, 5, 'escalares_MAE'))}")
 
 
+def sistema():
+    """Memoria bayesiana (escalares y campos) y abstención sobre varios predictores base (v0.10.3)."""
+    datos = cargar(DIR + "/sistema_*_s*.json")
+    for dom, por_semilla in sorted(datos.items()):
+        semillas = sorted(por_semilla)
+        bases = [b for b in por_semilla[semillas[0]]["bases"] if "no_aplica" not in por_semilla[semillas[0]]["bases"][b]]
+        V = lambda b, a, k, c: {s: por_semilla[s]["bases"][b][a][f"k={k}"][c] for s in semillas}
+        ic = lambda d: fmt(*ic_bootstrap(list(d.values())))
+        print(f"\n### Memoria bayesiana sobre cada predictor — {dom} ({len(semillas)} semillas)\n")
+        print("| Predictor base | Escalares: sin mediciones | propia k=5 | bayesiana k=2 | bayesiana k=5 | "
+              "Campos: sin mediciones | propia k=5 | bayesiana k=5 | Cobertura 95 % (k=2) |")
+        print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        for b in bases:
+            e, f = "escalares_MAE", "campos_L2rel"
+            print(f"| {NOMBRES_LB.get(b, b)} | {ic(V(b, 'bayes', 0, e))} | {ic(V(b, 'propia', 5, e))} | "
+                  f"{ic(V(b, 'bayes', 2, e))} | {ic(V(b, 'bayes', 5, e))} | {ic(V(b, 'bayes', 0, f))} | "
+                  f"{ic(V(b, 'propia', 5, f))} | {ic(V(b, 'bayes', 5, f))} | "
+                  f"{np.mean(list(V(b, 'bayes', 2, 'cobertura_95').values())):.2f} |")
+        print("\nPropia: lectura de memoria en el EHO; ajuste fino afinado en los demás.\n")
+        print("| Predictor base | Fallan (k=2) | AUROC de fallo de la desviación | Fallan en la mitad más segura |")
+        print("| --- | --- | --- | --- |")
+        for b in bases:
+            A = lambda c: [por_semilla[s]["bases"][b]["abstencion_k=2"][c] for s in semillas]
+            print(f"| {NOMBRES_LB.get(b, b)} | {np.mean(A('tasa_fallo')):.3f} | {fmt(*ic_bootstrap([x for x in A('auroc_fallo') if x == x]), d=2)} | "
+                  f"{np.mean(A('fallo_en_mitad_mas_segura')):.3f} |")
+        print()
+        for b in bases:
+            print(f"- {NOMBRES_LB.get(b, b)}, bayesiana frente a propia, escalares k = 5: "
+                  f"{frase_ni(V(b, 'bayes', 5, 'escalares_MAE'), V(b, 'propia', 5, 'escalares_MAE'))}")
+
+
 def memoria_bayes():
     datos = cargar(DIR + "/memoria_bayes_*_s*.json")
     for dom, por_semilla in sorted(datos.items()):
@@ -324,6 +355,7 @@ if __name__ == "__main__":
     presupuesto()
     pocos_ejemplos()
     lineas_base()
+    sistema()
     memoria_bayes()
     abstencion()
     prediccion_colectiva()

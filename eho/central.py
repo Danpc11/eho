@@ -191,8 +191,8 @@ class EHOCentral(nn.Module):
         """Representaciones para comparar detectores de novedad en el mismo espacio:
         pooled (estado global), key (clave de la memoria plasmodial) y map (clave del mapa de novedad)."""
         batch = to_device(batch, self.device)
-        _, pooled, _ = self.embed(batch)
-        out = {"pooled": pooled, "map": self._map_key(pooled)}
+        h_hat, pooled, _ = self.embed(batch)
+        out = {"pooled": pooled, "map": self._map_key(pooled), "tokens": h_hat}      # tokens: v0.10.3
         if self.memory is not None:
             out["key"] = self.memory.novelty_key(pooled)
         return out

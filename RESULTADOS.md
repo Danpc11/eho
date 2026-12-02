@@ -1,3 +1,101 @@
+# Resultados v0.10.3: la memoria bayesiana sobre cualquier predictor (2 de diciembre de 2026)
+
+Pregunta: ¿el sistema depende del núcleo del EHO? Sobre cinco predictores base (EHO, EHO sin núcleo, FNO,
+Transolver, DeepONet), entrenados como en la v0.10.2, se ajusta la memoria bayesiana de bajo rango,
+ahora con los campos como observación y como predicción, sin tocar el predictor. Tres semillas por
+dominio; CPU; sintético; 20 pacientes de un régimen no visto. Un solo modelo por base (sin ensamble).
+Los errores sin mediciones coinciden con los de la v0.10.2 (mismos modelos). Media [intervalo del 95 %
+por remuestreo entre 3 semillas]. Archivos: `results/sistema_*.json`.
+
+### burgers1d (3 semillas)
+
+| Predictor base | Escalares: sin mediciones | propia k=5 | bayesiana k=2 | bayesiana k=5 | Campos: sin mediciones | propia k=5 | bayesiana k=5 | Cobertura 95 % (k=2) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | 0.308 [0.259, 0.380] | 0.242 [0.188, 0.315] | 0.242 [0.198, 0.304] | 0.207 [0.150, 0.269] | 0.494 [0.454, 0.562] | 0.477 [0.421, 0.569] | 0.445 [0.385, 0.561] | 0.97 |
+| EHO, sin núcleo | 0.323 [0.273, 0.374] | 0.278 [0.246, 0.327] | 0.240 [0.227, 0.250] | 0.219 [0.191, 0.261] | 0.526 [0.507, 0.541] | 0.484 [0.464, 0.514] | 0.480 [0.459, 0.496] | 0.98 |
+| FNO | 0.267 [0.242, 0.290] | 0.215 [0.192, 0.228] | 0.162 [0.152, 0.173] | 0.148 [0.139, 0.162] | 0.342 [0.292, 0.381] | 0.204 [0.197, 0.212] | 0.164 [0.150, 0.173] | 0.99 |
+| Transolver | 0.314 [0.271, 0.387] | 0.285 [0.258, 0.319] | 0.231 [0.165, 0.281] | 0.200 [0.157, 0.244] | 0.565 [0.475, 0.723] | 0.489 [0.448, 0.571] | 0.435 [0.376, 0.531] | 0.97 |
+| DeepONet | 0.368 [0.337, 0.396] | 0.318 [0.302, 0.344] | 0.235 [0.203, 0.265] | 0.198 [0.188, 0.206] | 0.460 [0.445, 0.473] | 0.443 [0.428, 0.459] | 0.364 [0.346, 0.385] | 0.95 |
+
+Propia: lectura de memoria en el EHO; ajuste fino afinado en los demás.
+
+| Predictor base | Fallan (k=2) | AUROC de fallo de la desviación | Fallan en la mitad más segura |
+| --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | 0.068 | 0.67 [0.58, 0.74] | 0.040 |
+| EHO, sin núcleo | 0.085 | 0.76 [0.69, 0.89] | 0.013 |
+| FNO | 0.008 | 0.89 [0.69, 1.00] | 0.003 |
+| Transolver | 0.070 | 0.70 [0.54, 0.84] | 0.030 |
+| DeepONet | 0.070 | 0.78 [0.73, 0.83] | 0.020 |
+
+### edp1d (3 semillas)
+
+| Predictor base | Escalares: sin mediciones | propia k=5 | bayesiana k=2 | bayesiana k=5 | Campos: sin mediciones | propia k=5 | bayesiana k=5 | Cobertura 95 % (k=2) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | 0.127 [0.112, 0.156] | 0.110 [0.099, 0.117] | 0.106 [0.096, 0.112] | 0.100 [0.093, 0.105] | 0.656 [0.608, 0.682] | 0.647 [0.576, 0.733] | 0.528 [0.517, 0.533] | 0.93 |
+| EHO, sin núcleo | 0.119 [0.101, 0.152] | 0.117 [0.100, 0.132] | 0.096 [0.093, 0.100] | 0.093 [0.089, 0.097] | 0.726 [0.686, 0.750] | 0.755 [0.695, 0.807] | 0.540 [0.523, 0.568] | 0.95 |
+| FNO | 0.149 [0.121, 0.192] | 0.130 [0.118, 0.144] | 0.100 [0.087, 0.111] | 0.084 [0.076, 0.093] | 0.515 [0.487, 0.529] | 0.339 [0.332, 0.349] | 0.482 [0.437, 0.515] | 0.90 |
+| Transolver | 0.124 [0.102, 0.145] | 0.121 [0.110, 0.131] | 0.085 [0.081, 0.086] | 0.078 [0.075, 0.081] | 0.613 [0.581, 0.634] | 0.571 [0.534, 0.608] | 0.522 [0.497, 0.552] | 0.94 |
+| DeepONet | 0.139 [0.134, 0.145] | 0.142 [0.129, 0.152] | 0.120 [0.115, 0.129] | 0.111 [0.103, 0.119] | 0.594 [0.583, 0.602] | 0.568 [0.561, 0.576] | 0.542 [0.525, 0.551] | 0.89 |
+
+Propia: lectura de memoria en el EHO; ajuste fino afinado en los demás.
+
+| Predictor base | Fallan (k=2) | AUROC de fallo de la desviación | Fallan en la mitad más segura |
+| --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | 0.038 | 0.70 [0.65, 0.75] | 0.020 |
+| EHO, sin núcleo | 0.032 | 0.70 [0.47, 0.90] | 0.020 |
+| FNO | 0.038 | 0.60 [0.53, 0.69] | 0.023 |
+| Transolver | 0.008 | 0.95 [0.92, 1.00] | 0.000 |
+| DeepONet | 0.063 | 0.67 [0.58, 0.78] | 0.033 |
+
+### sangre (decaimiento coseno) (3 semillas)
+
+| Predictor base | Escalares: sin mediciones | propia k=5 | bayesiana k=2 | bayesiana k=5 | Campos: sin mediciones | propia k=5 | bayesiana k=5 | Cobertura 95 % (k=2) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | 0.028 [0.024, 0.032] | 0.014 [0.012, 0.015] | 0.006 [0.005, 0.007] | 0.005 [0.005, 0.006] | 0.052 [0.051, 0.054] | 0.052 [0.051, 0.055] | 0.036 [0.031, 0.042] | 1.00 |
+| EHO, sin núcleo | 0.027 [0.025, 0.029] | 0.010 [0.009, 0.011] | 0.007 [0.006, 0.009] | 0.006 [0.005, 0.008] | 0.078 [0.072, 0.088] | 0.078 [0.071, 0.089] | 0.053 [0.049, 0.061] | 0.99 |
+| Transolver | 0.028 [0.024, 0.032] | 0.008 [0.008, 0.009] | 0.007 [0.007, 0.007] | 0.005 [0.005, 0.006] | 0.045 [0.043, 0.048] | 0.046 [0.044, 0.050] | 0.025 [0.023, 0.027] | 0.99 |
+| DeepONet | 0.028 [0.024, 0.033] | 0.006 [0.006, 0.007] | 0.005 [0.004, 0.006] | 0.005 [0.004, 0.005] | 0.087 [0.085, 0.089] | 0.086 [0.085, 0.087] | 0.021 [0.020, 0.023] | 1.00 |
+
+Propia: lectura de memoria en el EHO; ajuste fino afinado en los demás.
+
+| Predictor base | Fallan (k=2) | AUROC de fallo de la desviación | Fallan en la mitad más segura |
+| --- | --- | --- | --- |
+| EHO (núcleo de Hopfield) | 0.000 | sin fallos | 0.000 |
+| EHO, sin núcleo | 0.000 | sin fallos | 0.000 |
+| Transolver | 0.000 | sin fallos | 0.000 |
+| DeepONet | 0.000 | sin fallos | 0.000 |
+
+## Lectura (3 semillas: orientativa, no concluyente)
+
+- **Escalares: la memoria bayesiana mejora a la adaptación propia de cada predictor en los 14 pares de
+  predictor y dominio, y en las 3 semillas de cada uno (42 de 42).** Con 2 mediciones ya iguala o supera
+  a la adaptación propia con 5.
+- **Campos: mejora en 13 de los 14 pares.** La excepción es FNO en advección-difusión, donde el ajuste
+  fino es claramente mejor (0.34 frente a 0.48, 3 de 3 semillas). En el EHO, cuya memoria no adaptaba los
+  campos, ahora sí bajan (advección-difusión: de 0.65 a 0.53; sangre: de 0.052 a 0.036).
+- **No depende del núcleo.** Funciona igual sobre el EHO con o sin núcleo de Hopfield, FNO, Transolver y
+  DeepONet. El mejor resultado de cada dominio se obtiene sobre el mejor predictor base, que no es el
+  EHO: FNO en Burgers (escalares 0.148, campos 0.164), Transolver en escalares de advección-difusión
+  (0.078), y DeepONet y Transolver en campos de sangre (0.021 y 0.025).
+- **Costo:** 4 a 25 milisegundos por paciente, sin gradiente; el ajuste fino tarda 40 a 340.
+- **Cobertura del intervalo del 95 %:** entre 0.89 y 1.00. Algo amplia en sangre y algo corta en
+  advección-difusión sobre FNO y DeepONet.
+- **Abstención: evidencia débil.** Con las tolerancias propuestas en el prerregistro fallan entre el 0 %
+  y el 8 % de las predicciones (en sangre, ninguna), así que el AUROC se calcula con muy pocos fallos. La
+  desviación predictiva ordena los fallos mejor que el azar en todos los casos medibles (0.60 a 0.95) y la
+  mitad más segura falla menos que el conjunto. No se calculó el certificado.
+- La prueba de no inferioridad prerregistrada no es evaluable con 3 semillas.
+
+## Advertencias
+
+- La memoria se ajusta con los residuos del conjunto de entrenamiento del propio predictor.
+- El ajuste fino usa una rejilla pequeña (10 o 30 pasos; tasa 0.001 o 0.003); con más pasos podría mejorar.
+- Las líneas base son implementaciones compactas propias. Un modelo por base: falta con ensamble.
+- τ, que atempera la verosimilitud de los campos, queda entre 0.08 y 0.18: los puntos de un campo aportan
+  mucha menos información que si fueran independientes.
+
+---
+
 # Resultados v0.10.2: líneas base de operador y ablación del núcleo (2 de diciembre de 2026)
 
 Tres semillas por dominio; CPU; datos sintéticos; 25 épocas; 80 pacientes de entrenamiento de dos

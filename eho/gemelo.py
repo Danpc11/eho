@@ -32,7 +32,7 @@ from .colony import BeeColony, ColonyPredictor, colony_select, urgency_sigma
 from .forrajeo import ReglaParada
 from .active import SimulationValue
 
-VERSION = "0.10.2"
+VERSION = "0.10.3"
 
 
 def _dispositivo(nombre: str):

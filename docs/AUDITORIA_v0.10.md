@@ -132,3 +132,18 @@ los datos sostienen. El plan, las figuras y el resumen hay que reescribirlos.
 - **Trabajo nuevo que sale de aquí:** (a) que la memoria adapte también los campos; (b) probar la memoria
   bayesiana y la abstención sobre un FNO y un Transolver como predictor base; (c) decidir si el núcleo de
   Hopfield se conserva por su propiedad de energía o se sustituye.
+
+## 8. Actualización de la v0.10.3 (mismo día)
+
+- Hechos los puntos (a) y (b) de la sección 7: la memoria adapta los campos y se probó sobre FNO,
+  Transolver y DeepONet. Resultado en `RESULTADOS.md`: la memoria bayesiana no depende del predictor y
+  mejora a la adaptación propia de cada uno (escalares: 42 de 42 comparaciones pareadas; campos: 13 de 14
+  pares de predictor y dominio; la excepción es el ajuste fino de FNO en advección-difusión).
+- **Tesis que los datos sostienen hoy:** una capa de memoria bayesiana de bajo rango que personaliza
+  cualquier operador neuronal con 2 a 5 mediciones, sin gradiente y con incertidumbre. El núcleo de
+  Hopfield y la ecología de expertos no son necesarios para ese resultado.
+- **Punto (c), decisión del autor:** conservar el EHO como uno de los predictores base (y el núcleo de
+  Hopfield por su propiedad de energía) o reorientar el artículo a la capa de memoria.
+- **Falta:** integrar la memoria de campos en `Gemelo` (certificado, centinela, guardado); probarla con
+  ensamble; ajuste fino con rejilla mayor; abstención con una población que tenga fallos (tolerancias y
+  pacientes fuera de dominio, que siguen por decidir); 10 semillas; datos reales.

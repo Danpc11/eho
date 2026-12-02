@@ -1,5 +1,13 @@
 # Cambios
 
+## v0.10.3 (2 de diciembre de 2026): memoria bayesiana de campos sobre cualquier predictor
+Ver la sección v0.10.3 de `RESULTADOS.md`.
+- `MemoriaBayesianaCampos`, `fit_memoria_bayes_campos`, `predecir_bayes_campos`: los campos entran como observación y como predicción, con el mismo estado latente y posterior cerrada; verosimilitud de campos atemperada (τ aprendida).
+- `representations()` en todos los operadores y `tokens` en `EHOCentral.representations`: la memoria se monta sobre cualquier predictor que exponga rasgos.
+- `experiments/exp_sistema_sobre_predictor.py` y entrada `sistema` en la rejilla; tabla en `analisis/estadistica.py`.
+- 10 pruebas nuevas (169 en total).
+- Sin integrar todavía en `Gemelo` (`predecir_bayes` sigue siendo solo de escalares y sobre agentes EHO).
+
 ## v0.10.2 (2 de diciembre de 2026): líneas base de operador, ablación del núcleo y estadística
 Ver la sección v0.10.2 de `RESULTADOS.md`.
 - `eho/operadores.py`: FNO, DeepONet, Transolver y MLP por punto con la interfaz del EHO; `fit_operador`, `crear_operador`.

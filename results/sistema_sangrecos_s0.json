@@ -1,0 +1,237 @@
+{
+ "dominio": "sangre",
+ "semilla": 0,
+ "epocas": 25,
+ "tasa": "coseno",
+ "tolerancia": [
+  0.10000000149011612,
+  0.05000000074505806
+ ],
+ "bases": {
+  "eho": {
+   "segundos_ajuste_memoria": 21.5,
+   "temperatura_campos": 0.16428160667419434,
+   "bayes": {
+    "k=0": {
+     "escalares_MAE": 0.03246087580919266,
+     "campos_L2rel": 0.0508863665163517,
+     "cobertura_95": 0.9229166507720947,
+     "segundos_por_paciente": 0.013024671550002153
+    },
+    "k=2": {
+     "escalares_MAE": 0.006771691609174013,
+     "campos_L2rel": 0.03220416605472565,
+     "cobertura_95": 0.9925000071525574,
+     "segundos_por_paciente": 0.0224587044499998
+    },
+    "k=5": {
+     "escalares_MAE": 0.006467989645898342,
+     "campos_L2rel": 0.03141021728515625,
+     "cobertura_95": 0.9892857074737549,
+     "segundos_por_paciente": 0.025515244399997528
+    }
+   },
+   "propia": {
+    "k=0": {
+     "campos_L2rel": 0.05088636465370655,
+     "escalares_MAE": 0.032460874101767935
+    },
+    "k=2": {
+     "campos_L2rel": 0.050768422782421115,
+     "escalares_MAE": 0.017317389864474536
+    },
+    "k=5": {
+     "campos_L2rel": 0.05073713159986905,
+     "escalares_MAE": 0.015136836469173432
+    }
+   },
+   "abstencion_k=2": {
+    "tasa_fallo": 0.0,
+    "auroc_fallo": NaN,
+    "fallo_en_mitad_mas_segura": 0.0
+   },
+   "adaptacion_propia": "memoria del EHO"
+  },
+  "eho_sin_nucleo": {
+   "segundos_ajuste_memoria": 19.2,
+   "temperatura_campos": 0.095379538834095,
+   "bayes": {
+    "k=0": {
+     "escalares_MAE": 0.029085464775562286,
+     "campos_L2rel": 0.07319413870573044,
+     "cobertura_95": 0.9479166865348816,
+     "segundos_por_paciente": 0.006446454249999079
+    },
+    "k=2": {
+     "escalares_MAE": 0.00932552944868803,
+     "campos_L2rel": 0.05025105178356171,
+     "cobertura_95": 0.9674999713897705,
+     "segundos_por_paciente": 0.0077334919000009
+    },
+    "k=5": {
+     "escalares_MAE": 0.007628658786416054,
+     "campos_L2rel": 0.04945443570613861,
+     "cobertura_95": 0.9750000238418579,
+     "segundos_por_paciente": 0.007778334450000557
+    }
+   },
+   "propia": {
+    "k=0": {
+     "campos_L2rel": 0.07319414118925731,
+     "escalares_MAE": 0.02908546415468057
+    },
+    "k=2": {
+     "campos_L2rel": 0.07233860224485397,
+     "escalares_MAE": 0.011200225632637738
+    },
+    "k=5": {
+     "campos_L2rel": 0.0727944797703198,
+     "escalares_MAE": 0.010550865158438682
+    }
+   },
+   "abstencion_k=2": {
+    "tasa_fallo": 0.0,
+    "auroc_fallo": NaN,
+    "fallo_en_mitad_mas_segura": 0.0
+   },
+   "adaptacion_propia": "memoria del EHO"
+  },
+  "fno": {
+   "no_aplica": "FNO exige una malla 1D uniforme; el dominio 'sangre' es una nube de puntos"
+  },
+  "transolver": {
+   "segundos_ajuste_memoria": 20.3,
+   "temperatura_campos": 0.09494622051715851,
+   "bayes": {
+    "k=0": {
+     "escalares_MAE": 0.03186865150928497,
+     "campos_L2rel": 0.04768199846148491,
+     "cobertura_95": 0.9666666388511658,
+     "segundos_por_paciente": 0.010146128949998001
+    },
+    "k=2": {
+     "escalares_MAE": 0.006540059577673674,
+     "campos_L2rel": 0.02418864332139492,
+     "cobertura_95": 0.987500011920929,
+     "segundos_por_paciente": 0.011395092650002426
+    },
+    "k=5": {
+     "escalares_MAE": 0.005138036794960499,
+     "campos_L2rel": 0.022838421165943146,
+     "cobertura_95": 0.9821428656578064,
+     "segundos_por_paciente": 0.01529884905000074
+    }
+   },
+   "propia": {
+    "k=0": {
+     "campos_L2rel": 0.04768199945489566,
+     "escalares_MAE": 0.03186865306148926
+    },
+    "k=2": {
+     "campos_L2rel": 0.05120502799749374,
+     "escalares_MAE": 0.015690224543213845,
+     "segundos_por_episodio": 0.2613028686999968,
+     "hiperparametros": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "todo"
+     }
+    },
+    "k=5": {
+     "campos_L2rel": 0.04388368789638792,
+     "escalares_MAE": 0.007539287182901587,
+     "segundos_por_episodio": 0.3098912083499982,
+     "hiperparametros": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "todo"
+     }
+    }
+   },
+   "abstencion_k=2": {
+    "tasa_fallo": 0.0,
+    "auroc_fallo": NaN,
+    "fallo_en_mitad_mas_segura": 0.0
+   },
+   "adaptacion_propia": "ajuste fino afinado"
+  },
+  "deeponet": {
+   "segundos_ajuste_memoria": 25.3,
+   "temperatura_campos": 0.15801450610160828,
+   "bayes": {
+    "k=0": {
+     "escalares_MAE": 0.03315127640962601,
+     "campos_L2rel": 0.08885883539915085,
+     "cobertura_95": 1.0,
+     "segundos_por_paciente": 0.004176066750000018
+    },
+    "k=2": {
+     "escalares_MAE": 0.005650671198964119,
+     "campos_L2rel": 0.02112855203449726,
+     "cobertura_95": 1.0,
+     "segundos_por_paciente": 0.005581679200000167
+    },
+    "k=5": {
+     "escalares_MAE": 0.004822712857276201,
+     "campos_L2rel": 0.0207854975014925,
+     "cobertura_95": 1.0,
+     "segundos_por_paciente": 0.005546608999998171
+    }
+   },
+   "propia": {
+    "k=0": {
+     "campos_L2rel": 0.0888588381310304,
+     "escalares_MAE": 0.03315127505920827
+    },
+    "k=2": {
+     "campos_L2rel": 0.09102565288543701,
+     "escalares_MAE": 0.013425454255193472,
+     "segundos_por_episodio": 0.08709103119999781,
+     "hiperparametros": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "todo"
+     }
+    },
+    "k=5": {
+     "campos_L2rel": 0.08741291484662465,
+     "escalares_MAE": 0.0063659432477184705,
+     "segundos_por_episodio": 0.09337909094999759,
+     "hiperparametros": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "todo"
+     }
+    }
+   },
+   "abstencion_k=2": {
+    "tasa_fallo": 0.0,
+    "auroc_fallo": NaN,
+    "fallo_en_mitad_mas_segura": 0.0
+   },
+   "adaptacion_propia": "ajuste fino afinado"
+  }
+ },
+ "segundos": 196.3,
+ "procedencia": {
+  "version": "0.10.2",
+  "commit": "4610c9f58be94c6aa857026a8032ebd479640d37",
+  "cambios_sin_confirmar": true,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cu132",
+  "python": "3.13.18",
+  "dispositivo": "cpu",
+  "gpu": null,
+  "hilos_cpu": 1,
+  "entorno": {
+   "EHO_TASA": "coseno",
+   "EHO_RESULTADOS": "corridas/v0.10.3",
+   "EHO_DEVICE": "cpu"
+  },
+  "fecha_utc": "2026-12-02T19:00:29+00:00"
+ }
+}

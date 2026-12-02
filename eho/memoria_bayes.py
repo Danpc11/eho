@@ -179,3 +179,142 @@ def choose_measurements(mb: MemoriaBayesiana, J_pool, J_target=None, n: int = 2,
         libres.remove(j)
         Sigma = mb.posterior_after(Sigma, J_pool[j])
     return elegidos, Sigma
+
+
+# ------------------------------------------------------------------------------- campos (v0.10.3)
+class MemoriaBayesianaCampos(MemoriaBayesiana):
+    """La misma memoria, con los CAMPOS como observaciones y como predicción (v0.10.3).
+
+    El estado latente del paciente es uno solo y explica a la vez los escalares y los campos:
+
+        s(x)   = μ_s(x)   + J_s(x) z_p + ε_s,          ε_s ~ N(0, R)
+        f(x)_n = μ_f(x)_n + J_f(x)_n z_p + ε_f,        ε_f ~ N(0, σ_f²)      (un término por punto n)
+
+    con J_f función de los rasgos POR PUNTO del predictor. La posterior sigue siendo cerrada:
+
+        Σ_k = ( I + Σ_i J_sᵀ R⁻¹ J_s + τ Σ_i Σ_n J_fᵀ J_f / σ_f² )⁻¹.
+
+    τ ∈ (0, 1] atempera la verosimilitud de los campos: los residuos de puntos vecinos están
+    correlacionados y tratarlos como independientes haría la posterior demasiado segura. τ se aprende
+    con la verosimilitud predictiva. Como τ > 0, Σ_k ⪯ Σ_{k-1} se conserva.
+    No depende de la arquitectura del predictor: solo de que exponga `representations`."""
+
+    def __init__(self, d_feat: int, n_out: int, d_tok: int, n_fields: int, r: int = 4, hidden: int = 64):
+        super().__init__(d_feat, n_out, r, hidden)
+        self.n_fields = n_fields
+        self.jnet_f = nn.Sequential(nn.Linear(d_tok, hidden), nn.GELU(), nn.Linear(hidden, n_fields * r))
+        self.log_sigma_f = nn.Parameter(torch.zeros(n_fields))
+        self.logit_temp = nn.Parameter(torch.tensor(-2.0))
+        self.register_buffer("t_mu", torch.zeros(d_tok))
+        self.register_buffer("t_sd", torch.ones(d_tok))
+        self.register_buffer("f_scale", torch.ones(n_fields))
+
+    def Jf(self, tok):
+        """tok [B, N, d_tok] -> [B, N, n_fields, r]."""
+        return self.jnet_f((tok - self.t_mu) / self.t_sd).view(*tok.shape[:2], self.n_fields, self.r)
+
+    @property
+    def Rf(self):
+        return torch.exp(2 * self.log_sigma_f).clamp(min=1e-6)
+
+    @property
+    def temp(self):
+        return torch.sigmoid(self.logit_temp)            # con gradiente: se aprende
+
+    def posterior_campos(self, Jc, ec, Jfc=None, efc=None):
+        """Jc [k, D, r], ec [k, D]; Jfc [k, N, F, r], efc [k, N, F] (residuos de campo escalados; None =
+        solo se midieron escalares). Devuelve m [r], Σ [r, r]."""
+        I = torch.eye(self.r, dtype=Jc.dtype, device=Jc.device)
+        if Jc.shape[0] == 0:
+            return torch.zeros(self.r, dtype=Jc.dtype, device=Jc.device), I
+        Ri = 1.0 / self.R.to(Jc.dtype)
+        A = I + torch.einsum("kdr,d,kds->rs", Jc, Ri, Jc)
+        b = torch.einsum("kdr,d,kd->r", Jc, Ri, ec)
+        if Jfc is not None and self.n_fields:
+            w = self.temp / self.Rf.to(Jc.dtype)
+            A = A + torch.einsum("knfr,f,knfs->rs", Jfc, w, Jfc)
+            b = b + torch.einsum("knfr,f,knf->r", Jfc, w, efc)
+        Sigma = torch.linalg.inv(A)
+        return Sigma @ b, 0.5 * (Sigma + Sigma.T)
+
+    def predictive_campos(self, Jfq, m, Sigma):
+        """Media y varianza marginal [B, N, F] de los residuos de campo escalados."""
+        mean = torch.einsum("bnfr,r->bnf", Jfq, m)
+        var = torch.einsum("bnfr,rs,bnfs->bnf", Jfq, Sigma, Jfq) + self.Rf.to(Jfq.dtype)
+        return mean, var
+
+
+@torch.no_grad()
+def base_features_tokens(agents, ds, chunk: int = 256):
+    """Como base_and_features, más la predicción base de campos [B, N, F] y los rasgos por punto."""
+    mus, feats, muf, toks = [], [], [], []
+    B = ds["episode"].numel()
+    for i in range(0, B, chunk):
+        part = subset(ds, torch.arange(i, min(i + chunk, B)))
+        P, F, PF, T = [], [], [], []
+        for a in agents:
+            a.eval()
+            o = a(part)
+            rep = a.representations(part)
+            P.append(o["scalars"].cpu()); PF.append(o["fields"].cpu())
+            F.append(rep["pooled"].cpu()); T.append(rep["tokens"].cpu())
+        mus.append(torch.stack(P).mean(0)); muf.append(torch.stack(PF).mean(0))
+        feats.append(torch.cat(F, -1)); toks.append(torch.cat(T, -1))
+    return torch.cat(mus), torch.cat(feats), torch.cat(muf), torch.cat(toks)
+
+
+def fit_memoria_bayes_campos(agents, train, r: int = 4, steps: int = 400, lr: float = 3e-3, seed: int = 0,
+                             k_max: int = 5) -> MemoriaBayesianaCampos:
+    """Ajusta J_s, J_f, los ruidos y τ sin tocar el predictor. Pérdida: verosimilitud predictiva de
+    escalares y campos de las consultas dadas k mediciones (escalares y campos) del mismo paciente."""
+    g = torch.Generator().manual_seed(seed)
+    torch.manual_seed(seed)
+    mu, feats, muf, tok = base_features_tokens(agents, train)
+    res, resf = train["scalars"].float() - mu, train["fields"].float() - muf
+    mb = MemoriaBayesianaCampos(feats.shape[1], res.shape[1], tok.shape[-1], resf.shape[-1], r)
+    mb.f_mu.copy_(feats.mean(0)); mb.f_sd.copy_(feats.std(0).clamp(min=1e-6))
+    mb.t_mu.copy_(tok.mean((0, 1))); mb.t_sd.copy_(tok.std((0, 1)).clamp(min=1e-6))
+    mb.y_scale.copy_(res.std(0).clamp(min=1e-6))
+    if mb.n_fields:
+        mb.f_scale.copy_(resf.std((0, 1)).clamp(min=1e-6))
+    e, ef = res / mb.y_scale, resf / mb.f_scale
+    eps = train["episode"].unique()
+    idx = {int(ep): torch.nonzero(train["episode"] == ep).flatten() for ep in eps}
+    opt = torch.optim.Adam(mb.parameters(), lr=lr)
+    for _ in range(steps):
+        loss, n = 0.0, 0
+        for ep in eps[torch.randperm(eps.numel(), generator=g)[:16]].tolist():
+            ids = idx[ep][torch.randperm(idx[ep].numel(), generator=g)]
+            if ids.numel() < 2:
+                continue
+            k = int(torch.randint(1, min(k_max, ids.numel() - 1) + 1, (1,), generator=g))
+            Js, Jf = mb.J(feats[ids]), mb.Jf(tok[ids])
+            m, S = mb.posterior_campos(Js[:k], e[ids[:k]], Jf[:k], ef[ids[:k]])
+            mean, var = mb.predictive(Js[k:], m, S)
+            loss = loss + (0.5 * ((e[ids[k:]] - mean) ** 2 / var + var.log())).mean()
+            if mb.n_fields:
+                mean, var = mb.predictive_campos(Jf[k:], m, S)
+                loss = loss + (0.5 * ((ef[ids[k:]] - mean) ** 2 / var + var.log())).mean()
+            n += 1
+        loss = loss / max(n, 1)
+        opt.zero_grad(); loss.backward(); opt.step()
+    return mb.eval()
+
+
+@torch.no_grad()
+def predecir_bayes_campos(mb: MemoriaBayesianaCampos, agents, consulta, contexto=None, usar_campos: bool = True):
+    """Predicción personalizada de escalares y campos sobre CUALQUIER predictor base, sin gradiente.
+    Devuelve escalares, campos, desviación de los escalares, y la predicción base de ambos."""
+    mu_q, f_q, muf_q, t_q = base_features_tokens(agents, consulta)
+    Jq, Jfq = mb.J(f_q), mb.Jf(t_q)
+    if contexto is not None and contexto["episode"].numel():
+        mu_c, f_c, muf_c, t_c = base_features_tokens(agents, contexto)
+        ec = (contexto["scalars"].float() - mu_c) / mb.y_scale
+        efc = (contexto["fields"].float() - muf_c) / mb.f_scale
+        m, S = mb.posterior_campos(mb.J(f_c), ec, mb.Jf(t_c) if usar_campos else None, efc)
+    else:
+        m, S = mb.posterior_campos(Jq[:0], torch.zeros(0, mb.n_out))
+    mean, var = mb.predictive(Jq, m, S)
+    meanf, _ = mb.predictive_campos(Jfq, m, S)
+    return {"escalares": mu_q + mean * mb.y_scale, "desviacion": var.sqrt() * mb.y_scale,
+            "campos": muf_q + meanf * mb.f_scale, "base": mu_q, "base_campos": muf_q, "m": m, "Sigma": S}

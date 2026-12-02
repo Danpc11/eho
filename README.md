@@ -2,7 +2,7 @@
 
 HemoTwin-EHO: EcoHopfield Operator. Repositorio: https://github.com/Danpc11/eho
 
-> **Estado (v0.10.2, 2 de diciembre de 2026).** Todo está probado solo con datos sintéticos y con 1 a 3
+> **Estado (v0.10.3, 2 de diciembre de 2026).** Todo está probado solo con datos sintéticos y con 1 a 3
 > semillas: ningún resultado es citable todavía. Qué falta y en qué orden: `docs/AUDITORIA_v0.10.md`.
 > Historial de cambios: `CHANGELOG.md`. Historial de resultados: `RESULTADOS.md`.
 >
@@ -11,6 +11,10 @@ HemoTwin-EHO: EcoHopfield Operator. Repositorio: https://github.com/Danpc11/eho
 > cuándo dejar de simular. La dinámica de abejas no mejora la predicción ni la abstención frente a la
 > media del ensamble; la memoria plasmodial no supera a un vecino más cercano. Las secciones de abajo que
 > describen la colmena como predictor son anteriores a ese resultado.
+>
+> **v0.10.3:** la memoria bayesiana, ahora también de campos, montada sobre EHO, FNO, Transolver y
+> DeepONet (3 semillas, sintético): mejora los escalares frente a la adaptación propia de cada predictor
+> en todos los casos y los campos en 13 de 14, sin gradiente. No depende del núcleo de Hopfield.
 >
 > **v0.10.2:** primera comparación con FNO, DeepONet y Transolver y ablación del núcleo de Hopfield (3
 > semillas, sintético). FNO predice los campos mucho mejor en malla regular; el ajuste fino de DeepONet y

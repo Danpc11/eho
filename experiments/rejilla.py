@@ -27,6 +27,7 @@ EXPERIMENTOS = {
     "novedad": ("exp_novedad.py", "novedad_{d}{t}_s{s}.json", True, [], {}),
     "pocos_ejemplos": ("exp_pocos_ejemplos.py", "pocos_ejemplos_{d}{t}_s{s}.json", True, [], {}),
     "lineas_base": ("exp_lineas_base.py", "lineas_base_{d}{t}_s{s}.json", True, [], {}),
+    "sistema": ("exp_sistema_sobre_predictor.py", "sistema_{d}{t}_s{s}.json", True, [], {}),
     "eficiencia": ("exp_eficiencia.py", "eficiencia_{d}{t}_s{s}.json", True, [], {}),
     "presupuesto": ("exp_presupuesto.py", "presupuesto_{d}_s{s}.json", False, [], {}),
     "parada": ("exp_presupuesto.py", "presupuesto_{d}_s{s}_" + PARADA.replace(",", "-") + "_agota2.json", False,
