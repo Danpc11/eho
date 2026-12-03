@@ -172,3 +172,9 @@ los datos sostienen. El plan, las figuras y el resumen hay que reescribirlos.
    en diabetes (≈ 90 sujetos, presión y flujo cerebral por maniobra), y MIMIC-IV 3.1 como covariables
    (hematocrito, fibrinógeno, HbA1c).
 4. Comparación con el ajuste fino en el mismo protocolo (afirmación 1 del plan), ahora con 10 semillas.
+
+**Punto 10 (publicar el repositorio), avance del 3 de diciembre:** README reescrito (qué es, para qué
+sirve, uso y estado; sin notas de versión acumuladas), `CHANGELOG.md` completo desde la v0.1,
+`docs/TEORIA.md`, entorno fijado (`requirements-cuda.txt`) y línea de comandos revisada de punta a punta
+(`tests/test_cli.py`). Siguen pendientes: licencia y `CITATION.cff` (decisión del autor), integración
+continua y versión en inglés del README.

@@ -176,8 +176,8 @@ def test_cli_train_then_incorporate(tmp_path):
     main(["entrenar", str(tmp_path / "c.yaml"), "-o", str(tmp_path / "m.eho")])
     nuevos = AdveccionDifusion1D().generate(2, 4, "difusivo", seed=77)
     torch.save(nuevos, tmp_path / "n.pt")
-    with pytest.raises(RuntimeError):
-        main(["incorporar", str(tmp_path / "m.eho"), str(tmp_path / "n.pt")])          # pickle sin autorizar
+    with pytest.raises(SystemExit, match="permitir-pickle"):                       # pickle sin autorizar: v0.10.4,
+        main(["incorporar", str(tmp_path / "m.eho"), str(tmp_path / "n.pt")])          # mensaje en vez de traceback
     main(["incorporar", str(tmp_path / "m.eho"), str(tmp_path / "n.pt"), "-o", str(tmp_path / "m2.eho"), "--despliegue",
           "--permitir-pickle"])
     g = Gemelo.cargar(tmp_path / "m2.eho")
