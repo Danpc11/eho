@@ -3,10 +3,11 @@
 Una colmena entrenada (EHO_AGENTES agentes, 10 por defecto) y su memoria bayesiana de campos. Poblaciones de prueba de
 exp_novedad.py: conocido, cambio visible en las entradas y cambio oculto (mismas entradas, otra física).
 
-A. Predicción con k = 0, 2, 5 mediciones del paciente (escalares y campos): base (media del ensamble),
+A. Predicción con k = 0, 2, 5 mediciones del paciente (escalares: MAE en la escala de la colmena; campos:
+   RMSE entre la RMS de los campos de la población): base (media del ensamble),
    colmena con contexto (Gemelo.predecir), memoria bayesiana con solo escalares observados y con
    escalares y campos observados.
-B. Abstención con k = k_contexto: el certificado de la colmena (v0.9) frente al de la memoria con dos
+B. Abstención con k = k_contexto: el certificado LTT de la colmena (v0.9) frente al de la memoria con dos
    señales (incertidumbre de la posterior; más el desacuerdo entre agentes). Por población: cobertura,
    riesgo selectivo (fracción de aceptados que fallan la tolerancia) y tasa de fallo sin abstención.
    La garantía solo vale en la población de calibración (conocido); las demás miden qué pasa fuera.
@@ -37,6 +38,7 @@ TASA = os.environ.get("EHO_TASA", "constante")
 ETQ = "cos" if TASA == "coseno" else ""
 ALPHA, KS = 0.1, (0, 2, 5)
 N_AGENTES = int(os.environ.get("EHO_AGENTES", "10"))
+N_CAL = int(os.environ.get("EHO_N_CAL", "400"))   # pacientes de calibración de los certificados (LTT)
 N_CAL_CENTINELA = 300          # la garantía conformal es marginal: con 120 pacientes una sola calibración
                                # puede dar 0.05-0.16 de falsas alarmas con α = 0.1 (v0.10.4)
 if os.environ.get("EHO_HILOS"):
@@ -58,8 +60,9 @@ def main():
     name, seed = sys.argv[1], int(sys.argv[2])
     epochs = int(sys.argv[3]) if len(sys.argv) > 3 else 20
     t0 = time.time()
-    cfg = {"nombre": f"gemelo_bayes_{name}", "dominio": {**SETUP[name]["dominio"], "episodios_calibracion": 120},
-           "colmena": {"n_agentes": N_AGENTES, "protocolos": [0, 2, 5]},
+    cfg = {"nombre": f"gemelo_bayes_{name}", "dominio": {**SETUP[name]["dominio"], "episodios_calibracion": N_CAL},
+           # v0.10.4: la colmena también con certificado LTT (por defecto se calibra por cobertura, sin garantía)
+           "colmena": {"n_agentes": N_AGENTES, "protocolos": [0, 2, 5], "calibracion": "ltt"},
            "entrenamiento": {"epocas": epochs, "semilla": seed, "tasa": TASA}}
     g = Gemelo.desde_config(cfg).entrenar(verbose=False)
     g.ajustar_memoria_bayesiana(r=4)
@@ -67,12 +70,14 @@ def main():
     pobl = {"conocido": known, "visible": visible, "oculto": hidden}
     kc = g.cfg.colmena.k_contexto
     res = {"dominio": name, "semilla": seed, "epocas": epochs, "k_contexto": kc, "agentes": N_AGENTES,
-           "pacientes_calibracion_centinela": N_CAL_CENTINELA}
+           "pacientes_calibracion_centinela": N_CAL_CENTINELA,
+           "pacientes_calibracion_certificados": N_CAL}
 
     # ---------------------------------------------------------------- A. predicción
     A = {}
     for p, ds in pobl.items():
         A[p] = {}
+        escala_campos = ds["fields"].float().pow(2).mean().sqrt().clamp(min=1e-8)
         for k in KS:
             acc = {m: [] for m in ("base", "colmena", "bayes_escalares", "bayes_campos")}
             accf = {m: [] for m in ("base", "colmena", "bayes_escalares", "bayes_campos")}
@@ -85,7 +90,7 @@ def main():
                                     "bayes_escalares": (rs["escalares"], rs["campos"]),
                                     "bayes_campos": (rf["escalares"], rf["campos"])}.items():
                     acc[m].append(float(((ps - y).abs() / g.escala).mean()))
-                    accf[m].append(float((pf - f).pow(2).mean().sqrt() / f.std().clamp(min=1e-8)))
+                    accf[m].append(float((pf - f).pow(2).mean().sqrt() / escala_campos))
             mean = lambda v: float(torch.tensor(v).mean())
             A[p][str(k)] = {"escalares_mae_escalado": {m: mean(v) for m, v in acc.items()},
                             "campos_rmse_relativo": {m: mean(v) for m, v in accf.items()}}
@@ -115,7 +120,7 @@ def main():
     B["colmena"] = B_c
     res["B_abstencion"] = B
     res["B_certificados"] = {**{f"memoria_{s}": c for s, c in certs.items()},
-                             "colmena": g.predictores[kc].ltt_info if hasattr(g.predictores[kc], "ltt_info") else None}
+                             "colmena": getattr(g.predictores[kc], "ltt_info", None)}
 
     # ---------------------------------------------------------------- C. centinela
     regs, d0 = g.cfg.dominio.regimenes, g.dominio_variante(0)
