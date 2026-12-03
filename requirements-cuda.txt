@@ -1,0 +1,8 @@
+# Entorno con GPU usado desde la v0.10.4 (CUDA 13.0; driver >= 580).
+# conda create -n eho-cuda python=3.12 && pip install -r requirements-cuda.txt --extra-index-url https://download.pytorch.org/whl/cu130
+h5py==3.16.0
+numpy==2.5.5
+pytest==9.2.0
+PyYAML==6.0.4
+scipy==1.18.1
+torch==2.14.1+cu130

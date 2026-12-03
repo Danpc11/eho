@@ -57,6 +57,7 @@ def main():
     ap.add_argument("--salida", default=f"corridas/v{__version__}")
     ap.add_argument("--tasa-sangre", default="coseno", choices=["coseno", "constante"])
     ap.add_argument("--definitivo", action="store_true")
+    ap.add_argument("--hilos", type=int, default=4, help="hilos de CPU por trabajo (total = hilos x GPU)")
     a = ap.parse_args()
     semillas = rango(a.semillas)
     if a.definitivo:
@@ -82,7 +83,8 @@ def main():
             if g not in activos and cola:
                 e, d, s, script, extra, env_extra = cola.pop(0)
                 env = {**os.environ, **env_extra, "EHO_DEVICE": f"cuda:{g}" if g != "cpu" else "cpu",
-                       "PYTHONPATH": ".", "EHO_RESULTADOS": str(salida)}
+                       "PYTHONPATH": ".", "EHO_RESULTADOS": str(salida), "EHO_HILOS": str(a.hilos),
+                       "OMP_NUM_THREADS": str(a.hilos), "MKL_NUM_THREADS": str(a.hilos)}
                 cmd = [sys.executable, f"experiments/{script}", d, str(s), a.epocas, *extra]
                 log = open(salida / "logs" / f"{e}_{d}_s{s}.log", "w")
                 activos[g] = (subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT), (e, d, s), log)
