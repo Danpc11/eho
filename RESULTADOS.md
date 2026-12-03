@@ -1,3 +1,135 @@
+# Resultados v0.10.4: la memoria bayesiana como sistema dentro de Gemelo (3 de diciembre de 2026)
+
+Pregunta: montada dentro de `Gemelo` sobre la colmena del EHO, ¿la memoria bayesiana predice, se abstiene
+con garantía y detecta cambios mejor que lo que ya había? `experiments/exp_gemelo_bayes.py`: 10 agentes,
+20 épocas, **10 semillas por dominio** (las del prerregistro), CPU, sintético. Poblaciones de
+`exp_novedad.py`, 40 pacientes cada una: conocido (regímenes de entrenamiento), cambio visible en las
+entradas y cambio oculto (mismas entradas, otra física; en sangre, la ley de Pries). Escalares: error
+absoluto medio en la escala de la colmena; campos: RMSE entre la RMS de los campos de la población.
+Abstención: certificado LTT con riesgo 0.1, δ = 0.1 repartida entre 3 protocolos (k = 0, 2, 5), tolerancia 1
+en la escala de la colmena (la del prerregistro sin confirmar), 400 pacientes de calibración; una consulta
+por paciente. La garantía solo vale para "conocido". Centinelas: α = 0.1, 300 pacientes de calibración.
+Media ± 1.96 × error estándar entre semillas. Archivos: `results/gemelo_bayes_*.json`.
+
+Una primera campaña (3 semillas) se descartó: calibraba la colmena por cobertura (sin garantía) y la
+métrica de campos dividía por la desviación de cada paciente, que puede ser casi cero.
+
+### Burgers (10 semillas)
+
+| escalares, k = 2 | base | colmena | memoria (solo escalares) | memoria (escalares + campos) |
+|---|---|---|---|---|
+| conocido | 1.83 ± 0.23 | 0.87 ± 0.15 | 0.93 ± 0.11 | 0.67 ± 0.11 |
+| visible | 6.15 ± 0.66 | 4.45 ± 0.54 | 2.26 ± 0.37 | 1.83 ± 0.19 |
+| oculto | 2.52 ± 0.22 | 0.83 ± 0.07 | 1.23 ± 0.13 | 1.01 ± 0.13 |
+
+| campos, k = 2 | base | colmena | memoria (solo escalares) | memoria (escalares + campos) |
+|---|---|---|---|---|
+| conocido | 0.45 ± 0.01 | 0.41 ± 0.01 | 1.32 ± 0.12 | 0.37 ± 0.01 |
+| visible | 0.71 ± 0.07 | 0.50 ± 0.04 | 5.95 ± 1.29 | 0.67 ± 0.04 |
+| oculto | 0.61 ± 0.01 | 0.54 ± 0.01 | 1.60 ± 0.18 | 0.50 ± 0.01 |
+
+| abstención (k = 2) | conocido: cobertura / riesgo | visible: cobertura / riesgo | oculto: cobertura / riesgo |
+|---|---|---|---|
+| memoria (posterior) | 0.42 ± 0.21 / 0.09 ± 0.05 | 0.28 ± 0.22 / 0.37 ± 0.20 | 0.44 ± 0.22 / 0.28 ± 0.07 |
+| memoria + desacuerdo de agentes | 0.35 ± 0.20 / 0.08 ± 0.05 | 0.15 ± 0.10 / 0.28 ± 0.13 | 0.35 ± 0.21 / 0.23 ± 0.11 |
+| colmena | 0.05 ± 0.10 / 0.08 | 0.00 ± 0.01 / 0.78 | 0.07 ± 0.14 / 0.13 |
+| fallo sin abstención | 0.13 ± 0.03 | 0.59 ± 0.06 | 0.39 ± 0.07 |
+
+Certificados emitidos: memoria 6/10, colmena 1/10
+
+| tasa de alarma (α = 0.1) | conocido | visible | oculto |
+|---|---|---|---|
+| centinela bayesiano | 0.09 ± 0.04 | 0.80 ± 0.04 | 0.60 ± 0.07 |
+| centinela v0.8 | 0.10 ± 0.03 | 0.97 ± 0.03 | 0.50 ± 0.09 |
+
+### Advección-difusión (10 semillas)
+
+| escalares, k = 2 | base | colmena | memoria (solo escalares) | memoria (escalares + campos) |
+|---|---|---|---|---|
+| conocido | 1.53 ± 0.15 | 0.76 ± 0.10 | 0.96 ± 0.17 | 0.71 ± 0.10 |
+| visible | 11.15 ± 1.25 | 10.08 ± 1.15 | 3.06 ± 0.52 | 3.53 ± 0.70 |
+| oculto | 4.54 ± 0.50 | 2.90 ± 0.41 | 1.90 ± 0.23 | 1.63 ± 0.23 |
+
+| campos, k = 2 | base | colmena | memoria (solo escalares) | memoria (escalares + campos) |
+|---|---|---|---|---|
+| conocido | 0.68 ± 0.03 | 0.52 ± 0.02 | 1.91 ± 0.18 | 0.38 ± 0.01 |
+| visible | 0.86 ± 0.05 | 0.92 ± 0.03 | 33.81 ± 5.89 | 2.62 ± 0.38 |
+| oculto | 1.63 ± 0.09 | 1.78 ± 0.09 | 5.78 ± 0.61 | 1.02 ± 0.11 |
+
+| abstención (k = 2) | conocido: cobertura / riesgo | visible: cobertura / riesgo | oculto: cobertura / riesgo |
+|---|---|---|---|
+| memoria (posterior) | 0.03 ± 0.06 / 0.00 | 0.00 ± 0.00 / — | 0.03 ± 0.05 / 0.55 |
+| memoria + desacuerdo de agentes | 0.06 ± 0.13 / 0.04 | 0.00 ± 0.00 / — | 0.08 ± 0.15 / 0.58 |
+| colmena | 0.00 ± 0.00 / — | 0.00 ± 0.00 / — | 0.00 ± 0.00 / — |
+| fallo sin abstención | 0.23 ± 0.05 | 0.78 ± 0.05 | 0.64 ± 0.08 |
+
+Certificados emitidos: memoria 1/10, colmena 0/10
+
+| tasa de alarma (α = 0.1) | conocido | visible | oculto |
+|---|---|---|---|
+| centinela bayesiano | 0.10 ± 0.03 | 0.78 ± 0.04 | 0.81 ± 0.05 |
+| centinela v0.8 | 0.11 ± 0.03 | 0.99 ± 0.01 | 1.00 ± 0.00 |
+
+### Sangre (10 semillas)
+
+| escalares, k = 2 | base | colmena | memoria (solo escalares) | memoria (escalares + campos) |
+|---|---|---|---|---|
+| conocido | 1.00 ± 0.10 | 0.72 ± 0.09 | 0.20 ± 0.03 | 0.15 ± 0.01 |
+| visible | 1.95 ± 0.28 | 1.39 ± 0.19 | 0.56 ± 0.08 | 0.63 ± 0.07 |
+| oculto | 1.29 ± 0.11 | 1.06 ± 0.11 | 0.78 ± 0.10 | 0.65 ± 0.08 |
+
+| campos, k = 2 | base | colmena | memoria (solo escalares) | memoria (escalares + campos) |
+|---|---|---|---|---|
+| conocido | 0.07 ± 0.00 | 0.07 ± 0.00 | 0.07 ± 0.01 | 0.04 ± 0.00 |
+| visible | 0.15 ± 0.01 | 0.15 ± 0.01 | 0.18 ± 0.02 | 0.10 ± 0.01 |
+| oculto | 0.13 ± 0.01 | 0.13 ± 0.01 | 0.22 ± 0.02 | 0.09 ± 0.01 |
+
+| abstención (k = 2) | conocido: cobertura / riesgo | visible: cobertura / riesgo | oculto: cobertura / riesgo |
+|---|---|---|---|
+| memoria (posterior) | 0.97 ± 0.04 / 0.00 ± 0.00 | 0.99 ± 0.02 / 0.18 ± 0.03 | 0.95 ± 0.05 / 0.18 ± 0.04 |
+| memoria + desacuerdo de agentes | 0.92 ± 0.03 / 0.00 ± 0.00 | 0.24 ± 0.10 / 0.07 ± 0.07 | 0.96 ± 0.04 / 0.17 ± 0.04 |
+| colmena | 0.12 ± 0.09 / 0.03 ± 0.02 | 0.00 ± 0.00 / 0.00 | 0.06 ± 0.05 / 0.36 ± 0.13 |
+| fallo sin abstención | 0.00 ± 0.00 | 0.19 ± 0.03 | 0.18 ± 0.04 |
+
+Certificados emitidos: memoria 10/10, colmena 5/10
+
+| tasa de alarma (α = 0.1) | conocido | visible | oculto |
+|---|---|---|---|
+| centinela bayesiano | 0.09 ± 0.03 | 0.92 ± 0.05 | 0.98 ± 0.02 |
+| centinela v0.8 | 0.13 ± 0.03 | 0.24 ± 0.06 | 0.40 ± 0.12 |
+
+## Qué dicen los datos
+
+1. **Predicción.** Con 2 mediciones, la memoria que observa escalares y campos es la mejor en escalares en
+   lo conocido en los tres dominios (sangre 0.15 frente a 0.72 de la colmena; Burgers 0.67 frente a 0.87;
+   advección-difusión 0.71 frente a 0.76, dentro del ruido). En campos es la mejor en lo conocido y con
+   cambio oculto en los tres dominios. Excepciones: con cambio oculto en Burgers la colmena predice mejor
+   los escalares (0.83 frente a 1.01), y con cambio visible en advección-difusión los campos de la memoria
+   se degradan (2.62 frente a 0.86 de la base).
+2. **Para predecir campos hay que observar campos.** Con solo escalares observados, la memoria predice los
+   campos PEOR que la base en todos los dominios (p. ej. 1.91 frente a 0.68 en advección-difusión). La
+   memoria de campos es la que debe usarse; es la opción por defecto desde esta versión.
+3. **Abstención en lo conocido: el certificado de la memoria es válido y mucho más útil que el de la
+   colmena.** Riesgo selectivo ≤ 0.1 en los tres dominios. Cobertura: sangre 0.97 frente a 0.12; Burgers
+   0.42 frente a 0.05. La colmena con LTT se certifica en 5 de 10 semillas en sangre, 1 en Burgers y 0
+   en advección-difusión.
+4. **Pero en sangre la prueba es trivial**: sin abstenerse falla el 0 % de lo conocido. Y en
+   advección-difusión falla el 23 %: con riesgo 0.1 nadie se certifica. La tolerancia y el riesgo
+   siguen por decidir (`configs/preregistro.yaml`, `por_decidir`); hasta entonces la abstención no se puede
+   evaluar con sentido.
+5. **Fuera de lo conocido el certificado no protege.** Con cambio oculto la memoria acepta casi todo y falla
+   un 17-58 % de lo aceptado. Sumar el desacuerdo entre agentes ayuda solo con cambio visible (sangre:
+   cobertura 0.99 → 0.24, riesgo 0.18 → 0.07). La protección fuera de dominio tiene que venir del centinela.
+6. **Centinela.** Los dos controlan las falsas alarmas (≈ α). En sangre el bayesiano es muy superior
+   (cambio visible 0.92 frente a 0.24; oculto 0.98 frente a 0.40). En los dominios de EDP el de la v0.8
+   detecta mejor el cambio visible (0.97-0.99 frente a 0.78-0.80) y, en advección-difusión, el oculto (1.00
+   frente a 0.81); en Burgers con cambio oculto, el bayesiano (0.60 frente a 0.50).
+7. **Siguiente paso de método:** aceptar una predicción solo si el centinela dice "compatible" y el
+   certificado acepta, y calibrar el certificado con esa regla compuesta, para que la garantía siga valiendo.
+
+Coste: unos 17 min por corrida con 4 hilos. En GPU (RTX A4000) la misma corrida es más lenta: modelos y lotes
+demasiado pequeños para aprovecharla.
+
 # Resultados v0.10.3: la memoria bayesiana sobre cualquier predictor (2 de diciembre de 2026)
 
 Pregunta: ¿el sistema depende del núcleo del EHO? Sobre cinco predictores base (EHO, EHO sin núcleo, FNO,

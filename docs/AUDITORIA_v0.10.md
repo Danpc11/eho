@@ -147,3 +147,28 @@ los datos sostienen. El plan, las figuras y el resumen hay que reescribirlos.
 - **Falta:** integrar la memoria de campos en `Gemelo` (certificado, centinela, guardado); probarla con
   ensamble; ajuste fino con rejilla mayor; abstención con una población que tenga fallos (tolerancias y
   pacientes fuera de dominio, que siguen por decidir); 10 semillas; datos reales.
+
+## 9. Actualización de la v0.10.4 (3 de diciembre de 2026)
+
+- **Decisión del autor (punto c de la sección 7): el artículo se reorienta a la capa de memoria
+  bayesiana.** El EHO queda como un predictor base más.
+- Hecho lo que faltaba de la sección 8: la memoria de campos está integrada en `Gemelo` con certificado
+  LTT propio, centinela propio y guardado en los dos formatos (`eho/sistema_bayes.py`), y probada sobre el
+  ensamble (10 agentes) con 10 semillas por dominio. Resultados en `RESULTADOS.md`, sección v0.10.4.
+- Lo que sostienen los datos (sintéticos): la memoria con campos observados es la mejor predicción en lo
+  conocido; su certificado es válido en lo conocido y cubre mucho más que el de la colmena; su centinela
+  es muy superior en sangre y peor que el de la v0.8 ante cambios visibles en los dominios de EDP.
+- Comprobado que la tasa de falsas alarmas de los centinelas es α en promedio sobre calibraciones;
+  con una sola calibración de 120 pacientes puede quedar entre 0.05 y 0.16 (ahora se calibra con 300).
+- Entorno con CUDA (`requirements-cuda.txt`); las 2 pruebas de GPU pasan por primera vez (178 en total en
+  ese entorno). En GPU estos experimentos son más lentos que en CPU.
+
+**Sigue bloqueando:**
+1. Tolerancia, riesgo y población de prueba del prerregistro (`por_decidir`). Con la tolerancia actual,
+   en sangre no falla nada (abstención trivial) y en advección-difusión falla el 23 % (nada se certifica).
+2. Regla compuesta centinela + certificado, calibrada como un todo: es lo único que protegería fuera de
+   dominio.
+3. Datos reales. Candidatos locales (acuerdo de uso de PhysioNet, no versionar): GE-75, perfusión cerebral
+   en diabetes (≈ 90 sujetos, presión y flujo cerebral por maniobra), y MIMIC-IV 3.1 como covariables
+   (hematocrito, fibrinógeno, HbA1c).
+4. Comparación con el ajuste fino en el mismo protocolo (afirmación 1 del plan), ahora con 10 semillas.

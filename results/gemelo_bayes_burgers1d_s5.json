@@ -1,0 +1,256 @@
+{
+ "dominio": "burgers1d",
+ "semilla": 5,
+ "epocas": 20,
+ "k_contexto": 2,
+ "agentes": 10,
+ "pacientes_calibracion_centinela": 300,
+ "pacientes_calibracion_certificados": 400,
+ "A_prediccion": {
+  "conocido": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 1.4687318801879883,
+     "colmena": 1.4687318801879883,
+     "bayes_escalares": 1.4687318801879883,
+     "bayes_campos": 1.4687318801879883
+    },
+    "campos_rmse_relativo": {
+     "base": 0.47858935594558716,
+     "colmena": 0.47858935594558716,
+     "bayes_escalares": 0.47858935594558716,
+     "bayes_campos": 0.47858935594558716
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 1.736342191696167,
+     "colmena": 0.8919194936752319,
+     "bayes_escalares": 0.6141682267189026,
+     "bayes_campos": 0.5890089869499207
+    },
+    "campos_rmse_relativo": {
+     "base": 0.4748826026916504,
+     "colmena": 0.434175580739975,
+     "bayes_escalares": 1.1002018451690674,
+     "bayes_campos": 0.3659629821777344
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 1.8757416009902954,
+     "colmena": 0.896192729473114,
+     "bayes_escalares": 0.5980967283248901,
+     "bayes_campos": 0.521208643913269
+    },
+    "campos_rmse_relativo": {
+     "base": 0.4871557354927063,
+     "colmena": 0.42942485213279724,
+     "bayes_escalares": 1.0011117458343506,
+     "bayes_campos": 0.35988849401474
+    }
+   }
+  },
+  "visible": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 5.839042663574219,
+     "colmena": 5.839042663574219,
+     "bayes_escalares": 5.839042663574219,
+     "bayes_campos": 5.839042663574219
+    },
+    "campos_rmse_relativo": {
+     "base": 0.7267985343933105,
+     "colmena": 0.7267985343933105,
+     "bayes_escalares": 0.7267985343933105,
+     "bayes_campos": 0.7267985343933105
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 6.367180347442627,
+     "colmena": 4.982390403747559,
+     "bayes_escalares": 1.7441498041152954,
+     "bayes_campos": 1.5830533504486084
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6969140768051147,
+     "colmena": 0.5561503171920776,
+     "bayes_escalares": 5.63413143157959,
+     "bayes_campos": 0.734881579875946
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 5.718202114105225,
+     "colmena": 4.377265930175781,
+     "bayes_escalares": 1.5041025876998901,
+     "bayes_campos": 1.346031904220581
+    },
+    "campos_rmse_relativo": {
+     "base": 0.7403421401977539,
+     "colmena": 0.5408481955528259,
+     "bayes_escalares": 5.001462459564209,
+     "bayes_campos": 0.620644748210907
+    }
+   }
+  },
+  "oculto": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 2.1924893856048584,
+     "colmena": 2.1924893856048584,
+     "bayes_escalares": 2.1924893856048584,
+     "bayes_campos": 2.1924893856048584
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6643921136856079,
+     "colmena": 0.6643921136856079,
+     "bayes_escalares": 0.6643921136856079,
+     "bayes_campos": 0.6643921136856079
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 2.1368889808654785,
+     "colmena": 0.7609732151031494,
+     "bayes_escalares": 1.5009478330612183,
+     "bayes_campos": 1.3978886604309082
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6422515511512756,
+     "colmena": 0.5455382466316223,
+     "bayes_escalares": 1.6335906982421875,
+     "bayes_campos": 0.4883744716644287
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 2.1487202644348145,
+     "colmena": 0.6375018954277039,
+     "bayes_escalares": 0.8014108538627625,
+     "bayes_campos": 0.7051489949226379
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6372835636138916,
+     "colmena": 0.5509257912635803,
+     "bayes_escalares": 1.2766019105911255,
+     "bayes_campos": 0.49687132239341736
+    }
+   }
+  }
+ },
+ "B_abstencion": {
+  "memoria_bayes": {
+   "conocido": {
+    "cobertura": 0.6499999761581421,
+    "riesgo_selectivo": 0.03846153989434242,
+    "fallo_sin_abstencion": 0.05000000074505806
+   },
+   "visible": {
+    "cobertura": 0.675000011920929,
+    "riesgo_selectivo": 0.48148149251937866,
+    "fallo_sin_abstencion": 0.574999988079071
+   },
+   "oculto": {
+    "cobertura": 0.824999988079071,
+    "riesgo_selectivo": 0.3636363744735718,
+    "fallo_sin_abstencion": 0.3499999940395355
+   }
+  },
+  "memoria_bayes+ensamble": {
+   "conocido": {
+    "cobertura": 0.5249999761581421,
+    "riesgo_selectivo": 0.0476190485060215,
+    "fallo_sin_abstencion": 0.05000000074505806
+   },
+   "visible": {
+    "cobertura": 0.20000000298023224,
+    "riesgo_selectivo": 0.375,
+    "fallo_sin_abstencion": 0.574999988079071
+   },
+   "oculto": {
+    "cobertura": 0.5,
+    "riesgo_selectivo": 0.3499999940395355,
+    "fallo_sin_abstencion": 0.3499999940395355
+   }
+  },
+  "colmena": {
+   "conocido": {
+    "cobertura": 0.4958333373069763,
+    "riesgo_selectivo": 0.07563025504350662
+   },
+   "visible": {
+    "cobertura": 0.03750000149011612,
+    "riesgo_selectivo": 0.7777777910232544
+   },
+   "oculto": {
+    "cobertura": 0.6958333253860474,
+    "riesgo_selectivo": 0.12574850022792816
+   }
+  }
+ },
+ "B_certificados": {
+  "memoria_bayes": {
+   "aceptados_calibracion": 295,
+   "cobertura_calibracion": 0.7375,
+   "tasa_fallo_calibracion": 0.03728813559322034,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": true,
+   "tasa_fallo_sin_abstencion": 0.13249999284744263
+  },
+  "memoria_bayes+ensamble": {
+   "aceptados_calibracion": 205,
+   "cobertura_calibracion": 0.5125,
+   "tasa_fallo_calibracion": 0.024390243902439025,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": true,
+   "tasa_fallo_sin_abstencion": 0.13249999284744263
+  },
+  "colmena": {
+   "aceptados_calibracion": 196,
+   "cobertura_calibracion": 0.49,
+   "tasa_fallo_calibracion": 0.05612244897959184,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": true
+  }
+ },
+ "C_tasa_alarma": {
+  "centinela_bayes": {
+   "conocido": 0.05,
+   "visible": 0.725,
+   "oculto": 0.675
+  },
+  "centinela_v08": {
+   "conocido": 0.10000000149011612,
+   "visible": 1.0,
+   "oculto": 0.375
+  }
+ },
+ "segundos": 1120.0,
+ "procedencia": {
+  "version": "0.10.4",
+  "commit": "75044172e19fad2baf048f4a88d7be98f43bbc98",
+  "cambios_sin_confirmar": false,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "dispositivo": "auto",
+  "gpu": null,
+  "hilos_cpu": 4,
+  "entorno": {
+   "EHO_HILOS": "4",
+   "EHO_TASA": "constante",
+   "EHO_RESULTADOS": "corridas/v0.10.4",
+   "EHO_AGENTES": "10"
+  },
+  "fecha_utc": "2026-12-03T22:29:13+00:00"
+ }
+}

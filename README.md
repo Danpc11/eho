@@ -2,8 +2,8 @@
 
 HemoTwin-EHO: EcoHopfield Operator. Repositorio: https://github.com/Danpc11/eho
 
-> **Estado (v0.10.3, 2 de diciembre de 2026).** Todo está probado solo con datos sintéticos y con 1 a 3
-> semillas: ningún resultado es citable todavía. Qué falta y en qué orden: `docs/AUDITORIA_v0.10.md`.
+> **Estado (v0.10.4, 3 de diciembre de 2026).** Todo está probado solo con datos sintéticos, con 1 a 10
+> semillas y con el prerregistro sin confirmar: ningún resultado es citable todavía. Qué falta y en qué orden: `docs/AUDITORIA_v0.10.md`.
 > Historial de cambios: `CHANGELOG.md`. Historial de resultados: `RESULTADOS.md`.
 >
 > Lo que los datos sostienen hoy: un ensamble de operadores con memoria que se adapta a un paciente con
@@ -11,6 +11,11 @@ HemoTwin-EHO: EcoHopfield Operator. Repositorio: https://github.com/Danpc11/eho
 > cuándo dejar de simular. La dinámica de abejas no mejora la predicción ni la abstención frente a la
 > media del ensamble; la memoria plasmodial no supera a un vecino más cercano. Las secciones de abajo que
 > describen la colmena como predictor son anteriores a ese resultado.
+>
+> **v0.10.4:** el artículo se reorienta a la capa de memoria bayesiana. La memoria de campos está
+> integrada en `Gemelo` con certificado y centinela propios (10 agentes, 10 semillas, sintético): es la
+> mejor predicción en lo conocido y su certificado cubre mucho más que el de la colmena. Fuera de dominio
+> solo protege el centinela. Detalle en `RESULTADOS.md`.
 >
 > **v0.10.3:** la memoria bayesiana, ahora también de campos, montada sobre EHO, FNO, Transolver y
 > DeepONet (3 semillas, sintético): mejora los escalares frente a la adaptación propia de cada predictor

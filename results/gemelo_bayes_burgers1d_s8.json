@@ -1,0 +1,256 @@
+{
+ "dominio": "burgers1d",
+ "semilla": 8,
+ "epocas": 20,
+ "k_contexto": 2,
+ "agentes": 10,
+ "pacientes_calibracion_centinela": 300,
+ "pacientes_calibracion_certificados": 400,
+ "A_prediccion": {
+  "conocido": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 2.47691011428833,
+     "colmena": 2.47691011428833,
+     "bayes_escalares": 2.47691011428833,
+     "bayes_campos": 2.47691011428833
+    },
+    "campos_rmse_relativo": {
+     "base": 0.4386366009712219,
+     "colmena": 0.43863654136657715,
+     "bayes_escalares": 0.4386366009712219,
+     "bayes_campos": 0.4386366009712219
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 2.214231491088867,
+     "colmena": 0.880424976348877,
+     "bayes_escalares": 1.1224253177642822,
+     "bayes_campos": 0.839666485786438
+    },
+    "campos_rmse_relativo": {
+     "base": 0.42672863602638245,
+     "colmena": 0.3820592164993286,
+     "bayes_escalares": 1.091030240058899,
+     "bayes_campos": 0.3645516633987427
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 2.090064525604248,
+     "colmena": 0.7078066468238831,
+     "bayes_escalares": 0.7986119985580444,
+     "bayes_campos": 0.6415181756019592
+    },
+    "campos_rmse_relativo": {
+     "base": 0.46319323778152466,
+     "colmena": 0.40599602460861206,
+     "bayes_escalares": 0.8265849947929382,
+     "bayes_campos": 0.359693706035614
+    }
+   }
+  },
+  "visible": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 7.054250240325928,
+     "colmena": 7.054250240325928,
+     "bayes_escalares": 7.054250240325928,
+     "bayes_campos": 7.054250240325928
+    },
+    "campos_rmse_relativo": {
+     "base": 0.5924861431121826,
+     "colmena": 0.5924861431121826,
+     "bayes_escalares": 0.5924861431121826,
+     "bayes_campos": 0.5924861431121826
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 6.482317924499512,
+     "colmena": 4.620598793029785,
+     "bayes_escalares": 1.984191656112671,
+     "bayes_campos": 1.7937520742416382
+    },
+    "campos_rmse_relativo": {
+     "base": 0.7599095106124878,
+     "colmena": 0.5611065626144409,
+     "bayes_escalares": 3.5157482624053955,
+     "bayes_campos": 0.6301497220993042
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 6.4890618324279785,
+     "colmena": 4.704501152038574,
+     "bayes_escalares": 1.819110631942749,
+     "bayes_campos": 1.636176347732544
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6674991846084595,
+     "colmena": 0.5000492334365845,
+     "bayes_escalares": 2.824219226837158,
+     "bayes_campos": 0.5513532757759094
+    }
+   }
+  },
+  "oculto": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 2.9223201274871826,
+     "colmena": 2.9223201274871826,
+     "bayes_escalares": 2.9223201274871826,
+     "bayes_campos": 2.9223201274871826
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6397765874862671,
+     "colmena": 0.6397765874862671,
+     "bayes_escalares": 0.6397765874862671,
+     "bayes_campos": 0.6397765874862671
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 2.7163665294647217,
+     "colmena": 0.852271556854248,
+     "bayes_escalares": 1.3491628170013428,
+     "bayes_campos": 1.014365792274475
+    },
+    "campos_rmse_relativo": {
+     "base": 0.619006335735321,
+     "colmena": 0.5483112335205078,
+     "bayes_escalares": 1.4016215801239014,
+     "bayes_campos": 0.5294403433799744
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 2.70271372795105,
+     "colmena": 0.7322929501533508,
+     "bayes_escalares": 0.9828840494155884,
+     "bayes_campos": 0.9628790020942688
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6094481945037842,
+     "colmena": 0.5323888063430786,
+     "bayes_escalares": 1.0682694911956787,
+     "bayes_campos": 0.5010305047035217
+    }
+   }
+  }
+ },
+ "B_abstencion": {
+  "memoria_bayes": {
+   "conocido": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.15000000596046448
+   },
+   "visible": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.699999988079071
+   },
+   "oculto": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.550000011920929
+   }
+  },
+  "memoria_bayes+ensamble": {
+   "conocido": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.15000000596046448
+   },
+   "visible": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.699999988079071
+   },
+   "oculto": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.550000011920929
+   }
+  },
+  "colmena": {
+   "conocido": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN
+   },
+   "visible": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN
+   },
+   "oculto": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN
+   }
+  }
+ },
+ "B_certificados": {
+  "memoria_bayes": {
+   "aceptados_calibracion": 0,
+   "cobertura_calibracion": 0.0,
+   "tasa_fallo_calibracion": NaN,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": false,
+   "tasa_fallo_sin_abstencion": 0.20000000298023224
+  },
+  "memoria_bayes+ensamble": {
+   "aceptados_calibracion": 0,
+   "cobertura_calibracion": 0.0,
+   "tasa_fallo_calibracion": NaN,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": false,
+   "tasa_fallo_sin_abstencion": 0.20000000298023224
+  },
+  "colmena": {
+   "aceptados_calibracion": 0,
+   "cobertura_calibracion": 0.0,
+   "tasa_fallo_calibracion": NaN,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": false
+  }
+ },
+ "C_tasa_alarma": {
+  "centinela_bayes": {
+   "conocido": 0.075,
+   "visible": 0.8,
+   "oculto": 0.725
+  },
+  "centinela_v08": {
+   "conocido": 0.10000000149011612,
+   "visible": 0.9750000238418579,
+   "oculto": 0.5249999761581421
+  }
+ },
+ "segundos": 1049.3,
+ "procedencia": {
+  "version": "0.10.4",
+  "commit": "75044172e19fad2baf048f4a88d7be98f43bbc98",
+  "cambios_sin_confirmar": false,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "dispositivo": "auto",
+  "gpu": null,
+  "hilos_cpu": 4,
+  "entorno": {
+   "EHO_HILOS": "4",
+   "EHO_TASA": "constante",
+   "EHO_RESULTADOS": "corridas/v0.10.4",
+   "EHO_AGENTES": "10"
+  },
+  "fecha_utc": "2026-12-03T22:28:17+00:00"
+ }
+}

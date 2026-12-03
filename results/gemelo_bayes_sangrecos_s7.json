@@ -1,0 +1,256 @@
+{
+ "dominio": "sangre",
+ "semilla": 7,
+ "epocas": 20,
+ "k_contexto": 2,
+ "agentes": 10,
+ "pacientes_calibracion_centinela": 300,
+ "pacientes_calibracion_certificados": 400,
+ "A_prediccion": {
+  "conocido": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 1.1524931192398071,
+     "colmena": 1.1524931192398071,
+     "bayes_escalares": 1.1524931192398071,
+     "bayes_campos": 1.1524931192398071
+    },
+    "campos_rmse_relativo": {
+     "base": 0.06775354593992233,
+     "colmena": 0.06775355339050293,
+     "bayes_escalares": 0.06775354593992233,
+     "bayes_campos": 0.06775354593992233
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 0.9828745126724243,
+     "colmena": 0.6638422012329102,
+     "bayes_escalares": 0.1681278795003891,
+     "bayes_campos": 0.16024291515350342
+    },
+    "campos_rmse_relativo": {
+     "base": 0.06723456084728241,
+     "colmena": 0.06539203971624374,
+     "bayes_escalares": 0.06547672301530838,
+     "bayes_campos": 0.03733591362833977
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 0.9940048456192017,
+     "colmena": 0.6970353722572327,
+     "bayes_escalares": 0.09965907782316208,
+     "bayes_campos": 0.13152118027210236
+    },
+    "campos_rmse_relativo": {
+     "base": 0.06735564768314362,
+     "colmena": 0.06561482697725296,
+     "bayes_escalares": 0.05123493820428848,
+     "bayes_campos": 0.03529626503586769
+    }
+   }
+  },
+  "visible": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 1.9027353525161743,
+     "colmena": 1.9027353525161743,
+     "bayes_escalares": 1.9027353525161743,
+     "bayes_campos": 1.9027353525161743
+    },
+    "campos_rmse_relativo": {
+     "base": 0.14511922001838684,
+     "colmena": 0.14511922001838684,
+     "bayes_escalares": 0.14511922001838684,
+     "bayes_campos": 0.14511922001838684
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 1.8760621547698975,
+     "colmena": 1.1363768577575684,
+     "bayes_escalares": 0.36859130859375,
+     "bayes_campos": 0.411494642496109
+    },
+    "campos_rmse_relativo": {
+     "base": 0.14434924721717834,
+     "colmena": 0.14152666926383972,
+     "bayes_escalares": 0.1890823245048523,
+     "bayes_campos": 0.09283745288848877
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 1.8453257083892822,
+     "colmena": 1.113269567489624,
+     "bayes_escalares": 0.2298213243484497,
+     "bayes_campos": 0.4251957833766937
+    },
+    "campos_rmse_relativo": {
+     "base": 0.1419067233800888,
+     "colmena": 0.1384865641593933,
+     "bayes_escalares": 0.1374557912349701,
+     "bayes_campos": 0.09008437395095825
+    }
+   }
+  },
+  "oculto": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 1.3902174234390259,
+     "colmena": 1.3902174234390259,
+     "bayes_escalares": 1.3902174234390259,
+     "bayes_campos": 1.3902174234390259
+    },
+    "campos_rmse_relativo": {
+     "base": 0.11991331726312637,
+     "colmena": 0.11991331726312637,
+     "bayes_escalares": 0.11991331726312637,
+     "bayes_campos": 0.11991331726312637
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 1.404068112373352,
+     "colmena": 1.1119213104248047,
+     "bayes_escalares": 0.9998540878295898,
+     "bayes_campos": 0.6364486217498779
+    },
+    "campos_rmse_relativo": {
+     "base": 0.14047716557979584,
+     "colmena": 0.13858190178871155,
+     "bayes_escalares": 0.23407097160816193,
+     "bayes_campos": 0.09154557436704636
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 1.3444327116012573,
+     "colmena": 1.0322465896606445,
+     "bayes_escalares": 0.4321832060813904,
+     "bayes_campos": 0.4390437602996826
+    },
+    "campos_rmse_relativo": {
+     "base": 0.13594453036785126,
+     "colmena": 0.13401269912719727,
+     "bayes_escalares": 0.15015766024589539,
+     "bayes_campos": 0.0829484835267067
+    }
+   }
+  }
+ },
+ "B_abstencion": {
+  "memoria_bayes": {
+   "conocido": {
+    "cobertura": 0.925000011920929,
+    "riesgo_selectivo": 0.0,
+    "fallo_sin_abstencion": 0.0
+   },
+   "visible": {
+    "cobertura": 1.0,
+    "riesgo_selectivo": 0.125,
+    "fallo_sin_abstencion": 0.125
+   },
+   "oculto": {
+    "cobertura": 0.8999999761581421,
+    "riesgo_selectivo": 0.1388888955116272,
+    "fallo_sin_abstencion": 0.125
+   }
+  },
+  "memoria_bayes+ensamble": {
+   "conocido": {
+    "cobertura": 0.949999988079071,
+    "riesgo_selectivo": 0.0,
+    "fallo_sin_abstencion": 0.0
+   },
+   "visible": {
+    "cobertura": 0.20000000298023224,
+    "riesgo_selectivo": 0.0,
+    "fallo_sin_abstencion": 0.125
+   },
+   "oculto": {
+    "cobertura": 0.949999988079071,
+    "riesgo_selectivo": 0.1315789520740509,
+    "fallo_sin_abstencion": 0.125
+   }
+  },
+  "colmena": {
+   "conocido": {
+    "cobertura": 0.3499999940395355,
+    "riesgo_selectivo": 0.02380952425301075
+   },
+   "visible": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN
+   },
+   "oculto": {
+    "cobertura": 0.16249999403953552,
+    "riesgo_selectivo": 0.3333333432674408
+   }
+  }
+ },
+ "B_certificados": {
+  "memoria_bayes": {
+   "aceptados_calibracion": 351,
+   "cobertura_calibracion": 0.8775,
+   "tasa_fallo_calibracion": 0.0,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": true,
+   "tasa_fallo_sin_abstencion": 0.0
+  },
+  "memoria_bayes+ensamble": {
+   "aceptados_calibracion": 395,
+   "cobertura_calibracion": 0.9875,
+   "tasa_fallo_calibracion": 0.0,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": true,
+   "tasa_fallo_sin_abstencion": 0.0
+  },
+  "colmena": {
+   "aceptados_calibracion": 139,
+   "cobertura_calibracion": 0.3475,
+   "tasa_fallo_calibracion": 0.050359712230215826,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": true
+  }
+ },
+ "C_tasa_alarma": {
+  "centinela_bayes": {
+   "conocido": 0.15,
+   "visible": 0.95,
+   "oculto": 0.925
+  },
+  "centinela_v08": {
+   "conocido": 0.07500000298023224,
+   "visible": 0.125,
+   "oculto": 0.25
+  }
+ },
+ "segundos": 1017.2,
+ "procedencia": {
+  "version": "0.10.4",
+  "commit": "75044172e19fad2baf048f4a88d7be98f43bbc98",
+  "cambios_sin_confirmar": false,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "dispositivo": "auto",
+  "gpu": null,
+  "hilos_cpu": 4,
+  "entorno": {
+   "EHO_HILOS": "4",
+   "EHO_TASA": "coseno",
+   "EHO_RESULTADOS": "corridas/v0.10.4",
+   "EHO_AGENTES": "10"
+  },
+  "fecha_utc": "2026-12-03T22:10:46+00:00"
+ }
+}

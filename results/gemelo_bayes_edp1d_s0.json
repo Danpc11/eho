@@ -1,0 +1,256 @@
+{
+ "dominio": "edp1d",
+ "semilla": 0,
+ "epocas": 20,
+ "k_contexto": 2,
+ "agentes": 10,
+ "pacientes_calibracion_centinela": 300,
+ "pacientes_calibracion_certificados": 400,
+ "A_prediccion": {
+  "conocido": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 1.757882833480835,
+     "colmena": 1.757882833480835,
+     "bayes_escalares": 1.757882833480835,
+     "bayes_campos": 1.757882833480835
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6041852235794067,
+     "colmena": 0.6041852235794067,
+     "bayes_escalares": 0.6041852235794067,
+     "bayes_campos": 0.6041852235794067
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 1.4240448474884033,
+     "colmena": 0.7842143177986145,
+     "bayes_escalares": 0.8591750860214233,
+     "bayes_campos": 0.7282549738883972
+    },
+    "campos_rmse_relativo": {
+     "base": 0.6581472158432007,
+     "colmena": 0.5124595761299133,
+     "bayes_escalares": 1.5902915000915527,
+     "bayes_campos": 0.38896581530570984
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 1.817941427230835,
+     "colmena": 0.9154837727546692,
+     "bayes_escalares": 0.7892544269561768,
+     "bayes_campos": 0.7534657716751099
+    },
+    "campos_rmse_relativo": {
+     "base": 0.5906884074211121,
+     "colmena": 0.4374569058418274,
+     "bayes_escalares": 1.0661088228225708,
+     "bayes_campos": 0.3459762930870056
+    }
+   }
+  },
+  "visible": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 13.475820541381836,
+     "colmena": 13.475820541381836,
+     "bayes_escalares": 13.475820541381836,
+     "bayes_campos": 13.475820541381836
+    },
+    "campos_rmse_relativo": {
+     "base": 0.9484254717826843,
+     "colmena": 0.9484254717826843,
+     "bayes_escalares": 0.9484254717826843,
+     "bayes_campos": 0.9484254717826843
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 12.320318222045898,
+     "colmena": 11.407504081726074,
+     "bayes_escalares": 3.2187790870666504,
+     "bayes_campos": 3.338526964187622
+    },
+    "campos_rmse_relativo": {
+     "base": 0.9012214541435242,
+     "colmena": 0.9087252616882324,
+     "bayes_escalares": 22.739727020263672,
+     "bayes_campos": 2.1801490783691406
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 12.783781051635742,
+     "colmena": 11.943977355957031,
+     "bayes_escalares": 2.895620346069336,
+     "bayes_campos": 3.2056210041046143
+    },
+    "campos_rmse_relativo": {
+     "base": 1.0368211269378662,
+     "colmena": 1.0522806644439697,
+     "bayes_escalares": 19.847558975219727,
+     "bayes_campos": 2.1105494499206543
+    }
+   }
+  },
+  "oculto": {
+   "0": {
+    "escalares_mae_escalado": {
+     "base": 5.463564872741699,
+     "colmena": 5.463564872741699,
+     "bayes_escalares": 5.463564872741699,
+     "bayes_campos": 5.463564872741699
+    },
+    "campos_rmse_relativo": {
+     "base": 1.4488921165466309,
+     "colmena": 1.4488921165466309,
+     "bayes_escalares": 1.4488921165466309,
+     "bayes_campos": 1.4488921165466309
+    }
+   },
+   "2": {
+    "escalares_mae_escalado": {
+     "base": 5.295821189880371,
+     "colmena": 3.3889777660369873,
+     "bayes_escalares": 2.2359254360198975,
+     "bayes_campos": 1.8010680675506592
+    },
+    "campos_rmse_relativo": {
+     "base": 1.3657420873641968,
+     "colmena": 1.4713680744171143,
+     "bayes_escalares": 4.136839389801025,
+     "bayes_campos": 0.9049304127693176
+    }
+   },
+   "5": {
+    "escalares_mae_escalado": {
+     "base": 5.073032855987549,
+     "colmena": 3.2003912925720215,
+     "bayes_escalares": 1.6564853191375732,
+     "bayes_campos": 1.5806314945220947
+    },
+    "campos_rmse_relativo": {
+     "base": 1.5654447078704834,
+     "colmena": 1.7018474340438843,
+     "bayes_escalares": 3.3947460651397705,
+     "bayes_campos": 0.8426555395126343
+    }
+   }
+  }
+ },
+ "B_abstencion": {
+  "memoria_bayes": {
+   "conocido": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.20000000298023224
+   },
+   "visible": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.75
+   },
+   "oculto": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.675000011920929
+   }
+  },
+  "memoria_bayes+ensamble": {
+   "conocido": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.20000000298023224
+   },
+   "visible": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.75
+   },
+   "oculto": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.675000011920929
+   }
+  },
+  "colmena": {
+   "conocido": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN
+   },
+   "visible": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN
+   },
+   "oculto": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN
+   }
+  }
+ },
+ "B_certificados": {
+  "memoria_bayes": {
+   "aceptados_calibracion": 0,
+   "cobertura_calibracion": 0.0,
+   "tasa_fallo_calibracion": NaN,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": false,
+   "tasa_fallo_sin_abstencion": 0.2150000035762787
+  },
+  "memoria_bayes+ensamble": {
+   "aceptados_calibracion": 0,
+   "cobertura_calibracion": 0.0,
+   "tasa_fallo_calibracion": NaN,
+   "n_calibracion": 400,
+   "rejilla": 3,
+   "certificado": false,
+   "tasa_fallo_sin_abstencion": 0.2150000035762787
+  },
+  "colmena": {
+   "aceptados_calibracion": 0,
+   "cobertura_calibracion": 0.0,
+   "tasa_fallo_calibracion": NaN,
+   "n_calibracion": 400,
+   "rejilla": 15,
+   "certificado": false
+  }
+ },
+ "C_tasa_alarma": {
+  "centinela_bayes": {
+   "conocido": 0.15,
+   "visible": 0.725,
+   "oculto": 0.775
+  },
+  "centinela_v08": {
+   "conocido": 0.10000000149011612,
+   "visible": 0.949999988079071,
+   "oculto": 1.0
+  }
+ },
+ "segundos": 972.7,
+ "procedencia": {
+  "version": "0.10.4",
+  "commit": "75044172e19fad2baf048f4a88d7be98f43bbc98",
+  "cambios_sin_confirmar": false,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "dispositivo": "auto",
+  "gpu": null,
+  "hilos_cpu": 4,
+  "entorno": {
+   "EHO_HILOS": "4",
+   "EHO_TASA": "constante",
+   "EHO_RESULTADOS": "corridas/v0.10.4",
+   "EHO_AGENTES": "10"
+  },
+  "fecha_utc": "2026-12-03T22:27:10+00:00"
+ }
+}
