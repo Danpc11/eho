@@ -34,6 +34,7 @@ EXPERIMENTOS = {
                [PARADA], {"EHO_AGOTA": "2"}),
     "abstencion": ("exp_abstencion.py", "abstencion_{d}_s{s}.json", False, [], {}),
     "memoria_bayes": ("exp_memoria_bayes.py", "memoria_bayes_{d}_s{s}.json", False, [], {}),
+    "gemelo_bayes": ("exp_gemelo_bayes.py", "gemelo_bayes_{d}{t}_s{s}.json", True, [], {}),
     "prediccion_colectiva": ("exp_prediccion_colectiva.py", "prediccion_colectiva_{d}_s{s}.json", False, [], {}),
 }
 

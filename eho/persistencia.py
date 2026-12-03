@@ -48,8 +48,16 @@ def _volcar_mb(g):
     from .centinela import huella_agentes
     if getattr(g, "_huella_mem_bayes", None) != huella_agentes(g.agentes):
         return {}                                   # ajustada con otros agentes: no se exporta
-    return {"d_feat": mb.f_mu.numel(), "n_out": mb.n_out, "r": mb.r, "hidden": mb.jnet[0].out_features,
-            "state": {k: v.detach().cpu().clone() for k, v in mb.state_dict().items()}}
+    from .memoria_bayes import MemoriaBayesianaCampos
+    out = {"d_feat": mb.f_mu.numel(), "n_out": mb.n_out, "r": mb.r, "hidden": mb.jnet[0].out_features,
+           "state": {k: v.detach().cpu().clone() for k, v in mb.state_dict().items()}}
+    if isinstance(mb, MemoriaBayesianaCampos):                 # v0.10.4: memoria de campos
+        out.update(tipo="campos", d_tok=mb.t_mu.numel(), n_fields=mb.n_fields)
+    # v0.10.4: certificado y centinela de la memoria (solo tensores, números y JSON)
+    out["certificados"] = {str(k): c.a_estado() for k, c in (getattr(g, "cert_bayes", None) or {}).items()}
+    cb = getattr(g, "centinela_bayes", None)
+    out["centinela"] = cb.a_estado() if cb is not None else {}
+    return out
 
 
 def exportar(g, ruta, version):
@@ -125,10 +133,17 @@ def importar(cls, estado, dispositivo=None):
     g.registro = json.loads(estado.get("registro_json", "[]"))
     mb = estado.get("mem_bayes")
     if mb:
-        from .memoria_bayes import MemoriaBayesiana
-        m = MemoriaBayesiana(int(mb["d_feat"]), int(mb["n_out"]), int(mb["r"]), int(mb["hidden"]))
+        from .memoria_bayes import MemoriaBayesiana, MemoriaBayesianaCampos
+        from .sistema_bayes import CertificadoBayes, CentinelaBayes
+        if mb.get("tipo") == "campos":
+            m = MemoriaBayesianaCampos(int(mb["d_feat"]), int(mb["n_out"]), int(mb["d_tok"]), int(mb["n_fields"]),
+                                       int(mb["r"]), int(mb["hidden"]))
+        else:
+            m = MemoriaBayesiana(int(mb["d_feat"]), int(mb["n_out"]), int(mb["r"]), int(mb["hidden"]))
         m.load_state_dict(mb["state"], strict=True)
         g.mem_bayes, g._huella_mem_bayes = m.eval(), estado["huella"]
+        g.cert_bayes = {int(k): CertificadoBayes.de_estado(c) for k, c in mb.get("certificados", {}).items()}
+        g.centinela_bayes = CentinelaBayes.de_estado(mb["centinela"]) if mb.get("centinela") else None
     prot = json.loads(estado["protocolo_json"])
     if prot is not None:
         g.protocolo = prot

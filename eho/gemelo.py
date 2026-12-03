@@ -32,7 +32,7 @@ from .colony import BeeColony, ColonyPredictor, colony_select, urgency_sigma
 from .forrajeo import ReglaParada
 from .active import SimulationValue
 
-VERSION = "0.10.3"
+VERSION = "0.10.4"
 
 
 def _dispositivo(nombre: str):
@@ -306,17 +306,27 @@ class Gemelo:
                 "por_agente": P, "dispersion_campos": F.std(0), "pesos_campos": W, **info}
 
     # ------------------------------------------------------------------ memoria bayesiana (v0.10)
-    def ajustar_memoria_bayesiana(self, r: int = 4, pasos: int = 400, datos=None, verbose: bool = False):
+    def ajustar_memoria_bayesiana(self, r: int = 4, pasos: int = 400, datos=None, verbose: bool = False,
+                                  campos: bool | None = None):
         """Ajusta la memoria bayesiana de bajo rango (eho/memoria_bayes.py) sobre los agentes congelados.
-        Queda ligada a la versión de los agentes: si cambian (incorporar), hay que volver a ajustarla."""
-        from .memoria_bayes import fit_memoria_bayes
+        campos (v0.10.4): None = de campos si el dominio tiene campos; los campos medidos entran como
+        observación y se predicen con su incertidumbre. Queda ligada a la versión de los agentes: si
+        cambian (incorporar), hay que volver a ajustarla. Invalida certificado y centinela bayesianos."""
+        from .memoria_bayes import fit_memoria_bayes, fit_memoria_bayes_campos
         from .centinela import huella_agentes
         datos = datos if datos is not None else (self.datos_entrenamiento or [None])[0]
         if datos is None:
             raise RuntimeError("ajustar_memoria_bayesiana necesita los datos de entrenamiento (modelo de despliegue)")
-        self.mem_bayes = fit_memoria_bayes(self.agentes, datos, r=r, steps=pasos,
-                                           seed=self.cfg.entrenamiento.semilla, verbose=verbose)
+        if campos is None:
+            campos = "fields" in datos and datos["fields"].numel() > 0 and datos["fields"].shape[-1] > 0
+        if campos:
+            self.mem_bayes = fit_memoria_bayes_campos(self.agentes, datos, r=r, steps=pasos,
+                                                      seed=self.cfg.entrenamiento.semilla)
+        else:
+            self.mem_bayes = fit_memoria_bayes(self.agentes, datos, r=r, steps=pasos,
+                                               seed=self.cfg.entrenamiento.semilla, verbose=verbose)
         self._huella_mem_bayes = huella_agentes(self.agentes)
+        self.cert_bayes, self.centinela_bayes = {}, None
         return self.mem_bayes
 
     def _mb(self):
@@ -327,23 +337,79 @@ class Gemelo:
             raise RuntimeError("los agentes cambiaron desde que se ajustó la memoria bayesiana; vuelva a ajustarla")
         return self.mem_bayes
 
+    def calibrar_bayes(self, calib=None, referencia=None, protocolos=None, senal: str = "bayes",
+                       usar_campos: bool = True, semilla: int | None = None):
+        """Certificado LTT para predecir_bayes (v0.10.4; eho/sistema_bayes.py), uno por número de
+        mediciones de contexto. Riesgo, δ, tolerancia y protocolos salen de la sección colmena de la
+        configuración (los mismos que el certificado de la colmena). referencia: fija la rejilla de
+        umbrales (por defecto, la validación); calib: otros pacientes (por defecto, datos_calibracion).
+        senal: "bayes" (incertidumbre de la posterior) o "bayes+ensamble" (más el desacuerdo de agentes)."""
+        from .sistema_bayes import CertificadoBayes
+        mb, c = self._mb(), self.cfg.colmena
+        referencia = referencia if referencia is not None else self.validacion
+        if referencia is None:
+            raise RuntimeError("calibrar_bayes necesita una referencia (la validación no está en un modelo de despliegue)")
+        calib = calib if calib is not None else self.datos_calibracion()
+        self.auditar_particiones(calib, referencia)
+        ks = sorted(set(protocolos if protocolos is not None else list(c.protocolos) + [c.k_contexto]))
+        delta_k = c.delta / len(ks) if c.garantia_conjunta else c.delta
+        if c.tolerancia_absoluta is not None:
+            escala, tol = torch.tensor(c.tolerancia_absoluta, dtype=torch.float32), 1.0
+        else:
+            escala, tol = self.escala.detach().cpu().float(), c.tolerancia
+        s = self.cfg.entrenamiento.semilla if semilla is None else semilla
+        self.cert_bayes = {k: CertificadoBayes(k, c.riesgo, delta_k, tol, escala, senal, usar_campos)
+                           .fit(mb, self.agentes, referencia, calib, seed=1000 * s + k) for k in ks}
+        return {k: v.info for k, v in self.cert_bayes.items()}
+
+    def calibrar_centinela_bayes(self, calib=None, k: int | None = None, alpha: float = 0.05,
+                                 usar_campos: bool = True, semilla: int | None = None):
+        """Centinela sobre la memoria bayesiana (v0.10.4): p-valor conformal por paciente de la sorpresa
+        estandarizada con la predictiva posterior. calib: pacientes del dominio conocido."""
+        from .sistema_bayes import CentinelaBayes
+        mb = self._mb()
+        calib = calib if calib is not None else self.datos_calibracion()
+        self.auditar_particiones(calib)
+        k = self.cfg.colmena.k_contexto if k is None else k
+        s = self.cfg.entrenamiento.semilla if semilla is None else semilla
+        self.centinela_bayes = CentinelaBayes(k, alpha, usar_campos).fit(mb, self.agentes, calib, seed=s)
+        return self.centinela_bayes
+
+    def vigilar_bayes(self, ds, semilla: int = 0):
+        """Estado de cada paciente de ds: compatible, fuera_de_dominio o evidencia_insuficiente."""
+        cb = getattr(self, "centinela_bayes", None)
+        if cb is None:
+            raise RuntimeError("primero llame a calibrar_centinela_bayes()")
+        estados, p, eps = cb.estados(self._mb(), self.agentes, ds, semilla)
+        return {"estados": estados, "p_valor": p, "episodios": eps}
+
     @torch.no_grad()
-    def predecir_bayes(self, consulta, contexto=None):
+    def predecir_bayes(self, consulta, contexto=None, usar_campos: bool = True):
         """Predicción personalizada con incertidumbre explícita: media, desviación (por salida) y la
-        posterior (m, Σ) del estado latente del paciente. Sin contexto devuelve la predicción base."""
-        from .memoria_bayes import base_and_features
+        posterior (m, Σ) del estado latente del paciente. Sin contexto devuelve la predicción base.
+        v0.10.4: con memoria de campos también predice campos y su desviación, y los campos medidos del
+        contexto informan la posterior. Si hay un certificado para este número de mediciones
+        (calibrar_bayes), "aceptado" dice qué consultas cubre la garantía; si no, todo es False."""
+        from .sistema_bayes import rasgos, posterior_de, predictiva_de
         mb = self._mb()
         contexto = self._validar_contexto(consulta, contexto, "predecir_bayes")   # v0.10.1: como predecir()
-        mu_q, f_q = base_and_features(self.agentes, consulta)
-        Jq = mb.J(f_q)
+        k = int(contexto["episode"].numel()) if contexto is not None else 0
+        cert = (getattr(self, "cert_bayes", None) or {}).get(k)
+        senal = cert.senal if cert is not None else "bayes"
+        Rq = rasgos(mb, self.agentes, consulta)
         if contexto is not None:
-            mu_c, f_c = base_and_features(self.agentes, contexto)
-            m, S = mb.posterior(mb.J(f_c), (contexto["scalars"].float() - mu_c) / mb.y_scale)
+            Rc = rasgos(mb, self.agentes, contexto)
+            todo = torch.arange(k)
+            if cert is not None:
+                usar_campos = cert.usar_campos
+            m, S = posterior_de(mb, Rc, contexto["scalars"], todo, contexto.get("fields"), usar_campos)
         else:
-            m, S = mb.posterior(Jq[:0], torch.zeros(0, mb.n_out))
-        mean, var = mb.predictive(Jq, m, S)
-        return {"escalares": mu_q + mean * mb.y_scale, "desviacion": var.sqrt() * mb.y_scale,
-                "base": mu_q, "m": m, "Sigma": S, "incertidumbre_latente": float(torch.trace(S))}
+            m, S = torch.zeros(mb.r), torch.eye(mb.r)                 # prior: la predicción base
+        out = predictiva_de(mb, Rq, torch.arange(consulta["episode"].numel()), m, S, senal)
+        ok = cert.aceptar(out["desviacion"], self.agentes, mb) if cert is not None \
+            else torch.zeros(out["escalares"].shape[0], dtype=torch.bool)
+        return {**out, "m": m, "Sigma": S, "incertidumbre_latente": float(torch.trace(S)), "aceptado": ok,
+                "certificado": cert is not None and bool(cert.info.get("certificado", False)), "k_contexto_usado": k}
 
     @torch.no_grad()
     def disenar_mediciones(self, candidatos, objetivo=None, n: int = 2, costo=None, criterio: str = "objetivo",
@@ -723,6 +789,7 @@ class Gemelo:
                   "protocolo": getattr(self, "protocolo", None), "costo": getattr(self, "_costo", 0.0),
                   "predictores": getattr(self, "predictores", None), "registro": getattr(self, "registro", []),
                   "mem_bayes": getattr(self, "mem_bayes", None), "huella_mem_bayes": getattr(self, "_huella_mem_bayes", None),
+                  "cert_bayes": getattr(self, "cert_bayes", None), "centinela_bayes": getattr(self, "centinela_bayes", None),
                   "referencia_campana": getattr(self, "_referencia", None) if incluir_datos else None,
                   "historial": self.historial,
                   "parada": getattr(self, "parada", None),
@@ -770,6 +837,7 @@ class Gemelo:
         g.registro = estado.get("registro", [])
         if estado.get("mem_bayes") is not None:
             g.mem_bayes, g._huella_mem_bayes = estado["mem_bayes"], estado["huella_mem_bayes"]
+            g.cert_bayes, g.centinela_bayes = estado.get("cert_bayes") or {}, estado.get("centinela_bayes")
         if estado.get("referencia_campana"):
             g._referencia = estado["referencia_campana"]
         if estado.get("predictores"):

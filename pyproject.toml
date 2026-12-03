@@ -1,6 +1,6 @@
 [project]
 name = "hemotwin-eho"
-version = "0.10.3"
+version = "0.10.4"
 description = "EcoHopfield Operator: operador neuronal evolutivo para hemorreología multiescala"
 readme = "README.md"
 requires-python = ">=3.10"

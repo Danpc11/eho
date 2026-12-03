@@ -1,5 +1,14 @@
 # Cambios
 
+## v0.10.4 (3 de diciembre de 2026): la memoria bayesiana como sistema dentro de Gemelo
+Decisión del autor: el artículo se reorienta a la capa de memoria bayesiana; el EHO queda como un predictor base más.
+- `eho/sistema_bayes.py`: `CertificadoBayes` (LTT con la incertidumbre de la posterior como señal; opción `bayes+ensamble` que suma el desacuerdo entre agentes) y `CentinelaBayes` (p-valor conformal por paciente de la sorpresa estandarizada con la predictiva posterior). Ambos ligados a la huella de agentes y memoria.
+- `Gemelo.ajustar_memoria_bayesiana(campos=None)`: memoria de campos por defecto si el dominio tiene campos. `predecir_bayes` devuelve campos, su desviación, la dispersión entre agentes y `aceptado`.
+- `Gemelo.calibrar_bayes`, `calibrar_centinela_bayes`, `vigilar_bayes`. Se guardan en los dos formatos (el seguro, sin pickle).
+- `experiments/exp_gemelo_bayes.py` (10 agentes por defecto, `EHO_AGENTES`, `EHO_HILOS`) y entrada `gemelo_bayes` en la rejilla.
+- 7 pruebas nuevas (176 en total).
+- Comprobado: la tasa de falsas alarmas de los dos centinelas es α en promedio sobre calibraciones (300 particiones al azar: 0.099-0.103 con α = 0.1), pero con 120 pacientes una sola calibración puede dar 0.05-0.16. El experimento calibra con 300.
+
 ## v0.10.3 (2 de diciembre de 2026): memoria bayesiana de campos sobre cualquier predictor
 Ver la sección v0.10.3 de `RESULTADOS.md`.
 - `MemoriaBayesianaCampos`, `fit_memoria_bayes_campos`, `predecir_bayes_campos`: los campos entran como observación y como predicción, con el mismo estado latente y posterior cerrada; verosimilitud de campos atemperada (τ aprendida).

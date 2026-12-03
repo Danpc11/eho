@@ -15,7 +15,7 @@ def to_device(batch: dict, device) -> dict:
     return {k: (v.to(device, non_blocking=True) if torch.is_tensor(v) else v) for k, v in batch.items()}
 
 
-__version__ = "0.10.3"
+__version__ = "0.10.4"
 
 
 def __getattr__(nombre):
