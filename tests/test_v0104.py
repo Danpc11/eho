@@ -113,3 +113,42 @@ def test_certificate_and_sentinel_survive_save_and_load(gemelo, tmp_path):
         assert torch.allclose(r["campos"], r2["campos"], atol=1e-6) and torch.equal(r["aceptado"], r2["aceptado"])
         assert h.cert_bayes[2].senal == "bayes+ensamble"
         assert torch.allclose(p, h.vigilar_bayes(ds)["p_valor"], equal_nan=True)
+
+
+# ------------------------------------------------------------------ regla compuesta (centinela + certificado)
+def test_context_surprise_is_order_invariant_and_needs_context(gemelo):
+    from eho.sistema_bayes import rasgos, sorpresa_contexto
+    ep = gemelo.dominio_variante(0).generate(1, 5, "mixto", seed=11)
+    R = rasgos(gemelo.mem_bayes, gemelo.agentes, ep)
+    a = sorpresa_contexto(gemelo.mem_bayes, R, ep["scalars"], torch.arange(4), ep["fields"])
+    b = sorpresa_contexto(gemelo.mem_bayes, R, ep["scalars"], torch.tensor([3, 1, 0, 2]), ep["fields"])
+    assert a == pytest.approx(b, rel=1e-5) and a > 0
+    assert sorpresa_contexto(gemelo.mem_bayes, R, ep["scalars"], torch.arange(0)) != sorpresa_contexto(
+        gemelo.mem_bayes, R, ep["scalars"], torch.arange(0))                        # NaN
+
+
+def test_composite_rule_rejects_alarmed_patients_and_survives_save(gemelo, tmp_path):
+    from eho import Gemelo
+    g = copy.deepcopy(gemelo)
+    g.calibrar_bayes(protocolos=[0, 2], compuesto=True, alpha_centinela=0.1)
+    assert g.cert_bayes[0].centinela is None and g.cert_bayes[2].centinela is not None
+    q, c = _paciente(g)
+    r = g.predecir_bayes(q, c)
+    assert r["compuesto"] and 0 < r["p_centinela_contexto"] <= 1
+    malo = {k: v.clone() for k, v in c.items()}
+    malo["scalars"][0] = malo["scalars"][0] * 4.0 + 2.0                     # el contexto se contradice a sí mismo
+    rm = g.predecir_bayes(q, malo)
+    assert rm["p_centinela_contexto"] <= 0.1 and not rm["aceptado"].any()
+    for modo, pk in (("despliegue", False), ("reanudar", True)):
+        g.guardar(tmp_path / f"c_{modo}.eho", modo=modo)
+        h = Gemelo.cargar(tmp_path / f"c_{modo}.eho", permitir_pickle=pk)
+        r2 = h.predecir_bayes(q, c)
+        assert r2["compuesto"] and r2["p_centinela_contexto"] == pytest.approx(r["p_centinela_contexto"])
+        assert torch.equal(r["aceptado"], r2["aceptado"])
+
+
+def test_composite_calibration_sets_must_be_disjoint(gemelo):
+    g = copy.deepcopy(gemelo)
+    cal = g.datos_calibracion()
+    with pytest.raises(Exception):
+        g.calibrar_bayes(compuesto=True, calib=cal, calib_centinela=cal)

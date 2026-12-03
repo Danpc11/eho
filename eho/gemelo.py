@@ -338,13 +338,19 @@ class Gemelo:
         return self.mem_bayes
 
     def calibrar_bayes(self, calib=None, referencia=None, protocolos=None, senal: str = "bayes",
-                       usar_campos: bool = True, semilla: int | None = None):
+                       usar_campos: bool = True, semilla: int | None = None, compuesto: bool = False,
+                       alpha_centinela: float = 0.1, calib_centinela=None):
         """Certificado LTT para predecir_bayes (v0.10.4; eho/sistema_bayes.py), uno por número de
         mediciones de contexto. Riesgo, δ, tolerancia y protocolos salen de la sección colmena de la
         configuración (los mismos que el certificado de la colmena). referencia: fija la rejilla de
         umbrales (por defecto, la validación); calib: otros pacientes (por defecto, datos_calibracion).
-        senal: "bayes" (incertidumbre de la posterior) o "bayes+ensamble" (más el desacuerdo de agentes)."""
-        from .sistema_bayes import CertificadoBayes
+        senal: "bayes" (incertidumbre de la posterior) o "bayes+ensamble" (más el desacuerdo de agentes).
+        compuesto (v0.10.4): regla compuesta centinela + certificado. Para cada k ≥ 1 se calibra un
+        centinela del contexto con un TERCER grupo de pacientes (calib_centinela; por defecto, generados con
+        otra semilla), y el umbral del certificado se certifica con la decisión compuesta. Con k = 0 no hay
+        contexto que vigilar y el certificado es el simple."""
+        from .sistema_bayes import CertificadoBayes, CentinelaContexto
+        from .dominios import assert_disjoint
         mb, c = self._mb(), self.cfg.colmena
         referencia = referencia if referencia is not None else self.validacion
         if referencia is None:
@@ -358,7 +364,15 @@ class Gemelo:
         else:
             escala, tol = self.escala.detach().cpu().float(), c.tolerancia
         s = self.cfg.entrenamiento.semilla if semilla is None else semilla
-        self.cert_bayes = {k: CertificadoBayes(k, c.riesgo, delta_k, tol, escala, senal, usar_campos)
+        centinelas = {}
+        if compuesto:
+            calib_centinela = calib_centinela if calib_centinela is not None else self.datos_calibracion(ronda=1000)
+            self.auditar_particiones(calib_centinela)
+            assert_disjoint(calib_centinela, calib, "calibración del centinela y del certificado")
+            assert_disjoint(calib_centinela, referencia, "calibración del centinela y referencia")
+            centinelas = {k: CentinelaContexto(k, alpha_centinela, usar_campos)
+                          .fit(mb, self.agentes, calib_centinela, seed=1000 * s + 500 + k) for k in ks if k >= 1}
+        self.cert_bayes = {k: CertificadoBayes(k, c.riesgo, delta_k, tol, escala, senal, usar_campos, centinelas.get(k))
                            .fit(mb, self.agentes, referencia, calib, seed=1000 * s + k) for k in ks}
         return {k: v.info for k, v in self.cert_bayes.items()}
 
@@ -392,6 +406,7 @@ class Gemelo:
         (calibrar_bayes), "aceptado" dice qué consultas cubre la garantía; si no, todo es False."""
         from .sistema_bayes import rasgos, posterior_de, predictiva_de
         mb = self._mb()
+        p_cen = None
         contexto = self._validar_contexto(consulta, contexto, "predecir_bayes")   # v0.10.1: como predecir()
         k = int(contexto["episode"].numel()) if contexto is not None else 0
         cert = (getattr(self, "cert_bayes", None) or {}).get(k)
@@ -403,13 +418,17 @@ class Gemelo:
             if cert is not None:
                 usar_campos = cert.usar_campos
             m, S = posterior_de(mb, Rc, contexto["scalars"], todo, contexto.get("fields"), usar_campos)
+            if cert is not None:
+                p_cen = cert.p_centinela(mb, Rc, contexto["scalars"], todo, contexto.get("fields"))
         else:
             m, S = torch.zeros(mb.r), torch.eye(mb.r)                 # prior: la predicción base
         out = predictiva_de(mb, Rq, torch.arange(consulta["episode"].numel()), m, S, senal)
-        ok = cert.aceptar(out["desviacion"], self.agentes, mb) if cert is not None \
+        ok = cert.aceptar(out["desviacion"], self.agentes, mb, p_cen) if cert is not None \
             else torch.zeros(out["escalares"].shape[0], dtype=torch.bool)
         return {**out, "m": m, "Sigma": S, "incertidumbre_latente": float(torch.trace(S)), "aceptado": ok,
-                "certificado": cert is not None and bool(cert.info.get("certificado", False)), "k_contexto_usado": k}
+                "certificado": cert is not None and bool(cert.info.get("certificado", False)), "k_contexto_usado": k,
+                "p_centinela_contexto": p_cen,
+                "compuesto": cert is not None and cert.centinela is not None}
 
     @torch.no_grad()
     def disenar_mediciones(self, candidatos, objetivo=None, n: int = 2, costo=None, criterio: str = "objetivo",

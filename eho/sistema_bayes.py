@@ -111,21 +111,113 @@ def _partir(ds, k: int, seed: int, n_consultas: int | None = 1):
     return partes
 
 
+# ------------------------------------------------------------------------------- centinela del contexto
+@torch.no_grad()
+def sorpresa_contexto(mb, R, y, ctx, yf=None, usar_campos: bool = True) -> float:
+    """Sorpresa de las k mediciones de contexto entre sí, dejando una fuera (no depende del orden):
+    cada medición i se predice con la posterior de las demás y z_i = mean (residuo² / varianza predictiva),
+    de escalares y, si la memoria es de campos, también de campos. Devuelve la media de z_i (NaN si k = 0).
+    Usa solo lo que se tiene al predecir: el contexto."""
+    k = int(ctx.numel())
+    if k == 0:
+        return float("nan")
+    campos = usar_campos and yf is not None and "Jf" in R
+    zs = []
+    for i in range(k):
+        resto, uno = torch.cat([ctx[:i], ctx[i + 1:]]), ctx[i:i + 1]
+        m, S = posterior_de(mb, R, y, resto, yf, usar_campos)
+        mean, var = mb.predictive(R["J"][uno], m, S)
+        res = (y[uno].float() - R["mu"][uno]) / mb.y_scale - mean
+        z = (res ** 2 / var).mean()
+        if campos:
+            mf, vf = mb.predictive_campos(R["Jf"][uno], m, S)
+            rf = (yf[uno].float() - R["muf"][uno]) / mb.f_scale - mf
+            z = 0.5 * (z + (rf ** 2 / vf).mean())
+        zs.append(float(z))
+    return sum(zs) / k
+
+
+class CentinelaContexto:
+    """Centinela que decide con las MISMAS k mediciones que se usan para predecir (v0.10.4, regla
+    compuesta). p-valor conformal de sorpresa_contexto frente a pacientes de calibración con el mismo k:
+    P(p ≤ α | paciente conocido) ≤ α. Sin contexto (k = 0) no hay evidencia y no se usa."""
+
+    def __init__(self, k: int, alpha: float = 0.1, usar_campos: bool = True):
+        if k < 1:
+            raise ValueError("el centinela del contexto necesita al menos una medición (k ≥ 1)")
+        self.k, self.alpha, self.usar_campos = int(k), alpha, usar_campos
+        self.cal, self.huella = None, None
+
+    def fit(self, mb, agents, calib, seed: int = 0):
+        R = rasgos(mb, agents, calib)
+        z = [sorpresa_contexto(mb, R, calib["scalars"], ctx, calib.get("fields"), self.usar_campos)
+             for ctx, _ in _partir(calib, self.k, seed)]
+        self.cal = torch.tensor(z).sort().values
+        if self.cal.numel() < 1.0 / self.alpha - 1:
+            raise ValueError(f"centinela del contexto: {self.cal.numel()} pacientes no bastan para α = {self.alpha}")
+        self.huella = huella_sistema(agents, mb, self.descripcion())
+        return self
+
+    def descripcion(self):
+        return {"k": self.k, "alpha": self.alpha, "usar_campos": self.usar_campos, "tipo": "contexto"}
+
+    def pvalor(self, z: float) -> float:
+        if z != z:
+            return float("nan")
+        n = self.cal.numel()
+        ge = n - int(torch.searchsorted(self.cal, torch.tensor([float(z)]), right=False))
+        return (ge + 1.0) / (n + 1.0)
+
+    def vigente(self, agents, mb) -> bool:
+        return self.huella is not None and self.huella == huella_sistema(agents, mb, self.descripcion())
+
+    def a_estado(self):
+        import json
+        return {"desc_json": json.dumps(self.descripcion()), "cal": self.cal.clone(), "huella": self.huella or ""}
+
+    @classmethod
+    def de_estado(cls, e):
+        import json
+        d = json.loads(e["desc_json"])
+        c = cls(d["k"], d["alpha"], d["usar_campos"])
+        c.cal, c.huella = e["cal"], e["huella"] or None
+        return c
+
+
 # ------------------------------------------------------------------------------------------ certificado
+APOYO_ALARMA = -1e9          # apoyo de una consulta cuyo paciente hizo saltar al centinela: ningún umbral de la
+                             # rejilla lo admite (se acotan a APOYO_ALARMA / 2)
+
+
 class CertificadoBayes:
     """Abstención certificada (LTT) para la predicción de la memoria bayesiana con k mediciones."""
 
     def __init__(self, k: int, riesgo: float = 0.1, delta: float = 0.1, tolerancia: float = 1.0,
-                 escala_falla=None, senal: str = "bayes", usar_campos: bool = True):
+                 escala_falla=None, senal: str = "bayes", usar_campos: bool = True, centinela=None):
+        """centinela (v0.10.4): un CentinelaContexto con el mismo k, ya calibrado con OTROS pacientes. Si se
+        da, la regla es COMPUESTA: se acepta solo si el centinela no alarma y el apoyo supera el umbral, y el
+        umbral se certifica con esa misma regla, así que la garantía LTT vale para la decisión compuesta."""
         if senal not in SENALES:
             raise ValueError(f"señal desconocida: {senal} (use {SENALES})")
         self.k, self.riesgo, self.delta, self.tolerancia, self.senal = int(k), riesgo, delta, tolerancia, senal
-        self.usar_campos = usar_campos
+        self.usar_campos, self.centinela = usar_campos, centinela
+        if centinela is not None and centinela.k != self.k:
+            raise ValueError("el centinela del contexto debe tener el mismo k que el certificado")
         self.escala_falla = torch.as_tensor(escala_falla, dtype=torch.float32)
         self.umbral, self.info, self.huella = float("inf"), {"certificado": False}, None
 
-    def apoyo(self, desviacion):
-        return -(desviacion / self.escala_falla).mean(-1)
+    def apoyo(self, desviacion, p_centinela=None):
+        a = -(desviacion / self.escala_falla).mean(-1)
+        if self.centinela is not None:
+            alarma = p_centinela is not None and p_centinela == p_centinela and p_centinela <= self.centinela.alpha
+            if alarma:
+                a = torch.full_like(a, APOYO_ALARMA)
+        return a
+
+    def p_centinela(self, mb, R, y, ctx, yf=None):
+        if self.centinela is None:
+            return None
+        return self.centinela.pvalor(sorpresa_contexto(mb, R, y, ctx, yf, self.centinela.usar_campos))
 
     def falla(self, pred, y):
         return ((pred - y).abs() / self.escala_falla).mean(-1) > self.tolerancia
@@ -137,7 +229,8 @@ class CertificadoBayes:
         for ctx, q in _partir(ds, self.k, seed):
             m, S = posterior_de(mb, R, ds["scalars"], ctx, ds.get("fields"), self.usar_campos)
             p = predictiva_de(mb, R, q, m, S, self.senal)
-            A.append(self.apoyo(p["desviacion"])); Fa.append(self.falla(p["escalares"], ds["scalars"][q].float()))
+            pc = self.p_centinela(mb, R, ds["scalars"], ctx, ds.get("fields"))
+            A.append(self.apoyo(p["desviacion"], pc)); Fa.append(self.falla(p["escalares"], ds["scalars"][q].float()))
         if not A:
             raise ValueError(f"ningún paciente tiene k + 1 = {self.k + 1} mediciones")
         return torch.cat(A), torch.cat(Fa)
@@ -146,9 +239,15 @@ class CertificadoBayes:
         """referencia: fija la rejilla de umbrales (ajena a la calibración). calib: otros pacientes."""
         from .dominios import assert_disjoint
         assert_disjoint(referencia, calib, "referencia y calibración del certificado bayesiano")
+        if self.centinela is not None and not self.centinela.vigente(agents, mb):
+            raise RuntimeError("el centinela del contexto no está calibrado con estos agentes y esta memoria")
         a0, f0 = self._protocolo(mb, agents, referencia, seed)
         a, f = self._protocolo(mb, agents, calib, seed + 1)
         rejilla = ltt_grid(a0, a.numel(), self.riesgo, self.delta, reference_fail=f0)
+        if self.centinela is not None:
+            # regla compuesta: ningún umbral puede admitir a un paciente con alarma. Es una transformación
+            # fija de la rejilla (decidida antes de ver la calibración), así que la secuencia sigue siendo válida
+            rejilla = sorted({max(float(x), APOYO_ALARMA / 2) for x in rejilla}, reverse=True)
         self.umbral, self.info = ltt_threshold(a, f, self.riesgo, self.delta, grid=rejilla)
         self.info["tasa_fallo_sin_abstencion"] = float(f.float().mean())
         self.huella = huella_sistema(agents, mb, self.descripcion())
@@ -158,11 +257,14 @@ class CertificadoBayes:
         return {"k": self.k, "riesgo": self.riesgo, "delta": self.delta, "tolerancia": self.tolerancia,
                 "senal": self.senal, "usar_campos": self.usar_campos,
                 "escala_falla": [round(float(x), 8) for x in self.escala_falla.flatten()],
+                "centinela": self.centinela.descripcion() if self.centinela is not None else None,
+                "centinela_huella": self.centinela.huella if self.centinela is not None else None,
                 "seleccion_contexto": "k mediciones al azar del paciente", "unidad": "una consulta por paciente"}
 
-    def aceptar(self, desviacion, agents, mb):
-        """Bool por consulta. Falso si no hay certificado o si agentes o memoria cambiaron."""
-        ok = self.apoyo(desviacion) >= self.umbral
+    def aceptar(self, desviacion, agents, mb, p_centinela=None):
+        """Bool por consulta. Falso si no hay certificado o si agentes o memoria cambiaron. Con regla
+        compuesta, p_centinela es el p-valor del centinela del contexto para este paciente."""
+        ok = self.apoyo(desviacion, p_centinela) >= self.umbral
         vigente = self.info.get("certificado", False) and self.huella == huella_sistema(agents, mb, self.descripcion())
         return ok if vigente else torch.zeros_like(ok)
 
@@ -171,13 +273,15 @@ class CertificadoBayes:
         import json
         return {"desc_json": json.dumps(self.descripcion()), "umbral": float(self.umbral),
                 "info_json": json.dumps(self.info), "huella": self.huella or "",
-                "escala_falla": self.escala_falla.clone()}
+                "escala_falla": self.escala_falla.clone(),
+                "centinela": self.centinela.a_estado() if self.centinela is not None else {}}
 
     @classmethod
     def de_estado(cls, e):
         import json
         d = json.loads(e["desc_json"])
-        c = cls(d["k"], d["riesgo"], d["delta"], d["tolerancia"], e["escala_falla"], d["senal"], d["usar_campos"])
+        cen = CentinelaContexto.de_estado(e["centinela"]) if e.get("centinela") else None
+        c = cls(d["k"], d["riesgo"], d["delta"], d["tolerancia"], e["escala_falla"], d["senal"], d["usar_campos"], cen)
         c.umbral, c.info, c.huella = float(e["umbral"]), json.loads(e["info_json"]), e["huella"] or None
         return c
 

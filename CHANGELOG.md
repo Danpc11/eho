@@ -6,7 +6,9 @@ Decisión del autor: el artículo se reorienta a la capa de memoria bayesiana; e
 - `Gemelo.ajustar_memoria_bayesiana(campos=None)`: memoria de campos por defecto si el dominio tiene campos. `predecir_bayes` devuelve campos, su desviación, la dispersión entre agentes y `aceptado`.
 - `Gemelo.calibrar_bayes`, `calibrar_centinela_bayes`, `vigilar_bayes`. Se guardan en los dos formatos (el seguro, sin pickle).
 - `experiments/exp_gemelo_bayes.py` (10 agentes por defecto, `EHO_AGENTES`, `EHO_HILOS`) y entrada `gemelo_bayes` en la rejilla.
-- 7 pruebas nuevas (176 en total).
+- Regla compuesta centinela + certificado: `CentinelaContexto` (sorpresa de las k mediciones de contexto entre sí, dejando una fuera; escalares y campos) y `calibrar_bayes(compuesto=True)`; el umbral LTT se certifica con la decisión compuesta. `experiments/exp_regla_compuesta.py` y piloto (semillas 100-102) en `RESULTADOS.md`.
+- `configs/preregistro.yaml`: tolerancias propuestas con un criterio único (0.25 × DE poblacional, con piso de medición), población de prueba 60/20/20 y tamaños de calibración. Sigue sin confirmar.
+- 10 pruebas nuevas (179 en total).
 - Comprobado: la tasa de falsas alarmas de los dos centinelas es α en promedio sobre calibraciones (300 particiones al azar: 0.099-0.103 con α = 0.1), pero con 120 pacientes una sola calibración puede dar 0.05-0.16. El experimento calibra con 300.
 
 ## v0.10.3 (2 de diciembre de 2026): memoria bayesiana de campos sobre cualquier predictor

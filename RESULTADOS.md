@@ -1,3 +1,44 @@
+# Piloto v0.10.4: regla compuesta y tolerancias propuestas (3 de diciembre de 2026)
+
+`experiments/exp_regla_compuesta.py`, **semillas de piloto 100-102** (no las 0-9 del prerregistro), 10 agentes,
+20 épocas, k = 2. Tolerancias propuestas en `configs/preregistro.yaml` (0.25 × DE poblacional, con piso de
+medición en sangre), riesgo 0.1, δ = 0.1. Población declarada: 48 conocidos, 16 con cambio visible, 16 con
+cambio oculto. Centinela del contexto con α = 0.1 y 300 pacientes propios. Medias de 3 semillas (orientativas).
+Archivos: `results/compuesta_*.json`.
+
+**Fallo de la memoria sin abstención según la tolerancia (múltiplo de la DE; conocidos):**
+
+| Dominio | 0.125 DE | 0.25 DE (propuesta) | 0.5 DE |
+|---|---|---|---|
+| Sangre | 0.02 | 0.00 | 0.00 |
+| Burgers | 0.67 | 0.33 | 0.04 |
+| Advección-difusión | 0.67 | 0.31 | 0.08 |
+
+**Sangre (las cinco decisiones con certificado; cobertura / riesgo selectivo):**
+
+| Decisión | Certificada | Conocido | Visible | Oculto | Mezcla 60/20/20 | Alarma del centinela (con./vis./ocu.) |
+|---|---|---|---|---|---|---|
+| memoria | 3/3 | 0.99 / 0.00 | 1.00 / 0.17 | 0.98 / 0.19 | 0.99 / 0.07 | — |
+| memoria + desacuerdo | 3/3 | 0.91 / 0.00 | 0.44 / 0.03 | 0.92 / 0.23 | 0.82 / 0.06 | — |
+| **compuesta** | 3/3 | 0.87 / 0.00 | 0.00 / — | 0.04 / 0.50 | **0.53 / 0.01** | 0.12 / 1.00 / 0.96 |
+| compuesta + desacuerdo | 3/3 | 0.83 / 0.00 | 0.00 / — | 0.04 / 0.50 | 0.51 / 0.01 | 0.12 / 1.00 / 0.96 |
+| colmena | 2/3 | 0.22 / 0.07 | 0.00 / — | 0.08 / 0.00 | — | — |
+
+**Burgers y advección-difusión:** con la tolerancia propuesta falla el 31-33 % de lo conocido y **ninguna
+decisión se certifica** (una sola semilla de advección-difusión, con cobertura 0.03). El centinela del
+contexto alarma en 8-9 % de los conocidos, 38-60 % de los visibles y 58-60 % de los ocultos.
+
+Qué dice el piloto:
+1. **La regla compuesta hace lo que se buscaba**: en sangre baja el riesgo de la población mezclada de 0.07
+   a 0.01, rechazando al 100 % de los pacientes con cambio visible y al 96 % con cambio oculto, a cambio de
+   bajar la cobertura de los conocidos de 0.99 a 0.87. La garantía en lo conocido se mantiene.
+2. **En sangre la abstención en lo conocido sigue sin ponerse a prueba**: la memoria no falla ni con 0.125 DE.
+   La dificultad de sangre sintética está fuera de dominio, no dentro.
+3. **En los dominios de EDP el límite no es la tolerancia sino la señal**: a 0.25 DE falla un tercio de lo
+   conocido y la incertidumbre de la posterior no ordena los errores lo bastante bien para certificar un
+   riesgo de 0.1 con 400 pacientes; a 0.5 DE casi no hay fallos. Entre los dos no hay una tolerancia que
+   haga la prueba a la vez exigente y certificable.
+
 # Resultados v0.10.4: la memoria bayesiana como sistema dentro de Gemelo (3 de diciembre de 2026)
 
 Pregunta: montada dentro de `Gemelo` sobre la colmena del EHO, ¿la memoria bayesiana predice, se abstiene

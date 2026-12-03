@@ -20,23 +20,45 @@ abstencion:
 # POR DECIDIR antes de confirmar (auditoría del 2 de diciembre de 2026, docs/AUDITORIA_v0.10.md):
 por_decidir:
   tolerancia_sangre: >
-    Con 0.10 en log-viscosidad solo falla el 0.8 % de las predicciones y el certificado se obtiene
-    aceptando todo. Hace falta una tolerancia con sentido clínico (¿3 %? ¿5 %?).
+    PROPUESTA v0.10.4: [0.05, 0.03] con el criterio de abajo (precisión de viscosímetros; resolución
+    óptica para la capa libre). Falta que el autor confirme el piso de la capa libre de células.
   poblacion_de_prueba: >
-    Hoy solo hay pacientes de regímenes conocidos y de uno intermedio. La abstención necesita una
-    proporción declarada de pacientes fuera de dominio (policitemia; ley de Pries).
+    PROPUESTA v0.10.4: 60 % conocidos, 20 % con cambio visible (policitemia en sangre; frecuencias altas
+    en EDP) y 20 % con cambio oculto (ley de Pries; régimen extremo). La garantía se afirma solo para los
+    conocidos; en la mezcla se reportan cobertura y riesgo como resultado, no como garantía.
   pacientes_de_calibracion: >
-    Con 90 no se certifica riesgo 0.10 en Burgers (10 % de fallos). Fijar el número (orientación: varios
-    cientos) y no cambiarlo después.
+    PROPUESTA v0.10.4: 400 para el certificado, 300 para cada centinela, 40 de referencia; grupos disjuntos.
 
-# Tolerancias ABSOLUTAS por salida (antes: 2 x el error mediano, que dependía de los propios datos).
+# Tolerancias ABSOLUTAS por salida. PROPUESTA v0.10.4 (3 de diciembre de 2026), un solo criterio para
+# todos los dominios:
+#
+#     tolerancia_j = max( 0.25 x DE_j ,  piso de medición_j )
+#
+# DE_j: desviación estándar poblacional de la salida j en los regímenes de entrenamiento. Es una propiedad
+#   del SIMULADOR, no del modelo, así que fijarla no mira ningún resultado (800 pacientes x 8 condiciones,
+#   semillas 900000+, distintas de todas las del análisis). Un error menor que 1/4 de la dispersión entre
+#   condiciones y pacientes deja sin explicar menos del ~6 % de la varianza: la predicción distingue
+#   pacientes, que es para lo que sirve.
+# Piso de medición: no tiene sentido exigir menos error del que tiene la medición con la que se comparará.
+#
+# Sangre (DE = [0.197, 0.062]):
+#   - log(viscosidad aparente relativa): 0.25 x 0.197 = 0.049. Piso: precisión analítica de los viscosímetros
+#     de sangre total, CV ≈ 1-7.5 % (capilares ≤ 1.1 %; capilar de barrido 3-6 % dentro del día; cono-placa
+#     < 7.5 %). Se toma 0.05 (≈ 5 %): igual a la precisión típica y la mitad de la menor diferencia que
+#     interesa resolver (diabetes frente a controles: del orden de 10-20 %, con estudios que no la encuentran).
+#     La tolerancia anterior (0.10) era igual a esa diferencia: no la habría podido resolver.
+#   - espesor relativo de la capa libre de células: 0.25 x 0.062 = 0.016, por debajo de lo medible. Piso:
+#     resolución óptica (~0.3-0.5 μm) sobre un radio típico de ~10-15 μm ≈ 0.03. SUPUESTO sin fuente
+#     numérica directa: confírmelo con su protocolo de medición.
+# Burgers (DE = [0.693, 1.207]) y advección-difusión (DE = [0.177, 0.703]): sintéticos sin ruido, sin piso;
+#   0.25 x DE.
 tolerancia:
   sangre:                 # salidas: log(viscosidad aparente relativa), espesor relativo de la capa libre de células
-    valores: [0.10, 0.05] # 0.10 en log-viscosidad ≈ 10 % de error en la viscosidad; 0.05 del radio en la capa
+    valores: [0.05, 0.03] # antes [0.10, 0.05]
   burgers1d:              # salidas: log(E_T / E_0), log(pendiente máxima)
-    valores: [0.50, 0.50]
+    valores: [0.17, 0.30] # antes [0.50, 0.50]
   edp1d:                  # salidas: log(E_T / E_0), máx |u(T)|
-    valores: [0.25, 0.25]
+    valores: [0.044, 0.18] # antes [0.25, 0.25]
 
 # No inferioridad (menor error es mejor): lo nuevo no es peor que la referencia por más del margen.
 no_inferioridad:
