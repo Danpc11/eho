@@ -152,3 +152,17 @@ def test_composite_calibration_sets_must_be_disjoint(gemelo):
     cal = g.datos_calibracion()
     with pytest.raises(Exception):
         g.calibrar_bayes(compuesto=True, calib=cal, calib_centinela=cal)
+
+
+def test_context_signal_inflates_uncertainty_and_is_certified(gemelo):
+    from eho.sistema_bayes import inflar_por_contexto
+    d = torch.tensor([[1.0, 2.0]])
+    assert torch.equal(inflar_por_contexto(d, 0.3), d) and torch.equal(inflar_por_contexto(d, float("nan")), d)
+    assert torch.allclose(inflar_por_contexto(d, 4.0), 2 * d)
+    g = copy.deepcopy(gemelo)
+    q, c = _paciente(g)
+    base = g.predecir_bayes(q, c)["desviacion"]
+    g.calibrar_bayes(protocolos=[2], senal="bayes+contexto", compuesto=True)
+    r = g.predecir_bayes(q, c)
+    assert (r["desviacion"] >= base - 1e-6).all() and r["sorpresa_contexto"] > 0
+    assert torch.allclose(r["desviacion"], inflar_por_contexto(base, r["sorpresa_contexto"]))

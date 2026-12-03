@@ -1,3 +1,34 @@
+# Piloto v0.10.4 (2): señal "+contexto", incertidumbre inflada por la sorpresa del contexto
+
+Mismo experimento y semillas de piloto (100-102), más dos decisiones: memoria+contexto (varianza predictiva
+inflada por max(1, z), con z la sorpresa media de las k mediciones de contexto dejando una fuera: razón de
+Birge, sin parámetros) y compuesta+contexto. Nueva métrica: AUROC de la confianza para separar las
+predicciones que fallan de las que aciertan, que mide la señal aparte de LTT. Archivos:
+`results/compuesta2_*.json`. Medias de 3 semillas.
+
+| Decisión | AUROC Burgers (con. / mezcla) | AUROC adv.-dif. (con. / mezcla) | Sangre: AUROC mezcla | Sangre: cobertura con. | Sangre: mezcla cob. / riesgo |
+|---|---|---|---|---|---|
+| memoria | 0.74 / 0.63 | 0.73 / 0.72 | 0.55 | 0.99 | 0.99 / 0.07 |
+| memoria + desacuerdo | 0.74 / 0.67 | 0.73 / 0.73 | 0.64 | 0.91 | 0.82 / 0.06 |
+| **memoria + contexto** | 0.74 / 0.70 | 0.67 / 0.76 | 0.75 | **0.91** | **0.56 / 0.02** |
+| compuesta | 0.74 / 0.68 | 0.69 / 0.76 | 0.75 | 0.87 | 0.53 / 0.01 |
+| compuesta + contexto | 0.73 / 0.70 | 0.66 / 0.74 | 0.75 | 0.86 | 0.53 / 0.01 |
+
+(En sangre ningún conocido falla, así que su AUROC no existe.) Certificados en Burgers: ninguno; en
+advección-difusión: solo una semilla con desacuerdo de agentes, cobertura 0.03.
+
+Qué dice:
+1. **La sorpresa del contexto es un buen detector de pacientes fuera de dominio, no de errores dentro.** En
+   la mezcla sube el AUROC (sangre 0.55 → 0.75; Burgers 0.63 → 0.70) y, sola y sin compuerta, consigue en
+   sangre casi lo mismo que la regla compuesta (riesgo 0.02) con más cobertura de los conocidos (0.91 frente
+   a 0.87). En los conocidos no ayuda: Burgers 0.74 → 0.74, advección-difusión 0.73 → 0.67.
+2. **Resultado negativo para los dominios de EDP**: ninguna señal pasa de AUROC ≈ 0.75 en lo conocido, y con
+   un tercio de fallos eso no basta para certificar riesgo 0.1. Los fallos dentro de dominio vienen del
+   error del predictor base en ciertas condiciones, no de que la memoria no entienda al paciente; una señal
+   por paciente no los puede ordenar.
+3. Consecuencia: en los dominios de EDP la abstención certificable pasa por un predictor base más exacto
+   (FNO es muy superior en malla regular; v0.10.2), no por otra señal. La memoria ya se monta sobre FNO (v0.10.3).
+
 # Piloto v0.10.4: regla compuesta y tolerancias propuestas (3 de diciembre de 2026)
 
 `experiments/exp_regla_compuesta.py`, **semillas de piloto 100-102** (no las 0-9 del prerregistro), 10 agentes,

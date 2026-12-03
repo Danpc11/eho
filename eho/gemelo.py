@@ -423,11 +423,17 @@ class Gemelo:
         else:
             m, S = torch.zeros(mb.r), torch.eye(mb.r)                 # prior: la predicción base
         out = predictiva_de(mb, Rq, torch.arange(consulta["episode"].numel()), m, S, senal)
+        z_ctx = None
+        if contexto is not None:
+            from .sistema_bayes import sorpresa_contexto, inflar_por_contexto
+            z_ctx = sorpresa_contexto(mb, Rc, contexto["scalars"], todo, contexto.get("fields"), usar_campos)
+            if "contexto" in senal:              # la desviación entregada también es la inflada
+                out["desviacion"] = inflar_por_contexto(out["desviacion"], z_ctx)
         ok = cert.aceptar(out["desviacion"], self.agentes, mb, p_cen) if cert is not None \
             else torch.zeros(out["escalares"].shape[0], dtype=torch.bool)
         return {**out, "m": m, "Sigma": S, "incertidumbre_latente": float(torch.trace(S)), "aceptado": ok,
                 "certificado": cert is not None and bool(cert.info.get("certificado", False)), "k_contexto_usado": k,
-                "p_centinela_contexto": p_cen,
+                "p_centinela_contexto": p_cen, "sorpresa_contexto": z_ctx,
                 "compuesto": cert is not None and cert.centinela is not None}
 
     @torch.no_grad()

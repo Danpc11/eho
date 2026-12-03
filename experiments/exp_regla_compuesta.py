@@ -14,6 +14,8 @@ Decisiones comparadas (todas con certificado LTT):
     memoria+ensamble        más el desacuerdo entre agentes
     compuesta               centinela del contexto (α = 0.1) y memoria
     compuesta+ensamble      centinela del contexto y memoria+ensamble
+    memoria+contexto        incertidumbre inflada por max(1, sorpresa del contexto) (razón de Birge)
+    compuesta+contexto      centinela del contexto y memoria+contexto
 Por población: cobertura, riesgo selectivo y fallo sin abstención. La garantía solo vale en "conocido".
 También la tasa de fallo de la memoria sin abstención con otras tolerancias (0.125, 0.25 y 0.5 DE), para
 ver si la elegida deja algo de qué abstenerse.
@@ -57,6 +59,15 @@ def una_por_paciente(ds, k, seed):
     return out
 
 
+def auroc(puntuacion, positivo):
+    """P(puntuación de un fallo > la de un acierto), con empates a la mitad. NaN si falta una clase."""
+    pos, neg = puntuacion[positivo], puntuacion[~positivo]
+    if pos.numel() == 0 or neg.numel() == 0:
+        return float("nan")
+    d = pos.unsqueeze(1) - neg.unsqueeze(0)
+    return float((d > 0).float().mean() + 0.5 * (d == 0).float().mean())
+
+
 def primeros(ds, n):
     eps = ds["episode"].unique()[:n]
     return subset(ds, torch.nonzero(torch.isin(ds["episode"], eps)).flatten())
@@ -86,19 +97,25 @@ def main():
 
     decisiones = {}
     for nombre, senal, comp in (("memoria", "bayes", False), ("memoria+ensamble", "bayes+ensamble", False),
-                                ("compuesta", "bayes", True), ("compuesta+ensamble", "bayes+ensamble", True)):
+                                ("compuesta", "bayes", True), ("compuesta+ensamble", "bayes+ensamble", True),
+                                # v0.10.4: incertidumbre inflada por la sorpresa del contexto (razón de Birge)
+                                ("memoria+contexto", "bayes+contexto", False),
+                                ("compuesta+contexto", "bayes+contexto", True)):
         info = g.calibrar_bayes(protocolos=[K], senal=senal, compuesto=comp, alpha_centinela=0.1,
                                 calib_centinela=cal_cen if comp else None)[K]
-        ok, falla, errs, alarmas = {}, {}, {}, {}
+        ok, falla, errs, alarmas, apoyos = {}, {}, {}, {}, {}
+        cert = g.cert_bayes[K]
         for p, ds in pobl.items():
-            o, f, e, a = [], [], [], []
+            o, f, e, a, ap = [], [], [], [], []
             for ctx, q in una_por_paciente(ds, K, 7 + seed):
                 r = g.predecir_bayes(q, ctx)
                 err = ((r["escalares"] - q["scalars"].float()).abs())[0]
                 o.append(bool(r["aceptado"][0])); f.append(bool((err / tol).mean() > 1)); e.append(err)
                 pc = r.get("p_centinela_contexto")
                 a.append(pc is not None and pc <= 0.1)
+                ap.append(float(cert.apoyo(r["desviacion"], pc)[0]))
             ok[p], falla[p], errs[p], alarmas[p] = torch.tensor(o), torch.tensor(f), torch.stack(e), torch.tensor(a)
+            apoyos[p] = torch.tensor(ap)
         decisiones[nombre] = {"certificado": info, "por_poblacion": {}}
         for p in pobl:
             decisiones[nombre]["por_poblacion"][p] = {
@@ -106,6 +123,12 @@ def main():
                 "riesgo_selectivo": float(falla[p][ok[p]].float().mean()) if ok[p].any() else float("nan"),
                 "fallo_sin_abstencion": float(falla[p].float().mean()),
                 "alarma_centinela": float(alarmas[p].float().mean()) if comp else None}
+        # calidad de la señal, aparte de LTT: AUROC del apoyo (bajo = fallará) para separar fallos de aciertos
+        for p in list(pobl) + ["mezcla"]:
+            A_ = torch.cat(list(apoyos.values())) if p == "mezcla" else apoyos[p]
+            F_ = torch.cat(list(falla.values())) if p == "mezcla" else falla[p]
+            dest = decisiones[nombre].setdefault("auroc_fallo", {})
+            dest[p] = auroc(-A_, F_)
         todos_ok, todos_f = torch.cat(list(ok.values())), torch.cat(list(falla.values()))
         decisiones[nombre]["mezcla"] = {"cobertura": float(todos_ok.float().mean()),
                                         "riesgo_selectivo": float(todos_f[todos_ok].float().mean()) if todos_ok.any() else float("nan"),

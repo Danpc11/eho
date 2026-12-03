@@ -8,7 +8,8 @@ Decisión del autor: el artículo se reorienta a la capa de memoria bayesiana; e
 - `experiments/exp_gemelo_bayes.py` (10 agentes por defecto, `EHO_AGENTES`, `EHO_HILOS`) y entrada `gemelo_bayes` en la rejilla.
 - Regla compuesta centinela + certificado: `CentinelaContexto` (sorpresa de las k mediciones de contexto entre sí, dejando una fuera; escalares y campos) y `calibrar_bayes(compuesto=True)`; el umbral LTT se certifica con la decisión compuesta. `experiments/exp_regla_compuesta.py` y piloto (semillas 100-102) en `RESULTADOS.md`.
 - `configs/preregistro.yaml`: tolerancias propuestas con un criterio único (0.25 × DE poblacional, con piso de medición), población de prueba 60/20/20 y tamaños de calibración. Sigue sin confirmar.
-- 10 pruebas nuevas (179 en total).
+- Señal `bayes+contexto` (y `bayes+ensamble+contexto`): varianza predictiva inflada por la sorpresa del contexto (razón de Birge); `predecir_bayes` entrega la desviación inflada y `sorpresa_contexto`. Segundo piloto con AUROC de fallos en `RESULTADOS.md`.
+- 11 pruebas nuevas (180 en total).
 - Comprobado: la tasa de falsas alarmas de los dos centinelas es α en promedio sobre calibraciones (300 particiones al azar: 0.099-0.103 con α = 0.1), pero con 120 pacientes una sola calibración puede dar 0.05-0.16. El experimento calibra con 300.
 
 ## v0.10.3 (2 de diciembre de 2026): memoria bayesiana de campos sobre cualquier predictor

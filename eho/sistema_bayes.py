@@ -6,7 +6,8 @@ y, dentro de `Gemelo`, solo de escalares. Aquí se le dan las dos piezas que la 
 1. CERTIFICADO (Learn-then-Test, el mismo procedimiento que la colmena; eho/colony.py). La señal de
    confianza es la incertidumbre predictiva de la propia posterior,
         apoyo(x*) = - mean_D  sd(x*)_d / t_d,         sd² = J* Σ_k J*ᵀ + R   (en unidades de la tolerancia t)
-   y, con senal="bayes+ensamble", también el desacuerdo entre agentes de la predicción base:
+   y, con senal="bayes+ensamble", también el desacuerdo entre agentes de la predicción base
+   (con "+contexto", además, inflada por la sorpresa del contexto; ver inflar_por_contexto):
         sd² = J* Σ_k J*ᵀ + R + Var_agentes[μ_a(x*)].
    Garantía (con probabilidad ≥ 1 - δ sobre la calibración):
         P( mean_D |ŷ - y| / t > tolerancia  |  aceptada ) ≤ riesgo,
@@ -31,7 +32,17 @@ from .dominios.base import subset
 from .memoria_bayes import MemoriaBayesianaCampos
 from .colony import ltt_grid, ltt_threshold
 
-SENALES = ("bayes", "bayes+ensamble")
+SENALES = ("bayes", "bayes+ensamble", "bayes+contexto", "bayes+ensamble+contexto")
+
+
+def inflar_por_contexto(desviacion, z):
+    """Señal "+contexto" (v0.10.4): razón de Birge. Si la memoria describe bien al paciente, la sorpresa
+    media z de sus mediciones de contexto (residuo² / varianza predictiva, dejando una fuera) vale ≈ 1; si
+    vale más, la incertidumbre predicha es optimista PARA ESTE PACIENTE y se infla la varianza por
+    max(1, z). Sin parámetros que estimar: no toca la validez del certificado. z = NaN (sin contexto): igual."""
+    if z is None or z != z:
+        return desviacion
+    return desviacion * max(1.0, float(z)) ** 0.5
 
 
 def huella_sistema(agents, mb, protocolo=None) -> str:
@@ -83,10 +94,10 @@ def predictiva_de(mb, R, q, m, S, senal: str = "bayes"):
     """Media y desviación (unidades físicas) de los escalares en los índices q; con campos si los hay."""
     mean, var = mb.predictive(R["J"][q], m, S)
     var = var * mb.y_scale ** 2
-    if senal == "bayes+ensamble":
-        var = var + R["disp"][q]
-    elif senal != "bayes":
+    if senal not in SENALES:
         raise ValueError(f"señal desconocida: {senal} (use {SENALES})")
+    if "ensamble" in senal:
+        var = var + R["disp"][q]
     out = {"escalares": R["mu"][q] + mean * mb.y_scale, "desviacion": var.sqrt(), "base": R["mu"][q],
            "dispersion_agentes": R["disp"][q].sqrt()}
     if "Jf" in R:
@@ -229,6 +240,9 @@ class CertificadoBayes:
         for ctx, q in _partir(ds, self.k, seed):
             m, S = posterior_de(mb, R, ds["scalars"], ctx, ds.get("fields"), self.usar_campos)
             p = predictiva_de(mb, R, q, m, S, self.senal)
+            if "contexto" in self.senal:
+                z = sorpresa_contexto(mb, R, ds["scalars"], ctx, ds.get("fields"), self.usar_campos)
+                p["desviacion"] = inflar_por_contexto(p["desviacion"], z)
             pc = self.p_centinela(mb, R, ds["scalars"], ctx, ds.get("fields"))
             A.append(self.apoyo(p["desviacion"], pc)); Fa.append(self.falla(p["escalares"], ds["scalars"][q].float()))
         if not A:
