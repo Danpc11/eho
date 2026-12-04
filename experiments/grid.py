@@ -35,6 +35,7 @@ EXPERIMENTS = {
     "abstention": ("exp_abstention.py", "abstention_{d}_s{s}.json", False, [], {}),
     "bayes_memory": ("exp_bayes_memory.py", "bayes_memory_{d}_s{s}.json", False, [], {}),
     "twin_bayes": ("exp_twin_bayes.py", "twin_bayes_{d}{t}_s{s}.json", True, [], {}),
+    "composite": ("exp_composite_rule.py", "composite_{d}{t}_s{s}.json", True, [], {}),   # v0.11.1: H3
     "collective_prediction": ("exp_collective_prediction.py", "collective_prediction_{d}_s{s}.json", False, [], {}),
 }
 
