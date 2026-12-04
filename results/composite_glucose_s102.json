@@ -1,0 +1,387 @@
+{
+ "domain": "glucose",
+ "seed": 102,
+ "epochs": 20,
+ "agents": 10,
+ "k": 2,
+ "predictor": "eho",
+ "epoch_selection": "last",
+ "best_epochs": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "absolute_tolerance": [
+  1.23,
+  1.0
+ ],
+ "risk": 0.1,
+ "delta": 0.1,
+ "preregistration_confirmed": false,
+ "preregistration_fingerprint": "191662c2ec56fa8bf106a2656bb564a61dc3ae18eff647280360bff432a36ef4",
+ "population": {
+  "known": 48,
+  "visible": 16,
+  "hidden": 16
+ },
+ "memory_failure_by_tolerance": {
+  "known": {
+   "0.125": 0.0625,
+   "0.25": 0.0,
+   "0.5": 0.0
+  },
+  "visible": {
+   "0.125": 0.75,
+   "0.25": 0.4375,
+   "0.5": 0.25
+  },
+  "hidden": {
+   "0.125": 0.5,
+   "0.25": 0.1875,
+   "0.5": 0.0625
+  }
+ },
+ "memory_failure_by_output": {
+  "known": {
+   "p_exceeds": [
+    0.0,
+    0.0416666679084301
+   ],
+   "median_ratio": [
+    0.06886342912912369,
+    0.1995372772216797
+   ]
+  },
+  "visible": {
+   "p_exceeds": [
+    0.3125,
+    0.625
+   ],
+   "median_ratio": [
+    0.3515026271343231,
+    1.1456546783447266
+   ]
+  },
+  "hidden": {
+   "p_exceeds": [
+    0.125,
+    0.1875
+   ],
+   "median_ratio": [
+    0.3044236898422241,
+    0.7506847381591797
+   ]
+  }
+ },
+ "decisions": {
+  "memory": {
+   "certificate": {
+    "calibration_accepted": 351,
+    "calibration_coverage": 0.8775,
+    "calibration_failure_rate": 0.022792022792022793,
+    "n_calibration": 400,
+    "grid": 3,
+    "certificate": true,
+    "failure_rate_without_abstention": 0.03750000149011612
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.9166666865348816,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.0,
+     "sentinel_alarm": null
+    },
+    "visible": {
+     "coverage": 1.0,
+     "selective_risk": 0.4375,
+     "failure_without_abstention": 0.4375,
+     "sentinel_alarm": null
+    },
+    "hidden": {
+     "coverage": 0.8125,
+     "selective_risk": 0.07692307978868484,
+     "failure_without_abstention": 0.1875,
+     "sentinel_alarm": null
+    }
+   },
+   "failure_auroc": {
+    "known": NaN,
+    "visible": 0.3968254029750824,
+    "hidden": 0.9743589758872986,
+    "mixture": 0.7285714149475098
+   },
+   "mixture": {
+    "coverage": 0.9125000238418579,
+    "selective_risk": 0.10958904027938843,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "memory+ensemble": {
+   "certificate": {
+    "calibration_accepted": 380,
+    "calibration_coverage": 0.95,
+    "calibration_failure_rate": 0.018421052631578946,
+    "n_calibration": 400,
+    "grid": 3,
+    "certificate": true,
+    "failure_rate_without_abstention": 0.03750000149011612
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.9791666865348816,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.0,
+     "sentinel_alarm": null
+    },
+    "visible": {
+     "coverage": 0.0625,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.4375,
+     "sentinel_alarm": null
+    },
+    "hidden": {
+     "coverage": 0.75,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.1875,
+     "sentinel_alarm": null
+    }
+   },
+   "failure_auroc": {
+    "known": NaN,
+    "visible": 0.6666666865348816,
+    "hidden": 0.9743589758872986,
+    "mixture": 0.9357143044471741
+   },
+   "mixture": {
+    "coverage": 0.75,
+    "selective_risk": 0.0,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "composite": {
+   "certificate": {
+    "calibration_accepted": 351,
+    "calibration_coverage": 0.8775,
+    "calibration_failure_rate": 0.022792022792022793,
+    "n_calibration": 400,
+    "grid": 3,
+    "certificate": true,
+    "failure_rate_without_abstention": 0.03750000149011612
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.8125,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.0,
+     "sentinel_alarm": 0.1875
+    },
+    "visible": {
+     "coverage": 0.0625,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.4375,
+     "sentinel_alarm": 0.9375
+    },
+    "hidden": {
+     "coverage": 0.375,
+     "selective_risk": 0.3333333432674408,
+     "failure_without_abstention": 0.1875,
+     "sentinel_alarm": 0.625
+    }
+   },
+   "failure_auroc": {
+    "known": NaN,
+    "visible": 0.5555555820465088,
+    "hidden": 0.42307692766189575,
+    "mixture": 0.7771428823471069
+   },
+   "mixture": {
+    "coverage": 0.574999988079071,
+    "selective_risk": 0.043478261679410934,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "composite+ensemble": {
+   "certificate": {
+    "calibration_accepted": 351,
+    "calibration_coverage": 0.8775,
+    "calibration_failure_rate": 0.022792022792022793,
+    "n_calibration": 400,
+    "grid": 3,
+    "certificate": true,
+    "failure_rate_without_abstention": 0.03750000149011612
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.8125,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.0,
+     "sentinel_alarm": 0.1875
+    },
+    "visible": {
+     "coverage": 0.0625,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.4375,
+     "sentinel_alarm": 0.9375
+    },
+    "hidden": {
+     "coverage": 0.375,
+     "selective_risk": 0.3333333432674408,
+     "failure_without_abstention": 0.1875,
+     "sentinel_alarm": 0.625
+    }
+   },
+   "failure_auroc": {
+    "known": NaN,
+    "visible": 0.5555555820465088,
+    "hidden": 0.39743590354919434,
+    "mixture": 0.7714285850524902
+   },
+   "mixture": {
+    "coverage": 0.574999988079071,
+    "selective_risk": 0.043478261679410934,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "memory+context": {
+   "certificate": {
+    "calibration_accepted": 389,
+    "calibration_coverage": 0.9725,
+    "calibration_failure_rate": 0.017994858611825194,
+    "n_calibration": 400,
+    "grid": 3,
+    "certificate": true,
+    "failure_rate_without_abstention": 0.03750000149011612
+   },
+   "per_population": {
+    "known": {
+     "coverage": 1.0,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.0,
+     "sentinel_alarm": null
+    },
+    "visible": {
+     "coverage": 0.1875,
+     "selective_risk": 0.3333333432674408,
+     "failure_without_abstention": 0.4375,
+     "sentinel_alarm": null
+    },
+    "hidden": {
+     "coverage": 0.9375,
+     "selective_risk": 0.13333334028720856,
+     "failure_without_abstention": 0.1875,
+     "sentinel_alarm": null
+    }
+   },
+   "failure_auroc": {
+    "known": NaN,
+    "visible": 0.8730158805847168,
+    "hidden": 1.0,
+    "mixture": 0.9585714340209961
+   },
+   "mixture": {
+    "coverage": 0.824999988079071,
+    "selective_risk": 0.04545454680919647,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "composite+context": {
+   "certificate": {
+    "calibration_accepted": 351,
+    "calibration_coverage": 0.8775,
+    "calibration_failure_rate": 0.022792022792022793,
+    "n_calibration": 400,
+    "grid": 3,
+    "certificate": true,
+    "failure_rate_without_abstention": 0.03750000149011612
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.8125,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.0,
+     "sentinel_alarm": 0.1875
+    },
+    "visible": {
+     "coverage": 0.0625,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.4375,
+     "sentinel_alarm": 0.9375
+    },
+    "hidden": {
+     "coverage": 0.375,
+     "selective_risk": 0.3333333432674408,
+     "failure_without_abstention": 0.1875,
+     "sentinel_alarm": 0.625
+    }
+   },
+   "failure_auroc": {
+    "known": NaN,
+    "visible": 0.5555555820465088,
+    "hidden": 0.42307692766189575,
+    "mixture": 0.7771428823471069
+   },
+   "mixture": {
+    "coverage": 0.574999988079071,
+    "selective_risk": 0.043478261679410934,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "colony": {
+   "certificate": {
+    "calibration_accepted": 100,
+    "calibration_coverage": 0.25,
+    "calibration_failure_rate": 0.02,
+    "n_calibration": 400,
+    "grid": 3,
+    "certificate": true
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.2083333283662796,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.3125
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.6875
+    },
+    "hidden": {
+     "coverage": 0.0625,
+     "selective_risk": 0.0,
+     "failure_without_abstention": 0.6875
+    }
+   }
+  }
+ },
+ "seconds": 608.5,
+ "provenance": {
+  "version": "0.11.1",
+  "commit": "512d80f208d3979c6d9a2d502f94b6dcf9d8bb58",
+  "unconfirmed_changes": true,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "device": "cpu",
+  "gpu": null,
+  "cpu_threads": 8,
+  "environment": {
+   "EHO_DEVICE": "cpu",
+   "EHO_RESULTS": "runs/glucose-pilot",
+   "EHO_AGENTS": "10",
+   "EHO_THREADS": "8"
+  },
+  "date_utc": "2026-12-04T19:07:40+00:00"
+ }
+}

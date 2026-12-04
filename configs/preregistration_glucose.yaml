@@ -1,0 +1,29 @@
+# PREREGISTRATION ADDENDUM: glucose domain (v0.12). It adds a domain to configs/preregistration.yaml (confirmed
+# on 4 December 2026) and changes nothing in it: objective, hypotheses H1-H3, risk, delta, protocols, test
+# population (60/20/20), calibration sizes and confirmatory seeds (1000-1009) are those of the main file.
+#
+# STATUS: PROPOSAL by Claude of 4 December 2026, written BEFORE any experiment on this domain (only the
+# simulator was run, to compute the population SD below). Review it and set `confirmed: true`.
+confirmed: false
+
+domain: glucose
+# Simulator: Dalla Man et al. 2007 meal model (eho/domains/glucose.py). Training regimes: healthy and t2d;
+# unseen regime for adaptation (H1): prediabetes. Test population: known (healthy, t2d), visible shift (meals of
+# 150-250 g of carbohydrates) and hidden shift (insulin_deficient: T2D with beta-cell secretion at 20 %).
+
+# Same rule as the main file:   tolerance_j = max( 0.25 x SD_j ,  measurement floor_j )
+# SD_j: population SD of output j in the training regimes, from the simulator only (800 patients x 8 meals,
+#   seeds 900000-900799): 2-h glucose 4.93 mmol/L, 0-2 h iAUC 4.02 mmol/L x h.
+# Floors:
+#   - 2-h glucose: accuracy of the measurement it is compared with. ISO 15197:2013 asks of glucose meters
+#     that 95 % of readings fall within ±15 mg/dL (below 100 mg/dL) or ±15 %; current CGMs have a mean absolute
+#     relative difference of about 9-10 %. 15 mg/dL = 0.83 mmol/L is taken. 0.25 x SD (1.23 mmol/L ≈ 22 mg/dL)
+#     is larger, so it applies.
+#   - iAUC: no standard of its own; 0.25 x SD.
+tolerance:
+  glucose:               # outputs: glucose 2 h after the meal [mmol/L], incremental AUC over 0-2 h [mmol/L x h]
+    values: [1.23, 1.00]
+
+# Real data (exploratory, outside the confirmatory analysis): CGMacros (PhysioNet) and ShanghaiT2DM. With 45 and
+# 100 patients the certificate cannot be calibrated at risk 0.10, so on real data only H1 and the sentinel (H3)
+# are reported, as exploratory results.

@@ -36,6 +36,7 @@ SETUP = {
     "blood": dict(train=["healthy", "t2d"], test="prediabetes"),
     "advdiff1d": dict(train=["diffusive", "advective"], test="mixed"),
     "burgers1d": dict(train=["viscous", "low_viscosity"], test="intermediate"),
+    "glucose": dict(train=["healthy", "t2d"], test="prediabetes"),          # v0.12
 }
 KS = (0, 2, 5)
 RATE = os.environ.get("EHO_RATE", "constant")

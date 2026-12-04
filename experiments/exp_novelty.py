@@ -38,6 +38,9 @@ SETUP = {
     "blood": dict(domain={"name": "blood", "simulators": [{"simulator": "quemada"}, {"simulator": "carreau"}],
                             "regimes": ["healthy", "t2d"]},
                    visible=dict(changes={"H_range": (0.55, 0.70)}), hidden=dict(changes={"simulator": "pries"})),
+    # v0.12: meal response (Dalla Man 2007); visible: very large meals; hidden: failing beta cells
+    "glucose": dict(domain={"name": "glucose", "regimes": ["healthy", "t2d"]},
+                    visible=dict(changes={"carb_range": (150.0, 250.0)}), hidden=dict(regime="insulin_deficient")),
 }
 
 

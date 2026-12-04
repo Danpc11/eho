@@ -47,7 +47,7 @@ PREDICTOR = os.environ.get("EHO_PREDICTOR", "eho")      # v0.10.4: base predicto
 EPOCH_SELECTION = os.environ.get("EHO_EPOCH_SELECTION", "last")   # v0.11.1: last | oob (operator agents only)
 N_CAL, N_CAL_CEN, K = 400, 300, 2
 # population SD of each output (the one that sets the tolerance; see configs/preregistration.yaml)
-DE = {"blood": [0.197, 0.062], "burgers1d": [0.693, 1.207], "advdiff1d": [0.177, 0.703]}
+DE = {"blood": [0.197, 0.062], "burgers1d": [0.693, 1.207], "advdiff1d": [0.177, 0.703], "glucose": [4.934, 4.017]}
 if os.environ.get("EHO_THREADS"):
     torch.set_num_threads(int(os.environ["EHO_THREADS"]))
 
