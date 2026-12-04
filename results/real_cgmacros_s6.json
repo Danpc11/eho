@@ -1,0 +1,227 @@
+{
+ "data": "CGMacros 1.0.0 (exploratory)",
+ "seed": 6,
+ "epochs": 25,
+ "participants": 45,
+ "meals": 941,
+ "bases": {
+  "fno": {
+   "adaptation": {
+    "bayesian_memory": {
+     "k=0": {
+      "MAE_2h_glucose": 1.8334546089172363,
+      "MAE_iAUC": 1.9754081964492798,
+      "scalars_MAE": 1.9044312238693237,
+      "fields_L2rel": 0.22655270993709564,
+      "n_meals": 941,
+      "coverage_95": 0.9436769485473633
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.6154158115386963,
+      "MAE_iAUC": 2.034433364868164,
+      "scalars_MAE": 1.8249244689941406,
+      "fields_L2rel": 0.20745117962360382,
+      "n_meals": 851,
+      "coverage_95": 0.9159811735153198
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.5847004652023315,
+      "MAE_iAUC": 1.9267926216125488,
+      "scalars_MAE": 1.7557464838027954,
+      "fields_L2rel": 0.2031800001859665,
+      "n_meals": 716,
+      "coverage_95": 0.9224860072135925
+     }
+    },
+    "population_mean": {
+     "k=0": {
+      "MAE_2h_glucose": 2.073920726776123,
+      "MAE_iAUC": 2.2219231128692627,
+      "scalars_MAE": 2.1479218006134033,
+      "fields_L2rel": 0.25920116901397705,
+      "n_meals": 941
+     },
+     "k=2": {
+      "MAE_2h_glucose": 2.0369207859039307,
+      "MAE_iAUC": 2.2030110359191895,
+      "scalars_MAE": 2.1199657917022705,
+      "fields_L2rel": 0.2594287395477295,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 2.0094711780548096,
+      "MAE_iAUC": 2.1912319660186768,
+      "scalars_MAE": 2.100351572036743,
+      "fields_L2rel": 0.2597719132900238,
+      "n_meals": 716
+     }
+    },
+    "patient_mean": {
+     "k=2": {
+      "MAE_2h_glucose": 1.773526906967163,
+      "MAE_iAUC": 2.4102654457092285,
+      "scalars_MAE": 2.0918960571289062,
+      "fields_L2rel": 0.23362326622009277,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.6410911083221436,
+      "MAE_iAUC": 2.135540723800659,
+      "scalars_MAE": 1.8883159160614014,
+      "fields_L2rel": 0.21493609249591827,
+      "n_meals": 716
+     }
+    },
+    "base": {
+     "k=0": {
+      "fields_L2rel": 0.22689912741755375,
+      "scalars_MAE": 1.9158553750007834
+     }
+    },
+    "tuned_finetune": {
+     "k=2": {
+      "fields_L2rel": 0.2410522640250834,
+      "scalars_MAE": 2.20009273789593,
+      "seconds_per_episode": 0.060650716846187905
+     },
+     "k=5": {
+      "fields_L2rel": 0.22114925585173895,
+      "scalars_MAE": 1.9695562837380067,
+      "seconds_per_episode": 0.10071112172057231
+     }
+    }
+   },
+   "out_of_distribution": {
+    "n_train": 19,
+    "n_calibration": 6,
+    "n_known_held_out": 6,
+    "n_t2d": 14,
+    "auroc_t2d_vs_known": 0.6547619047619048,
+    "alarm_rate_alpha_0.1": {
+     "known": 0.0,
+     "t2d": 0.0
+    }
+   }
+  },
+  "mlp_per_point": {
+   "adaptation": {
+    "bayesian_memory": {
+     "k=0": {
+      "MAE_2h_glucose": 1.8521885871887207,
+      "MAE_iAUC": 2.16692852973938,
+      "scalars_MAE": 2.00955867767334,
+      "fields_L2rel": 0.2420317381620407,
+      "n_meals": 941,
+      "coverage_95": 0.9574920535087585
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.5615391731262207,
+      "MAE_iAUC": 1.9611115455627441,
+      "scalars_MAE": 1.761325478553772,
+      "fields_L2rel": 0.21801911294460297,
+      "n_meals": 851,
+      "coverage_95": 0.9224441647529602
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.5889307260513306,
+      "MAE_iAUC": 1.8985214233398438,
+      "scalars_MAE": 1.7437260150909424,
+      "fields_L2rel": 0.22056779265403748,
+      "n_meals": 716,
+      "coverage_95": 0.9196927547454834
+     }
+    },
+    "population_mean": {
+     "k=0": {
+      "MAE_2h_glucose": 2.073920726776123,
+      "MAE_iAUC": 2.2219231128692627,
+      "scalars_MAE": 2.1479218006134033,
+      "fields_L2rel": 0.25920116901397705,
+      "n_meals": 941
+     },
+     "k=2": {
+      "MAE_2h_glucose": 2.0369207859039307,
+      "MAE_iAUC": 2.2030110359191895,
+      "scalars_MAE": 2.1199657917022705,
+      "fields_L2rel": 0.2594287395477295,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 2.0094711780548096,
+      "MAE_iAUC": 2.1912319660186768,
+      "scalars_MAE": 2.100351572036743,
+      "fields_L2rel": 0.2597719132900238,
+      "n_meals": 716
+     }
+    },
+    "patient_mean": {
+     "k=2": {
+      "MAE_2h_glucose": 1.773526906967163,
+      "MAE_iAUC": 2.4102654457092285,
+      "scalars_MAE": 2.0918960571289062,
+      "fields_L2rel": 0.23362326622009277,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.6410911083221436,
+      "MAE_iAUC": 2.135540723800659,
+      "scalars_MAE": 1.8883159160614014,
+      "fields_L2rel": 0.21493609249591827,
+      "n_meals": 716
+     }
+    },
+    "base": {
+     "k=0": {
+      "fields_L2rel": 0.24123132331564173,
+      "scalars_MAE": 2.013039804404578
+     }
+    },
+    "tuned_finetune": {
+     "k=2": {
+      "fields_L2rel": 0.23730684203506422,
+      "scalars_MAE": 2.1710875405907726,
+      "seconds_per_episode": 0.026567173728512396
+     },
+     "k=5": {
+      "fields_L2rel": 0.24472581648407638,
+      "scalars_MAE": 2.1134271501058413,
+      "seconds_per_episode": 0.04789121328956551
+     }
+    }
+   },
+   "out_of_distribution": {
+    "n_train": 19,
+    "n_calibration": 6,
+    "n_known_held_out": 6,
+    "n_t2d": 14,
+    "auroc_t2d_vs_known": 0.19047619047619047,
+    "alarm_rate_alpha_0.1": {
+     "known": 0.0,
+     "t2d": 0.0
+    }
+   }
+  }
+ },
+ "seconds": 321.4,
+ "provenance": {
+  "version": "0.11.1",
+  "commit": "507ed728f993cb3048bb097ad5883fde5aa71c6a",
+  "unconfirmed_changes": false,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "device": "cpu",
+  "gpu": null,
+  "cpu_threads": 8,
+  "environment": {
+   "EHO_DEVICE": "cpu",
+   "EHO_RESULTS": "runs/real",
+   "EHO_THREADS": "8"
+  },
+  "date_utc": "2026-12-04T19:24:22+00:00"
+ }
+}

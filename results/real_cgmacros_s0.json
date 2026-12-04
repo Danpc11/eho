@@ -1,0 +1,227 @@
+{
+ "data": "CGMacros 1.0.0 (exploratory)",
+ "seed": 0,
+ "epochs": 25,
+ "participants": 45,
+ "meals": 941,
+ "bases": {
+  "fno": {
+   "adaptation": {
+    "bayesian_memory": {
+     "k=0": {
+      "MAE_2h_glucose": 1.7259950637817383,
+      "MAE_iAUC": 2.1510226726531982,
+      "scalars_MAE": 1.9385089874267578,
+      "fields_L2rel": 0.2168930321931839,
+      "n_meals": 941,
+      "coverage_95": 0.9569606781005859
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.6799647808074951,
+      "MAE_iAUC": 1.9664250612258911,
+      "scalars_MAE": 1.823194980621338,
+      "fields_L2rel": 0.2054608315229416,
+      "n_meals": 851,
+      "coverage_95": 0.9253818988800049
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.565487265586853,
+      "MAE_iAUC": 1.9595335721969604,
+      "scalars_MAE": 1.7625105381011963,
+      "fields_L2rel": 0.1961670070886612,
+      "n_meals": 716,
+      "coverage_95": 0.9294692873954773
+     }
+    },
+    "population_mean": {
+     "k=0": {
+      "MAE_2h_glucose": 2.040311813354492,
+      "MAE_iAUC": 2.230649948120117,
+      "scalars_MAE": 2.1354808807373047,
+      "fields_L2rel": 0.25475138425827026,
+      "n_meals": 941
+     },
+     "k=2": {
+      "MAE_2h_glucose": 2.0619661808013916,
+      "MAE_iAUC": 2.2614858150482178,
+      "scalars_MAE": 2.1617259979248047,
+      "fields_L2rel": 0.2542708218097687,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 2.0749456882476807,
+      "MAE_iAUC": 2.2947676181793213,
+      "scalars_MAE": 2.184856653213501,
+      "fields_L2rel": 0.2551199495792389,
+      "n_meals": 716
+     }
+    },
+    "patient_mean": {
+     "k=2": {
+      "MAE_2h_glucose": 1.796974539756775,
+      "MAE_iAUC": 2.157034397125244,
+      "scalars_MAE": 1.9770046472549438,
+      "fields_L2rel": 0.2254185974597931,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.5933446884155273,
+      "MAE_iAUC": 2.0168423652648926,
+      "scalars_MAE": 1.8050936460494995,
+      "fields_L2rel": 0.2039778232574463,
+      "n_meals": 716
+     }
+    },
+    "base": {
+     "k=0": {
+      "fields_L2rel": 0.21644936676831067,
+      "scalars_MAE": 1.9303479539068202
+     }
+    },
+    "tuned_finetune": {
+     "k=2": {
+      "fields_L2rel": 0.25755530309972424,
+      "scalars_MAE": 2.1332694506482173,
+      "seconds_per_episode": 0.08507948532286617
+     },
+     "k=5": {
+      "fields_L2rel": 0.22259762525285312,
+      "scalars_MAE": 1.9837690962486163,
+      "seconds_per_episode": 0.0974873534300261
+     }
+    }
+   },
+   "out_of_distribution": {
+    "n_train": 19,
+    "n_calibration": 6,
+    "n_known_held_out": 6,
+    "n_t2d": 14,
+    "auroc_t2d_vs_known": 0.40476190476190477,
+    "alarm_rate_alpha_0.1": {
+     "known": 0.0,
+     "t2d": 0.0
+    }
+   }
+  },
+  "mlp_per_point": {
+   "adaptation": {
+    "bayesian_memory": {
+     "k=0": {
+      "MAE_2h_glucose": 1.7467106580734253,
+      "MAE_iAUC": 2.356879711151123,
+      "scalars_MAE": 2.05179500579834,
+      "fields_L2rel": 0.23042993247509003,
+      "n_meals": 941,
+      "coverage_95": 0.9622741937637329
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.6438448429107666,
+      "MAE_iAUC": 1.9043322801589966,
+      "scalars_MAE": 1.7740886211395264,
+      "fields_L2rel": 0.21487046778202057,
+      "n_meals": 851,
+      "coverage_95": 0.9347826242446899
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.5881433486938477,
+      "MAE_iAUC": 1.909091591835022,
+      "scalars_MAE": 1.7486172914505005,
+      "fields_L2rel": 0.21052683889865875,
+      "n_meals": 716,
+      "coverage_95": 0.9252793192863464
+     }
+    },
+    "population_mean": {
+     "k=0": {
+      "MAE_2h_glucose": 2.040311813354492,
+      "MAE_iAUC": 2.230649948120117,
+      "scalars_MAE": 2.1354808807373047,
+      "fields_L2rel": 0.25475138425827026,
+      "n_meals": 941
+     },
+     "k=2": {
+      "MAE_2h_glucose": 2.0619661808013916,
+      "MAE_iAUC": 2.2614858150482178,
+      "scalars_MAE": 2.1617259979248047,
+      "fields_L2rel": 0.2542708218097687,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 2.0749456882476807,
+      "MAE_iAUC": 2.2947676181793213,
+      "scalars_MAE": 2.184856653213501,
+      "fields_L2rel": 0.2551199495792389,
+      "n_meals": 716
+     }
+    },
+    "patient_mean": {
+     "k=2": {
+      "MAE_2h_glucose": 1.796974539756775,
+      "MAE_iAUC": 2.157034397125244,
+      "scalars_MAE": 1.9770046472549438,
+      "fields_L2rel": 0.2254185974597931,
+      "n_meals": 851
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.5933446884155273,
+      "MAE_iAUC": 2.0168423652648926,
+      "scalars_MAE": 1.8050936460494995,
+      "fields_L2rel": 0.2039778232574463,
+      "n_meals": 716
+     }
+    },
+    "base": {
+     "k=0": {
+      "fields_L2rel": 0.22887389530022642,
+      "scalars_MAE": 2.012242963634546
+     }
+    },
+    "tuned_finetune": {
+     "k=2": {
+      "fields_L2rel": 0.2631982146430512,
+      "scalars_MAE": 2.2739761804730128,
+      "seconds_per_episode": 0.03751215158651272
+     },
+     "k=5": {
+      "fields_L2rel": 0.23483983735128508,
+      "scalars_MAE": 2.0552963074006745,
+      "seconds_per_episode": 0.03494453510890404
+     }
+    }
+   },
+   "out_of_distribution": {
+    "n_train": 19,
+    "n_calibration": 6,
+    "n_known_held_out": 6,
+    "n_t2d": 14,
+    "auroc_t2d_vs_known": 0.6428571428571429,
+    "alarm_rate_alpha_0.1": {
+     "known": 0.0,
+     "t2d": 0.0
+    }
+   }
+  }
+ },
+ "seconds": 321.1,
+ "provenance": {
+  "version": "0.11.1",
+  "commit": "507ed728f993cb3048bb097ad5883fde5aa71c6a",
+  "unconfirmed_changes": false,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "device": "cpu",
+  "gpu": null,
+  "cpu_threads": 8,
+  "environment": {
+   "EHO_DEVICE": "cpu",
+   "EHO_RESULTS": "runs/real",
+   "EHO_THREADS": "8"
+  },
+  "date_utc": "2026-12-04T19:13:39+00:00"
+ }
+}

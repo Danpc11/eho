@@ -1,3 +1,56 @@
+# Exploratory v0.12: real patients (CGMacros) and the glucose simulator (4 December 2026)
+
+Outside the confirmatory analysis. The glucose domain (Dalla Man 2007 meal model, `eho/domains/glucose.py`)
+and its preregistration addendum (`configs/preregistration_glucose.yaml`, tolerances 1.23 mmol/L for the 2-h
+glucose and 1.00 mmol/L x h for the 0-2 h iAUC) were written before these runs; the addendum is not confirmed yet.
+
+## Glucose simulator: composite rule pilot (seeds 100-102)
+Same experiment as for the other domains (`exp_composite_rule.py`, EHO base, 10 agents, k = 2, 400 calibration
+patients, risk 0.10, δ = 0.10). Files `results/composite_glucose_s10{0,1,2}.json`.
+
+| Decision | Seeds that certify | Coverage (known) | Risk among accepted (known) | Coverage (mixture) | Risk among accepted (mixture) |
+|---|---|---|---|---|---|
+| Colony (v0.9) | 3/3 | 0.38 | 0.013 | - | - |
+| Memory | 3/3 | 0.83 | 0.000 | 0.81 | 0.141 |
+| Memory + context | 3/3 | 0.86 | 0.000 | 0.66 | 0.026 |
+| Composite rule | 3/3 | 0.76 | 0.000 | 0.53 | 0.021 |
+
+Fail without abstention: 0.00 (memory) and 0.26 (colony) on known patients, 0.14 on the mixture. AUROC of the
+signal for failures on the mixture: 0.64 (memory), 0.95 (memory + context), 0.84 (composite).
+Reading: the memory adapts so well to known patients that the tolerance is almost never missed; the certificate
+then accepts most of them and abstention matters out of distribution, where the context surprise lowers the
+risk among the accepted from 0.14 to 0.02-0.03. Caveat: with 0 failures on known patients the in-distribution
+certificate is easy; the tolerance follows the preregistered rule and is not changed after seeing this.
+
+## Real patients: CGMacros (45 participants, 941 meals), seeds 0-9
+`experiments/exp_real_cgmacros.py`: 5-fold cross-validation by participant; a held-out participant gives k of
+their meals as context and the rest are predicted. Mean absolute error over the two outputs (mmol/L and
+mmol/L x h; the 2-h glucose alone in brackets), means of 10 seeds. Files `results/real_cgmacros_s*.json`.
+
+| Method | k = 0 | k = 2 | k = 5 |
+|---|---|---|---|
+| Population mean | 2.14 [2.06] | 2.14 [2.06] | 2.13 [2.05] |
+| Patient's own mean | - | 2.05 [1.81] | 1.85 [1.63] |
+| FNO, base | 2.25 | - | - |
+| FNO, tuned fine-tuning | - | 2.37 | 2.21 |
+| **FNO + Bayesian memory** | 2.26 [2.33] | **1.84 [1.64]** | 1.78 [1.57] |
+| MLP, base | 2.06 | - | - |
+| MLP, tuned fine-tuning | - | 2.22 | 2.05 |
+| **MLP + Bayesian memory** | 2.07 [1.96] | **1.82 [1.64]** | 1.76 [1.57] |
+
+- With two meals, the memory beats the population mean, the patient's own mean and tuned fine-tuning in
+  10 of 10 seeds with both bases (paired differences: -0.30, -0.22 and -0.40 to -0.53). With two meals it is as
+  good as the patient's own mean with five.
+- Its 95 % interval covers 92-93 % of the real meals with k = 2 (95 % with k = 0): close to nominal.
+- Fine-tuning with two meals is worse than not adapting at all.
+- The error is still above the tolerance (2-h glucose: 1.64 vs 1.23 mmol/L), so on real patients a certificate
+  would accept few predictions; with 45 participants it cannot be calibrated anyway.
+- **Out of distribution, not shown on real data**: trained on participants without diabetes or with
+  prediabetes, the surprise of two meals does not tell the T2D participants apart (AUROC 0.56 with FNO, 0.48
+  with MLP; range 0.11-0.85 across seeds). Their responses overlap with those of prediabetes and the fasting
+  glucose is already an input. With 6 calibration participants no p-value can reach 0.1, so the alarm rate in
+  these files (0) is not informative (the script now leaves it out).
+
 # Results v0.11.1: epoch selection on out-of-bag episodes and per-output failures (3 December 2026)
 
 Question: pilot 3 showed that FNO lets Burgers certify, that 40 epochs overfit, and that advection-diffusion does

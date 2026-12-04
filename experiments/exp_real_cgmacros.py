@@ -156,8 +156,9 @@ def out_of_distribution(ds, dom, base, epochs, seed, k=2):
     pval = lambda s: (1 + (s_cal.unsqueeze(0) >= s.unsqueeze(1)).sum(1)) / (1 + s_cal.numel())
     return {"n_train": int(train_eps.numel()), "n_calibration": int(calib.numel()), "n_known_held_out": int(held.numel()),
             "n_t2d": int(t2d_eps.numel()), "auroc_t2d_vs_known": auroc(s_known, s_t2d),
-            "alarm_rate_alpha_0.1": {"known": float((pval(s_known) <= 0.1).float().mean()),
-                                      "t2d": float((pval(s_t2d) <= 0.1).float().mean())}}
+            # with fewer than 9 calibration patients no p-value can reach 0.1: the alarm rate is not reported
+            "alarm_rate_alpha_0.1": None if s_cal.numel() < 9 else
+            {"known": float((pval(s_known) <= 0.1).float().mean()), "t2d": float((pval(s_t2d) <= 0.1).float().mean())}}
 
 
 def main():
