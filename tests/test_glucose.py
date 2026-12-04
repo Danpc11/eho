@@ -40,4 +40,4 @@ def test_preregistration_addendum_needs_both_confirmations():
     g, b = for_domain("glucose"), for_domain("blood")
     assert g["absolute_tolerance"] == [1.23, 1.00] and g["risk"] == b["risk"] and g["delta"] == b["delta"]
     assert g["fingerprint"] != b["fingerprint"] and len(g["fingerprint"]) == 64
-    assert g["confirmed"] is False                                       # the addendum is still a proposal
+    assert g["confirmed"] is True                                        # confirmed on 4 December 2026
