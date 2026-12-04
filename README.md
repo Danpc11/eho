@@ -1,195 +1,202 @@
 # eho
 
-**Gemelos digitales personalizados con pocas mediciones, que saben cuándo no confiar en sí mismos.**
+**Personalized digital twins from a few measurements, that know when not to trust themselves.**
 
-Repositorio: https://github.com/Danpc11/eho · Versión 0.10.4 (3 de diciembre de 2026)
+Repository: https://github.com/Danpc11/eho · Version 0.11.0 (3 December 2026)
 
-> **Estado.** Todo está probado solo con datos sintéticos, con 1 a 10 semillas y con el prerregistro sin
-> confirmar: **ningún resultado es citable todavía.** Qué falta y en qué orden: `docs/AUDITORIA_v0.10.md`.
+> **Status.** Everything has been tested only on synthetic data, with 1 to 10 seeds and with the preregistration
+> unconfirmed: **no result is citable yet.** What is missing and in what order: `docs/AUDIT_v0.10.md`.
 
-## Qué es
+> **Names.** Code, API, CLI, config keys and files are now in English. The old Spanish names keep working as
+> aliases, so old configs, saved models and CLI commands still work.
 
-Un sistema en PyTorch que toma un modelo físico aprendido (un *operador neuronal* entrenado con
-simulaciones de muchos pacientes) y le añade tres capacidades:
+## What it is
 
-1. **Personalizar con pocas mediciones.** Con 2 a 5 mediciones de un paciente nuevo, una *memoria
-   bayesiana de bajo rango* infiere lo que distingue a ese paciente y corrige las predicciones de
-   escalares (p. ej. viscosidad aparente) y de campos (perfiles completos), con su incertidumbre. No
-   reentrena nada: es una fórmula cerrada que tarda milisegundos.
-2. **Abstenerse con garantía.** Un *certificado* estadístico (Learn-then-Test) decide qué predicciones
-   aceptar de modo que, entre las aceptadas, la fracción que falla la tolerancia no pase de un riesgo
-   fijado (p. ej. 10 %), con probabilidad ≥ 1 − δ.
-3. **Avisar cuando el paciente no se parece a nada conocido.** Un *centinela* da un p-valor por paciente
-   con falsas alarmas controladas. Combinado con el certificado (regla compuesta), rechaza a los
-   pacientes fuera de dominio, que es justo donde la garantía no aplica.
+A PyTorch system that takes a learned physical model (a *neural operator* trained on simulations of many
+patients) and adds three capabilities:
 
-Funciona sobre **cualquier predictor base** que exponga sus rasgos internos: el EcoHopfield Operator
-(EHO) con el que empezó el proyecto, FNO, DeepONet, Transolver o un ensamble de ellos.
+1. **Personalize from a few measurements.** With 2 to 5 measurements of a new patient, a *low-rank
+   Bayesian memory* infers what distinguishes that patient and corrects the predictions of scalars
+   (e.g. apparent viscosity) and of fields (full profiles), with their uncertainty. It retrains nothing:
+   it is a closed-form formula that takes milliseconds.
+2. **Abstain with a guarantee.** A statistical *certificate* (Learn-then-Test) decides which predictions
+   to accept so that, among the accepted ones, the fraction that fails the tolerance does not exceed a
+   fixed risk (e.g. 10 %), with probability ≥ 1 − δ.
+3. **Warn when the patient does not resemble anything known.** A *sentinel* gives a p-value per patient
+   with controlled false alarms. Combined with the certificate (composite rule), it rejects
+   out-of-distribution patients, which is exactly where the guarantee does not apply.
 
-## Para qué sirve
+It works on top of **any base predictor** that exposes its internal features: the EcoHopfield Operator
+(EHO) the project started with, FNO, DeepONet, Transolver, or an ensemble of them.
 
-El caso que lo motiva es la **hemorreología**: predecir cómo fluye la sangre de un paciente (viscosidad
-aparente en vasos de distintos diámetros, capa libre de células) a partir de unas pocas mediciones de
-laboratorio, cuando la mecánica de sus glóbulos rojos (rigidez, agregación) no se puede medir
-directamente y cambia con la enfermedad (sano, prediabetes, diabetes tipo 2).
+## What it is for
 
-Sirve igual para cualquier problema con esta forma:
+The motivating case is **hemorheology**: predicting how a patient's blood flows (apparent viscosity in
+vessels of different diameters, cell-free layer) from a few laboratory measurements, when the mechanics
+of their red blood cells (stiffness, aggregation) cannot be measured directly and changes with disease
+(healthy, prediabetes, type 2 diabetes).
 
-- muchos **episodios** (pacientes, fluidos, materiales), cada uno con parámetros **ocultos**;
-- un simulador o un conjunto de simulaciones para aprender la física general;
-- **pocas mediciones** del caso que interesa, y la necesidad de saber **cuándo la predicción es fiable**.
+It applies equally to any problem with this shape:
 
-Incluye además una fábrica de modelos (configuración declarativa y línea de comandos), aprendizaje
-continuo (`incorporar`), decisión de qué simular o medir después, y una regla para dejar de simular.
+- many **episodes** (patients, fluids, materials), each with **hidden** parameters;
+- a simulator or a set of simulations to learn the general physics;
+- **few measurements** of the case of interest, and the need to know **when the prediction is reliable**.
 
-## Cómo funciona
+It also includes a model factory (declarative configuration and command line), continual learning
+(`incorporate`), deciding what to simulate or measure next, and a rule for when to stop simulating.
+
+## How it works
 
 ```
-condiciones x ──► predictor base (ensamble) ──► μ(x), rasgos h(x)
+conditions x ──► base predictor (ensemble) ──► μ(x), features h(x)
                                                     │
-mediciones del paciente (k = 2-5) ──► memoria bayesiana: posterior N(m_k, Σ_k) del estado latente z_p
+patient measurements (k = 2-5) ──► Bayesian memory: posterior N(m_k, Σ_k) of the latent state z_p
                                                     │
-                                    predicción ŷ(x*) = μ(x*) + J(x*) m_k  ± desviación
+                                    prediction ŷ(x*) = μ(x*) + J(x*) m_k  ± SD
                                                     │
-                   centinela del contexto ──► ¿alarma? ──► sí: abstenerse
+                   context sentinel ──► alarm? ──► yes: abstain
                                                     │ no
-                   certificado LTT ──► ¿confianza ≥ umbral certificado? ──► aceptar / abstenerse
+                   LTT certificate ──► confidence ≥ certified threshold? ──► accept / abstain
 ```
 
-La matemática completa, qué está demostrado y qué solo está medido: **`docs/TEORIA.md`**.
+The full math, and what is proven versus only measured: **`docs/THEORY.md`**.
 
-## Instalación
+## Installation
 
 ```bash
 git clone https://github.com/Danpc11/eho.git && cd eho
-pip install -r requirements.txt            # torch, numpy, scipy, pyyaml, pytest (h5py solo para PDEBench/The Well)
-PYTHONPATH=. python3 -m pytest -q tests    # ~10 min en CPU; 2 pruebas solo corren con GPU
+pip install -r requirements.txt            # torch, numpy, scipy, pyyaml, pytest (h5py only for PDEBench/The Well)
+PYTHONPATH=. python3 -m pytest -q tests    # ~10 min on CPU; 2 tests only run with a GPU
 ```
 
-Con GPU: entorno aparte con `requirements-cuda.txt` (torch con CUDA 13.0; ver el encabezado del archivo).
-`EHO_DEVICE` elige el dispositivo (`cpu`, `cuda:0`, …; por defecto la GPU si existe). Con los modelos y
-datos sintéticos actuales la CPU es más rápida que una RTX A4000: los lotes son demasiado pequeños.
+With a GPU: a separate environment with `requirements-cuda.txt` (torch with CUDA 13.0; see the file header).
+`EHO_DEVICE` selects the device (`cpu`, `cuda:0`, …; by default the GPU if there is one). With the current
+models and synthetic data the CPU is faster than an RTX A4000: the batches are too small.
 
-## Uso
+## Usage
 
-### Línea de comandos
+### Command line
 
 ```bash
-python -m eho dominios                                   # dominios disponibles
-python -m eho config-ejemplo sangre -o configs/mi.yaml   # configuración con todos los valores por defecto
-python -m eho entrenar configs/mi.yaml -o modelos/m.eho  # entrena el ensamble y lo calibra
+python -m eho domains                                     # available domains
+python -m eho config-example blood -o configs/my.yaml     # configuration with all default values
+python -m eho train configs/my.yaml -o models/m.eho       # trains the ensemble and calibrates it
 
-# memoria bayesiana + certificado (regla compuesta) + centinela; --despliegue: archivo seguro para compartir
-python -m eho memoria modelos/m.eho --permitir-pickle -o modelos/m_mb.eho --despliegue
+# Bayesian memory + certificate (composite rule) + sentinel; --deployment: file that is safe to share
+python -m eho memory models/m.eho --allow-pickle -o models/m_bm.eho --deployment
 
-python -m eho predecir modelos/m_mb.eho consulta.pt --contexto mediciones.pt --bayes   # predicción + aceptado
-python -m eho vigilar  modelos/m_mb.eho pacientes.pt                                    # compatible / fuera de dominio
-python -m eho info     modelos/m_mb.eho
+python -m eho predict models/m_bm.eho query.pt --context measurements.pt --bayes   # prediction + accepted
+python -m eho monitor models/m_bm.eho patients.pt                                  # compatible / out of distribution
+python -m eho info    models/m_bm.eho
 
-python -m eho proponer   modelos/m.eho candidatos.pt --presupuesto 4 --permitir-pickle  # qué simular (o nada)
-python -m eho incorporar modelos/m.eho simulados.pt -o modelos/m2.eho --permitir-pickle # aprender sin olvidar
+python -m eho propose     models/m.eho candidates.pt --budget 4 --allow-pickle     # what to simulate (or nothing)
+python -m eho incorporate models/m.eho simulated.pt -o models/m2.eho --allow-pickle # learn without forgetting
 ```
 
-Los archivos `.pt` son diccionarios de tensores con el formato de `eho/dominios/base.py`. `entrenar`
-guarda un punto de control para seguir aprendiendo (formato pickle: solo archivos propios, de ahí
-`--permitir-pickle`); `--despliegue` guarda un archivo seguro, sin datos de entrenamiento, que solo predice.
+The `.pt` files are dictionaries of tensors in the format of `eho/domains/base.py`. `train` saves a
+checkpoint to keep learning (pickle format: only your own files, hence `--allow-pickle`); `--deployment`
+saves a safe file, without training data, that can only predict.
 
-### Desde Python
+### From Python
 
 ```python
-from eho import Gemelo
+from eho import Twin
 
-g = Gemelo.desde_config("configs/sangre.yaml").entrenar()
-g.ajustar_memoria_bayesiana()                                  # memoria de escalares y campos
-g.calibrar_bayes(senal="bayes+contexto", compuesto=True)       # certificado LTT con la compuerta del centinela
-g.calibrar_centinela_bayes()                                   # centinela por paciente
+g = Twin.from_config("configs/blood.yaml").train()
+g.fit_bayesian_memory()                                        # memory for scalars and fields
+g.calibrate_bayes(signal="bayes+context", composite=True)      # LTT certificate with the sentinel gate
+g.calibrate_bayes_sentinel()                                   # per-patient sentinel
 
-r = g.predecir_bayes(consulta, contexto)   # contexto: 2-5 mediciones del MISMO paciente
-r["escalares"], r["desviacion"], r["campos"], r["aceptado"], r["p_centinela_contexto"]
-g.vigilar_bayes(pacientes)["estados"]      # "compatible" | "fuera_de_dominio" | "evidencia_insuficiente"
-g.disenar_mediciones(candidatos, objetivo, n=2)   # qué medirle al paciente para reducir la incertidumbre
-g.guardar("modelos/m.eho", modo="despliegue")
+r = g.predict_bayes(query, context)        # context: 2-5 measurements of the SAME patient
+r["scalars"], r["std"], r["fields"], r["accepted"], r["p_context_sentinel"]
+g.monitor_bayes(patients)["states"]        # "compatible" | "out_of_distribution" | "insufficient_evidence"
+g.design_measurements(candidates, target, n=2)   # what to measure on the patient to reduce the uncertainty
+g.save("models/m.eho", mode="deployment")
 ```
 
-### Un dominio propio
+The `states` values are still returned in Spanish: `"out_of_distribution"` = out of distribution,
+`"insufficient_evidence"` = insufficient evidence.
+
+### A domain of your own
 
 ```bash
-python -m eho nuevo-dominio glucosa     # crea dominios_propios/glucosa.py y configs/glucosa.yaml
+python -m eho new-domain glucose     # creates my_domains/glucose.py and configs/glucose.yaml
 ```
 
-Un dominio es una clase con `generate(n_episodios, por_episodio, régimen, semilla)`. Con datos ya
-existentes (DPD, HemoCell, mediciones) basta guardarlos como diccionario de tensores y apuntarlos en la
-configuración (`datos_entrenamiento`, `datos_validacion`, `datos_calibracion`).
+A domain is a class with `generate(n_episodes, per_episode, regime, seed)`. With existing data (DPD,
+HemoCell, measurements) it is enough to save them as a dictionary of tensors and point to them in the
+configuration (`training_data`, `validation_data`, `calibration_data`).
 
-## Qué muestran los datos hasta ahora
+## What the data show so far
 
-Sintético, 10 agentes, 10 semillas por dominio (`RESULTADOS.md`, v0.10.4):
+Synthetic, 10 agents, 10 seeds per domain (`RESULTS.md`, v0.10.4):
 
-| | Sangre | Burgers | Advección-difusión |
+| | Blood | Burgers | Advection-diffusion |
 |---|---|---|---|
-| Error de escalares con 2 mediciones: base → colmena → **memoria con campos** | 1.00 → 0.72 → **0.15** | 1.83 → 0.87 → **0.67** | 1.53 → 0.76 → **0.71** |
-| Cobertura certificada en lo conocido: colmena → memoria | 0.12 → **0.97** | 0.05 → **0.42** | 0 → 0.03 |
-| Detección de cambio oculto (α = 0.1): centinela v0.8 → bayesiano | 0.40 → **0.98** | 0.50 → 0.60 | **1.00** → 0.81 |
+| Scalar error with 2 measurements: base → colony → **memory with fields** | 1.00 → 0.72 → **0.15** | 1.83 → 0.87 → **0.67** | 1.53 → 0.76 → **0.71** |
+| Certified coverage on known patients: colony → memory | 0.12 → **0.97** | 0.05 → **0.42** | 0 → 0.03 |
+| Hidden-shift detection (α = 0.1): sentinel v0.8 → Bayesian | 0.40 → **0.98** | 0.50 → 0.60 | **1.00** → 0.81 |
 
-- La memoria con campos observados es la mejor predicción en lo conocido en los tres dominios.
-- Su certificado es válido y cubre mucho más que el de la colmena; fuera de dominio no protege, y para eso
-  está la regla compuesta: en sangre baja el riesgo de una población mezclada de 0.07 a 0.01 (piloto).
-- En los dominios de EDP casi no se puede certificar con la tolerancia propuesta. Con FNO como predictor
-  base (`modelo.predictor: fno`), Burgers baja de 33 % a 13 % de fallos y certifica por primera vez (7 % de
-  cobertura, piloto); advección-difusión no mejora con FNO ni con Transolver.
+- The memory with observed fields is the best prediction on known patients in all three domains.
+- Its certificate is valid and covers much more than the colony's; out of distribution it does not
+  protect, and that is what the composite rule is for: in blood it lowers the risk of a mixed population
+  from 0.07 to 0.01 (pilot).
+- In the PDE domains almost nothing can be certified with the proposed tolerance. With FNO as the base
+  predictor (`model.predictor: fno`), Burgers drops from 33 % to 13 % failures and certifies for the first
+  time (7 % coverage, pilot); advection-diffusion does not improve with FNO or with Transolver.
 
-## Reproducir los experimentos
+## Reproducing the experiments
 
 ```bash
-PYTHONPATH=. python3 experiments/exp_gemelo_bayes.py sangre 0       # una corrida (≈17 min con 4 hilos)
-PYTHONPATH=. python3 experiments/exp_regla_compuesta.py sangre 100  # regla compuesta (semillas de piloto)
-python3 experiments/rejilla.py --gpus 0,1,2,3 --hilos 4 --experimentos gemelo_bayes --semillas 0-9
-python3 analisis/estadistica.py --dir corridas/v0.10.4
+PYTHONPATH=. python3 experiments/exp_twin_bayes.py blood 0         # one run (≈17 min with 4 threads)
+PYTHONPATH=. python3 experiments/exp_composite_rule.py blood 100   # composite rule (pilot seeds)
+python3 experiments/grid.py --gpus 0,1,2,3 --threads 4 --experiments twin_bayes --seeds 0-9
+python3 analysis/stats.py --dir runs/v0.10.4
 ```
 
-- Variables útiles: `EHO_AGENTES` (agentes del ensamble, 10 por defecto), `EHO_HILOS` (hilos de CPU por
-  corrida), `EHO_RESULTADOS` (carpeta de salida), `EHO_DEVICE`.
-- **Prerregistro** (`configs/preregistro.yaml`): semillas, riesgo, tolerancias y comparaciones se fijan
-  antes de las corridas definitivas. `rejilla.py --definitivo` exige que esté confirmado y que el
-  repositorio no tenga cambios pendientes; cada resultado guarda versión, commit y huella del prerregistro.
+- Useful variables: `EHO_AGENTS` (agents in the ensemble, 10 by default), `EHO_THREADS` (CPU threads per
+  run), `EHO_RESULTS` (output folder), `EHO_DEVICE`.
+- **Preregistration** (`configs/preregistration.yaml`): seeds, risk, tolerances and comparisons are fixed
+  before the definitive runs. `grid.py --definitive` requires it to be confirmed and the repository to
+  have no uncommitted changes; every result saves the version, commit and preregistration fingerprint.
 
-## Estructura
+## Structure
 
-| Pieza | Archivo |
+| Component | File |
 |---|---|
-| Gemelo: entrenar, calibrar, predecir, memoria, vigilar, proponer, incorporar, guardar | `eho/gemelo.py` |
-| Memoria bayesiana (escalares y campos), diseño de mediciones | `eho/memoria_bayes.py` |
-| Certificado, centinela y regla compuesta de la memoria | `eho/sistema_bayes.py` |
-| Learn-then-Test, colmena | `eho/colony.py` |
-| Centinela v0.8, huella de los agentes | `eho/centinela.py` |
-| Predictores base: EHO (rebanado, Hopfield, ecología) y FNO, DeepONet, Transolver, MLP | `eho/central.py`, `eho/hopfield.py`, `eho/ecology.py`, `eho/operadores.py` |
-| Dominios (sangre, Burgers, advección-difusión, PDEBench, desde archivo) | `eho/dominios/` |
-| Configuración, prerregistro, procedencia, guardado seguro | `eho/config.py`, `eho/preregistro.py`, `eho/procedencia.py`, `eho/persistencia.py` |
-| Aprendizaje activo y regla de parada | `eho/active.py`, `eho/forrajeo.py` |
-| Red microvascular, termodinámica, panel sanguíneo, inferencia inversa | `eho/network.py`, `eho/thermo.py`, `eho/panel.py`, `eho/inference.py` |
-| Línea de comandos | `eho/__main__.py` |
-| Experimentos, rejilla, estadística | `experiments/`, `analisis/estadistica.py` |
+| Twin: train, calibrate, predict, memory, monitor, propose, incorporate, save | `eho/twin.py` |
+| Bayesian memory (scalars and fields), measurement design | `eho/bayes_memory.py` |
+| Certificate, sentinel and composite rule for the memory | `eho/bayes_system.py` |
+| Learn-then-Test, colony | `eho/colony.py` |
+| Sentinel v0.8, agent fingerprint | `eho/sentinel.py` |
+| Base predictors: EHO (slicing, Hopfield, ecology) and FNO, DeepONet, Transolver, MLP | `eho/central.py`, `eho/hopfield.py`, `eho/ecology.py`, `eho/operators.py` |
+| Domains (blood, Burgers, advection-diffusion, PDEBench, from file) | `eho/domains/` |
+| Configuration, preregistration, provenance, safe saving | `eho/config.py`, `eho/preregistration.py`, `eho/provenance.py`, `eho/persistence.py` |
+| Active learning and stopping rule | `eho/active.py`, `eho/foraging.py` |
+| Microvascular network, thermodynamics, blood panel, inverse inference | `eho/network.py`, `eho/thermo.py`, `eho/panel.py`, `eho/inference.py` |
+| Command line | `eho/__main__.py` |
+| Experiments, grid, statistics | `experiments/`, `analysis/stats.py` |
 
-## Limitaciones
+## Limitations
 
-- **Solo datos sintéticos.** Ningún dato real todavía (simulaciones DPD, tablas publicadas, PhysioNet).
-- La memoria es lineal-gaussiana sobre rasgos aprendidos: su incertidumbre es optimista fuera de dominio
-  (de ahí el centinela y la regla compuesta).
-- La garantía de abstención vale solo para pacientes como los de calibración, con el protocolo calibrado.
-- La dinámica de abejas de la colmena y la memoria plasmodial no mejoran a sus líneas base simples; el
-  núcleo de Hopfield no mejora la exactitud frente a atención convencional.
-- El guardado para seguir aprendiendo es pickle: solo archivos propios. No hay garantía de privacidad
-  clínica para modelos entrenados con datos de pacientes.
+- **Synthetic data only.** No real data yet (DPD simulations, published tables, PhysioNet).
+- The memory is linear-Gaussian on learned features: its uncertainty is optimistic out of distribution
+  (hence the sentinel and the composite rule).
+- The abstention guarantee holds only for patients like those used for calibration, with the calibrated protocol.
+- The colony's bee dynamics and the plasmodial memory do not improve on their simple baselines; the
+  Hopfield core does not improve accuracy compared with conventional attention.
+- Saving to keep learning uses pickle: only your own files. There is no clinical privacy guarantee for
+  models trained on patient data.
 
-## Documentación
+## Documentation
 
-| Archivo | Contenido |
+| File | Contents |
 |---|---|
-| `docs/TEORIA.md` | La matemática del sistema y qué está demostrado, medido o abierto |
-| `CHANGELOG.md` | Qué cambió en cada versión, desde la v0.1 |
-| `RESULTADOS.md` | Todas las tablas de resultados, de la más reciente a la más antigua |
-| `docs/AUDITORIA_v0.10.md` | Qué falta, por prioridad, y qué decisiones del autor siguen abiertas |
-| `docs/AUDITORIA_EXTERNA_*.md` | Auditorías externas y sus respuestas |
-| `configs/preregistro.yaml` | Análisis prerregistrado (sin confirmar) |
+| `docs/THEORY.md` | The math of the system and what is proven, measured or open |
+| `CHANGELOG.md` | What changed in each version, since v0.1 |
+| `RESULTS.md` | All results tables, from the most recent to the oldest |
+| `docs/AUDIT_v0.10.md` | What is missing, by priority, and which author decisions remain open |
+| `docs/EXTERNAL_AUDIT_*.md` | External audits and their responses |
+| `configs/preregistration.yaml` | Preregistered analysis (unconfirmed) |
 
-Licencia y forma de citar: pendientes (decisión del autor).
+License and how to cite: pending (author's decision).

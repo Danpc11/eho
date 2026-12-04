@@ -1,8 +1,8 @@
-"""Entrenamiento con tres escalas de tiempo.
+"""Training with three time scales.
 
-rápida : descenso de energía de Hopfield (dentro de forward)
-media  : gradiente sobre pesos (cada lote)
-lenta  : Lotka-Volterra, extinción, especiación por invasión, escritura en memoria (cada época)
+fast   : Hopfield energy descent (inside forward)
+medium : gradient on weights (each batch)
+slow   : Lotka-Volterra, extinction, speciation by invasion, memory writing (each epoch)
 """
 import torch
 
@@ -12,7 +12,7 @@ from . import to_device
 
 
 def batches(ds, bs, shuffle=True, device=None):
-    """Los datos viven en CPU; cada lote se copia al dispositivo del modelo."""
+    """The data live on the CPU; each batch is copied to the model's device."""
     n = ds["points"].shape[0]
     idx = torch.randperm(n) if shuffle else torch.arange(n)
     for i in range(0, n, bs):
@@ -24,14 +24,14 @@ def batches(ds, bs, shuffle=True, device=None):
 def evaluate(model, ds, bs=128):
     model.eval()
     tot, n = 0.0, 0
-    parts = {"campos_L2rel": 0.0, "log_eta_MAE": 0.0, "cfl_MAE": 0.0}
+    parts = {"fields_L2rel": 0.0, "log_eta_MAE": 0.0, "cfl_MAE": 0.0}
     for b in batches(ds, bs, shuffle=False, device=next(model.parameters()).device):
         out = model(b)
         f, t = out["fields"], b["fields"]
         rel = torch.linalg.vector_norm(f - t, dim=(1, 2)) / torch.linalg.vector_norm(t, dim=(1, 2))
         err = (out["scalars"] - b["scalars"]).abs()
         k = b["points"].shape[0]
-        parts["campos_L2rel"] += float(rel.sum())
+        parts["fields_L2rel"] += float(rel.sum())
         parts["log_eta_MAE"] += float(err[:, 0].sum())
         parts["cfl_MAE"] += float(err[:, 1].sum())
         n += k
@@ -40,7 +40,7 @@ def evaluate(model, ds, bs=128):
 
 @torch.no_grad()
 def ecology_epoch(model, val, log, lv_steps=20, allow_extinction=True):
-    """Estadísticas densas sobre validación -> Lotka-Volterra -> extinciones."""
+    """Dense statistics on validation -> Lotka-Volterra -> extinctions."""
     model.eval()
     val = to_device(val, model.device)
     out = model(val, dense=True)
@@ -55,7 +55,7 @@ def ecology_epoch(model, val, log, lv_steps=20, allow_extinction=True):
 
 
 def try_invasion(model, opt_factory, train, val, log, steps=40, bs=32):
-    """Crea un mutante del experto con más error ponderado y lo admite si Λ > 0."""
+    """Creates a mutant of the expert with the largest weighted error and admits it if Λ > 0."""
     model.eval()
     val = to_device(val, model.device)
     with torch.no_grad():
@@ -66,7 +66,7 @@ def try_invasion(model, opt_factory, train, val, log, steps=40, bs=32):
     j = model.moe.spawn_mutant(parent)
     if j is None:
         return None
-    # entrenamiento breve del mutante en las muestras de mayor error del padre
+    # brief training of the mutant on the parent's highest-error samples
     with torch.no_grad():
         o = model(train, dense=False)
         err = sample_losses(o["fields"], o["scalars"], train)
@@ -78,8 +78,8 @@ def try_invasion(model, opt_factory, train, val, log, steps=40, bs=32):
     keys_before = model.moe.keys.detach().clone()
     other = torch.ones(model.moe.j_max, dtype=torch.bool, device=model.device)
     other[j] = False
-    # Modo evaluación (sin actualizar el centro del nicho ni otras estadísticas);
-    # solo el mutante y su clave se mueven: la comunidad residente queda intacta.
+    # Evaluation mode (without updating the niche center or other statistics);
+    # only the mutant and its key move: the resident community stays intact.
     model.eval()
     for _ in range(steps):
         for b in batches(hard_ds, bs, device=model.device):
@@ -90,7 +90,7 @@ def try_invasion(model, opt_factory, train, val, log, steps=40, bs=32):
             model.moe.keys.grad[other] = 0.0
             opt.step()
             with torch.no_grad():
-                model.moe.keys[other] = keys_before[other]       # Adam no toca a los residentes
+                model.moe.keys[other] = keys_before[other]       # Adam does not touch the residents
             break
     model.zero_grad(set_to_none=True)
     model.eval()
@@ -104,16 +104,16 @@ def try_invasion(model, opt_factory, train, val, log, steps=40, bs=32):
     if not admitted:
         model.moe.active[j] = False
         model.moe.n[j] = 0.0
-    log.setdefault("invasions", []).append({"padre": parent, "mutante": j, "Lambda": lam, "admitido": admitted})
+    log.setdefault("invasions", []).append({"parent": parent, "mutant": j, "Lambda": lam, "admitted": admitted})
     return admitted
 
 
 @torch.no_grad()
 def write_memory(model, ds, frac=0.1):
-    """Durante el entrenamiento la memoria guarda estados de alto error (para novedad).
+    """During training the memory stores high-error states (for novelty).
 
-    Las claves cambian mientras el codificador aprende, así que estas entradas
-    NO se usan para corregir predicciones; solo para medir novedad y guardar fósiles.
+    The keys change while the encoder learns, so these entries
+    are NOT used to correct predictions; only to measure novelty and store fossils.
     """
     if not model.use_memory:
         return 0
@@ -130,10 +130,10 @@ def write_memory(model, ds, frac=0.1):
 
 @torch.no_grad()
 def calibrate_memory(model, calib, val, betas=(4.0, 8.0, 16.0, 32.0)):
-    """Corrección no paramétrica post-entrenamiento (codificador congelado).
+    """Post-training nonparametric correction (frozen encoder).
 
-    Escribe los residuos del conjunto de calibración y activa la corrección solo
-    si reduce el error escalar en validación. Devuelve (mejora relativa, β elegido).
+    Writes the residuals of the calibration set and enables the correction only
+    if it reduces the scalar error on validation. Returns (relative improvement, chosen β).
     """
     if not model.use_memory:
         return 0.0, None
@@ -166,8 +166,8 @@ def calibrate_memory(model, calib, val, betas=(4.0, 8.0, 16.0, 32.0)):
 
 def fit(model, train, val, epochs=20, bs=32, lr=2e-3, invade_every=4, eco_warmup=5, log=None,
         verbose=True, replay=None):
-    """eco_warmup: épocas sin extinción ni invasión (los expertos aún no se diferencian).
-    replay: dataset pequeño de tareas anteriores que se mezcla en cada época (repetición)."""
+    """eco_warmup: epochs without extinction or invasion (the experts have not yet differentiated).
+    replay: small dataset of previous tasks mixed into each epoch (replay)."""
     log = log if log is not None else {}
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     from .data.synthetic import concat
@@ -193,11 +193,11 @@ def fit(model, train, val, epochs=20, bs=32, lr=2e-3, invade_every=4, eco_warmup
         if model.use_memory and (ep + 1) % 2 == 0:
             write_memory(model, train)
         ev = evaluate(model, val)
-        ev["epoca"], ev["perdida_train"] = ep, tot / data["points"].shape[0]
-        ev["especies"] = int(model.moe.active.sum())
-        ev["memoria"] = len(model.memory)
-        log.setdefault("epocas", []).append(ev)
+        ev["epoch"], ev["train_loss"] = ep, tot / data["points"].shape[0]
+        ev["species"] = int(model.moe.active.sum())
+        ev["memory"] = len(model.memory)
+        log.setdefault("epochs", []).append(ev)
         if verbose:
-            print(f"ep {ep:3d} | train {ev['perdida_train']:.4f} | campos {ev['campos_L2rel']:.4f} | "
-                  f"logη {ev['log_eta_MAE']:.4f} | δ/R {ev['cfl_MAE']:.4f} | especies {ev['especies']} | mem {ev['memoria']}")
+            print(f"ep {ep:3d} | train {ev['train_loss']:.4f} | fields {ev['fields_L2rel']:.4f} | "
+                  f"logη {ev['log_eta_MAE']:.4f} | δ/R {ev['cfl_MAE']:.4f} | species {ev['species']} | mem {ev['memory']}")
     return log

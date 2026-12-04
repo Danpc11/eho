@@ -1,10 +1,10 @@
-"""Aprendizaje activo: qué simular después.
+"""Active learning: what to simulate next.
 
-1. acquisition(): a(θ,c) = [ν(g) + κ·Var_j f_j] / costo   (regla fija).
-2. DesignPolicy: política gaussiana entrenada con REINFORCE contra el propio EHO
-   (el simulador hace de entorno). Recompensa = ganancia de información aproximada
-   (novedad + desacuerdo) menos costo. Es una versión simplificada de los métodos
-   de diseño experimental bayesiano con refuerzo (DAD, RL-DAD); sustituible por ellos.
+1. acquisition(): a(θ,c) = [ν(g) + κ·Var_j f_j] / cost   (fixed rule).
+2. DesignPolicy: Gaussian policy trained with REINFORCE against the EHO itself
+   (the simulator acts as the environment). Reward = approximate information gain
+   (novelty + disagreement) minus cost. It is a simplified version of the methods
+   of Bayesian experimental design with reinforcement learning (DAD, RL-DAD); replaceable by them.
 """
 import math
 import torch
@@ -22,20 +22,20 @@ def disagreement(model, batch):
 def acquisition(model, candidates, kappa: float = 5.0, cost=None):
     nu = model.novelty(candidates).cpu()
     nu = torch.where(torch.isinf(nu), torch.ones_like(nu), nu)
-    nu = nu - nu.min() + 1e-3                      # ν puede ser negativa: se desplaza a > 0
+    nu = nu - nu.min() + 1e-3                      # ν can be negative: shifted to > 0
     score = nu + kappa * disagreement(model, candidates).cpu()
     if cost is not None:
-        score = score / cost                       # así dividir entre el costo favorece lo barato
+        score = score / cost                       # this way dividing by the cost favors what is cheap
     return score
 
 
 def dpd_cost_proxy(H, D, gdot):
-    """Costo relativo de una simulación DPD: crece con el volumen (D²·L) y con H."""
+    """Relative cost of a DPD simulation: grows with the volume (D²·L) and with H."""
     return (D / 20.0) ** 2 * (0.5 + H) * (1.0 + 0.1 * torch.log1p(gdot))
 
 
 class DesignPolicy(nn.Module):
-    """π(ξ | contexto): propone (θ, H, D, γ̇) normalizados en [0,1]^7."""
+    """π(ξ | context): proposes (θ, H, D, γ̇) normalized to [0,1]^7."""
 
     def __init__(self, d_ctx: int = 4, d_design: int = 7, width: int = 64):
         super().__init__()
@@ -52,7 +52,7 @@ class DesignPolicy(nn.Module):
 
 
 def train_design_policy(policy, reward_fn, ctx, iters: int = 50, batch: int = 64, lr: float = 3e-3):
-    """REINFORCE con línea base media. reward_fn(diseños [B,7]) -> [B]."""
+    """REINFORCE with a mean baseline. reward_fn(designs [B,7]) -> [B]."""
     opt = torch.optim.Adam(policy.parameters(), lr=lr)
     hist = []
     for _ in range(iters):
@@ -68,15 +68,15 @@ def train_design_policy(policy, reward_fn, ctx, iters: int = 50, batch: int = 64
 
 
 # ---------------------------------------------------------------------------
-# Valor común para la colmena: ganancia de información (v0.4)
+# Common value for the colony: information gain (v0.4)
 # ---------------------------------------------------------------------------
 
 @torch.no_grad()
 def expert_disagreement(agent, candidates):
-    """Desacuerdo entre los expertos de UN agente (su comité interno): [B].
+    """Disagreement among the experts of ONE agent (its internal committee): [B].
 
-    Varianza entre expertos de los escalares más la de los campos. Es una estimación de la
-    incertidumbre epistémica del agente, que el ecosistema de expertos da gratis.
+    Variance across experts of the scalars plus that of the fields. It is an estimate of the
+    agent's epistemic uncertainty, which the expert ecosystem gives for free.
     """
     agent.eval()
     out = agent(candidates, dense=True)
@@ -88,13 +88,13 @@ def expert_disagreement(agent, candidates):
 
 
 class InformationValue:
-    """Valor de simular un candidato, para cada agente, en una escala ABSOLUTA [0, 1].
+    """Value of simulating a candidate, for each agent, on an ABSOLUTE scale [0, 1].
 
-    EIG_a(x) = ½ log(1 + Var_a(x) / σ²_a)  (ganancia de información gaussiana), con σ²_a la
-    mediana del desacuerdo del agente en datos ya conocidos (referencia). Luego
-    v_a(x) = 1 - exp(-EIG_a(x) / (2 · ½ log 2)): un caso típico ya conocido vale ≈ 0.39 y
-    uno 10 veces más incierto ≈ 0.82. Como la escala es absoluta, la colmena puede
-    decidir que NO vale la pena simular nada (regla sensible al valor).
+    EIG_a(x) = ½ log(1 + Var_a(x) / σ²_a)  (Gaussian information gain), with σ²_a the
+    median disagreement of the agent on already known data (reference). Then
+    v_a(x) = 1 - exp(-EIG_a(x) / (2 · ½ log 2)): a typical known case is worth ≈ 0.39 and
+    one 10 times more uncertain ≈ 0.82. Since the scale is absolute, the colony can
+    decide that NOTHING is worth simulating (value-sensitive rule).
     """
 
     def __init__(self, agents):
@@ -120,18 +120,18 @@ def _embed(agent, ds):
 
 
 class NoveltyValue:
-    """Valor común para elegir qué simular: NOVEDAD calibrada de cada agente (v0.4).
+    """Common value to choose what to simulate: calibrated NOVELTY of each agent (v0.4).
 
-    Hallazgo: el desacuerdo entre expertos NO sirve (los expertos coinciden con exceso de confianza
-    fuera de distribución: AUROC 0.0-0.46 en advección-difusión). La novedad de la memoria
-    plasmodial sí detecta lo nuevo (AUROC 1.00 en advección-difusión, 0.80 en sangre).
+    Finding: disagreement among experts does NOT work (the experts agree overconfidently
+    out of distribution: AUROC 0.0-0.46 on advection-diffusion). The novelty of the plasmodial
+    memory does detect what is new (AUROC 1.00 on advection-diffusion, 0.80 on blood).
 
-    Cada agente mide la novedad con su memoria plasmodial (o, si no la tiene, con la distancia a
-    sus 5 vecinos más cercanos en su espacio de representación) y la lleva a una escala absoluta:
+    Each agent measures novelty with its plasmodial memory (or, if it has none, with the distance to
+    its 5 nearest neighbors in its representation space) and maps it to an absolute scale:
         v_a(x) = σ( 4 · (n_a(x) - q90_a) / (q90_a - q50_a) )
-    donde q50 y q90 son cuantiles de la novedad en datos ya conocidos. Lo típico vale ≈ 0.02,
-    el percentil 90 de lo conocido vale 0.5 y lo realmente nuevo se acerca a 1. Así la colmena
-    puede decidir que ningún candidato merece una simulación.
+    where q50 and q90 are quantiles of the novelty on already known data. What is typical is worth ≈ 0.02,
+    the 90th percentile of what is known is worth 0.5 and what is truly new approaches 1. This way the colony
+    can decide that no candidate deserves a simulation.
     """
 
     def __init__(self, agents, k: int = 5):
@@ -141,9 +141,9 @@ class NoveltyValue:
     def _novelty(self, i, ds):
         a = self.agents[i]
         if a.memory is not None and a.memory.mpc is not None and len(a.memory.mpc) > 0:
-            return a.novelty(ds).cpu()                             # memoria plasmodial (la mejor señal)
+            return a.novelty(ds).cpu()                             # plasmodial memory (the best signal)
         if hasattr(a, "novelty_map") and len(a.novelty_map) > 0:
-            return a.map_novelty(ds).cpu()                         # respaldo: mapa de novedad
+            return a.map_novelty(ds).cpu()                         # fallback: novelty map
         R = self.refs[i]
         X = _embed(a, ds).cpu()
         mu, sd = R.mean(0), R.std(0) + 1e-6
@@ -164,21 +164,21 @@ class NoveltyValue:
         return torch.sigmoid(4.0 * (n - self.q90.unsqueeze(-1)) / scale)
 
     def episode_values(self, candidates):
-        """Valor por EPISODIO candidato (media de sus muestras): [A, n_episodios], y los ids."""
+        """Value per candidate EPISODE (mean of its samples): [A, n_episodes], and the ids."""
         v = self.values(candidates)
         eps = candidates["episode"].unique()
         return torch.stack([v[:, candidates["episode"] == e].mean(1) for e in eps], 1), eps
 
 
 # ---------------------------------------------------------------------------------------------
-# v0.6: valor por INSPECCIÓN — "¿todavía me equivoco por aquí?"
+# v0.6: value by INSPECTION — "am I still wrong around here?"
 # ---------------------------------------------------------------------------------------------
 
 @torch.no_grad()
 def inspection_errors(agent, ds, k: int = 2, seed: int = 0):
-    """Error de inspección por muestra [B, 2] = (MAE de escalares, L2 relativo de campos).
-    Cada muestra se predice usando k OTRAS muestras etiquetadas del mismo episodio como contexto,
-    igual que en uso. Se mide ANTES de reentrenar con esos datos: es un error de prueba honesto."""
+    """Inspection error per sample [B, 2] = (MAE of scalars, relative L2 of fields).
+    Each sample is predicted using k OTHER labeled samples from the same episode as context,
+    the same as in use. It is measured BEFORE retraining on those data: it is an honest test error."""
     agent.eval()
     g = torch.Generator().manual_seed(seed)
     B = ds["episode"].numel()
@@ -200,39 +200,39 @@ def inspection_errors(agent, ds, k: int = 2, seed: int = 0):
 
 
 class InspectionValue:
-    """Valor de simular por ERROR RECIENTE en la vecindad (v0.6).
+    """Value of simulating by RECENT ERROR in the neighborhood (v0.6).
 
-    Problema de v0.5: en cuanto la memoria registra los primeros casos nuevos, la región deja de
-    parecer nueva y la colmena se detiene, aunque el modelo todavía se equivoque ahí. Novedad ≠ error.
+    Problem of v0.5: as soon as the memory records the first new cases, the region stops
+    looking new and the colony stops, even though the model is still wrong there. Novelty ≠ error.
 
-    Solución, como la abeja que regresa a inspeccionar el sitio: cada caso simulado se compara con
-    lo que el agente predijo ANTES de aprenderlo. Ese error se guarda con el caso. El valor de un
-    candidato x es el error reciente de los casos simulados cercanos (núcleo gaussiano en el espacio
-    de claves de la memoria, recalculado con el agente actual):
+    Solution, like the bee that returns to inspect the site: each simulated case is compared with
+    what the agent predicted BEFORE learning it. That error is stored with the case. The value of a
+    candidate x is the recent error of the nearby simulated cases (Gaussian kernel in the memory's
+    key space, recomputed with the current agent):
 
         ê_a(x) = Σ_r w_r K(x, x_r) s_r / Σ_r w_r K(x, x_r),    c_a(x) = Σ w K / (Σ w K + 1)
         v_a^err(x) = c_a(x) · σ( 4 (ê_a(x) - q90_a) / (q90_a - q50_a) )
 
-    s es el error normalizado por la mediana de lo conocido (escalares y campos), q50 y q90 son
-    cuantiles del error de inspección en datos conocidos y w_r decae por ronda (olvido) para que
-    pese más lo que se midió después de aprender. Con la novedad se combina como un "o" suave:
+    s is the error normalized by the median of what is known (scalars and fields), q50 and q90 are
+    quantiles of the inspection error on known data, and w_r decays per round (forgetting) so that
+    what was measured after learning weighs more. It is combined with novelty as a soft "or":
 
         v = 1 - (1 - v^nov)(1 - v^err)
 
-    Así la colmena sigue simulando una región mientras los casos que acaba de simular ahí
-    sigan saliendo mal, y se detiene cuando ya salen bien aunque la región sea "conocida".
+    This way the colony keeps simulating a region while the cases it has just simulated there
+    keep coming out wrong, and stops when they come out right even if the region is "known".
 
-    c_a(x) dice además si la vecindad de x YA se inspeccionó. Las exploradoras (eho/gemelo.py)
-    usan eso: si la colmena se abstiene, se simula el mejor candidato aún no inspeccionado.
-    Detenerse exige evidencia de que ya se predice bien, no falta de evidencia.
+    c_a(x) also says whether the neighborhood of x has ALREADY been inspected. The scouts (eho/twin.py)
+    use that: if the colony abstains, the best candidate not yet inspected is simulated.
+    Stopping requires evidence that it already predicts well, not a lack of evidence.
     """
 
     def __init__(self, agents, k: int = 2, decay: float = 0.5, width: float = 2.0):
         self.agents, self.k, self.decay, self.width = agents, k, decay, width
-        self.records = []           # [(ds, s [A,B], peso)]
+        self.records = []           # [(ds, s [A,B], weight)]
 
     def _score(self, E):
-        """E [A,B,2] -> error normalizado [A,B]."""
+        """E [A,B,2] -> normalized error [A,B]."""
         has_f = bool((self.med[:, 1] > 0).all())
         s = E[..., 0] / self.med[:, :1]
         if has_f:
@@ -257,8 +257,8 @@ class InspectionValue:
         return self
 
     def register(self, ds):
-        """Llamar con los casos recién simulados ANTES de reentrenar. ds: un conjunto, o una lista con
-        uno por agente (cada uno simulado con su fuente). Devuelve el error normalizado [A,B]."""
+        """Call with the newly simulated cases BEFORE retraining. ds: one set, or a list with
+        one per agent (each simulated with its source). Returns the normalized error [A,B]."""
         self.records = [(d, s, w * self.decay) for d, s, w in self.records]
         ds = list(ds) if isinstance(ds, (list, tuple)) else [ds] * len(self.agents)
         E = torch.stack([inspection_errors(m, d, self.k) for m, d in zip(self.agents, ds)])
@@ -299,7 +299,7 @@ class InspectionValue:
 
 
 class SimulationValue:
-    """Valor total de simular: novedad (memoria plasmodial) O error reciente (inspección)."""
+    """Total value of simulating: novelty (plasmodial memory) OR recent error (inspection)."""
 
     def __init__(self, agents, k: int = 2, use_error: bool = True, decay: float = 0.5):
         self.nov = NoveltyValue(agents)
@@ -312,7 +312,7 @@ class SimulationValue:
         return self
 
     def refit_novelty(self, reference):
-        """Tras reentrenar: recalibrar la escala de novedad (los errores registrados se conservan)."""
+        """After retraining: recalibrate the novelty scale (the recorded errors are kept)."""
         self.nov.fit(reference)
         return self
 
@@ -322,7 +322,7 @@ class SimulationValue:
     def episode_values(self, candidates):
         vn, eps = self.nov.episode_values(candidates)
         if self.err is None:
-            return vn, eps, {"novedad": vn}
+            return vn, eps, {"novelty": vn}
         ve, _ = self.err.episode_values(candidates)
-        return 1 - (1 - vn) * (1 - ve), eps, {"novedad": vn, "error": ve,
-                                              "inspeccionado": self.err.last_episode_conf}
+        return 1 - (1 - vn) * (1 - ve), eps, {"novelty": vn, "error": ve,
+                                              "inspected": self.err.last_episode_conf}

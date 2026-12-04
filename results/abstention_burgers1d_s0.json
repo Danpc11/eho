@@ -1,0 +1,59 @@
+{
+ "domain": "burgers1d",
+ "seed": 0,
+ "risk": 0.1,
+ "delta": 0.1,
+ "test_failure_rate": 0.33888888359069824,
+ "ms_per_colony_prediction": 37.577272752777766,
+ "methods": {
+  "std": {
+   "failure_auroc": 0.6685149469623916,
+   "aurc": 0.7585834860801697,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "mad": {
+   "failure_auroc": 0.5597189695550351,
+   "aurc": 0.9842280745506287,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "distance": {
+   "failure_auroc": 0.6639688662350186,
+   "aurc": 0.7627342343330383,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "inspection": {
+   "failure_auroc": 0.48119575699132117,
+   "aurc": 1.025081992149353,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "confidence": {
+   "failure_auroc": 0.4818156770905084,
+   "aurc": 1.0268549919128418,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "colony": {
+   "failure_auroc": 0.5826560132249621,
+   "aurc": 0.8525680303573608,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "classifier": {
+   "failure_auroc": 0.6582173853147817,
+   "aurc": 0.7392756938934326,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  }
+ }
+}

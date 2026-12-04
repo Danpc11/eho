@@ -1,0 +1,256 @@
+{
+ "domain": "blood",
+ "seed": 7,
+ "epochs": 20,
+ "k_context": 2,
+ "agents": 10,
+ "sentinel_calibration_patients": 300,
+ "certificate_calibration_patients": 400,
+ "A_prediction": {
+  "known": {
+   "0": {
+    "scalars_scaled_mae": {
+     "base": 1.1524931192398071,
+     "colony": 1.1524931192398071,
+     "bayes_scalars": 1.1524931192398071,
+     "bayes_fields": 1.1524931192398071
+    },
+    "fields_relative_rmse": {
+     "base": 0.06775354593992233,
+     "colony": 0.06775355339050293,
+     "bayes_scalars": 0.06775354593992233,
+     "bayes_fields": 0.06775354593992233
+    }
+   },
+   "2": {
+    "scalars_scaled_mae": {
+     "base": 0.9828745126724243,
+     "colony": 0.6638422012329102,
+     "bayes_scalars": 0.1681278795003891,
+     "bayes_fields": 0.16024291515350342
+    },
+    "fields_relative_rmse": {
+     "base": 0.06723456084728241,
+     "colony": 0.06539203971624374,
+     "bayes_scalars": 0.06547672301530838,
+     "bayes_fields": 0.03733591362833977
+    }
+   },
+   "5": {
+    "scalars_scaled_mae": {
+     "base": 0.9940048456192017,
+     "colony": 0.6970353722572327,
+     "bayes_scalars": 0.09965907782316208,
+     "bayes_fields": 0.13152118027210236
+    },
+    "fields_relative_rmse": {
+     "base": 0.06735564768314362,
+     "colony": 0.06561482697725296,
+     "bayes_scalars": 0.05123493820428848,
+     "bayes_fields": 0.03529626503586769
+    }
+   }
+  },
+  "visible": {
+   "0": {
+    "scalars_scaled_mae": {
+     "base": 1.9027353525161743,
+     "colony": 1.9027353525161743,
+     "bayes_scalars": 1.9027353525161743,
+     "bayes_fields": 1.9027353525161743
+    },
+    "fields_relative_rmse": {
+     "base": 0.14511922001838684,
+     "colony": 0.14511922001838684,
+     "bayes_scalars": 0.14511922001838684,
+     "bayes_fields": 0.14511922001838684
+    }
+   },
+   "2": {
+    "scalars_scaled_mae": {
+     "base": 1.8760621547698975,
+     "colony": 1.1363768577575684,
+     "bayes_scalars": 0.36859130859375,
+     "bayes_fields": 0.411494642496109
+    },
+    "fields_relative_rmse": {
+     "base": 0.14434924721717834,
+     "colony": 0.14152666926383972,
+     "bayes_scalars": 0.1890823245048523,
+     "bayes_fields": 0.09283745288848877
+    }
+   },
+   "5": {
+    "scalars_scaled_mae": {
+     "base": 1.8453257083892822,
+     "colony": 1.113269567489624,
+     "bayes_scalars": 0.2298213243484497,
+     "bayes_fields": 0.4251957833766937
+    },
+    "fields_relative_rmse": {
+     "base": 0.1419067233800888,
+     "colony": 0.1384865641593933,
+     "bayes_scalars": 0.1374557912349701,
+     "bayes_fields": 0.09008437395095825
+    }
+   }
+  },
+  "hidden": {
+   "0": {
+    "scalars_scaled_mae": {
+     "base": 1.3902174234390259,
+     "colony": 1.3902174234390259,
+     "bayes_scalars": 1.3902174234390259,
+     "bayes_fields": 1.3902174234390259
+    },
+    "fields_relative_rmse": {
+     "base": 0.11991331726312637,
+     "colony": 0.11991331726312637,
+     "bayes_scalars": 0.11991331726312637,
+     "bayes_fields": 0.11991331726312637
+    }
+   },
+   "2": {
+    "scalars_scaled_mae": {
+     "base": 1.404068112373352,
+     "colony": 1.1119213104248047,
+     "bayes_scalars": 0.9998540878295898,
+     "bayes_fields": 0.6364486217498779
+    },
+    "fields_relative_rmse": {
+     "base": 0.14047716557979584,
+     "colony": 0.13858190178871155,
+     "bayes_scalars": 0.23407097160816193,
+     "bayes_fields": 0.09154557436704636
+    }
+   },
+   "5": {
+    "scalars_scaled_mae": {
+     "base": 1.3444327116012573,
+     "colony": 1.0322465896606445,
+     "bayes_scalars": 0.4321832060813904,
+     "bayes_fields": 0.4390437602996826
+    },
+    "fields_relative_rmse": {
+     "base": 0.13594453036785126,
+     "colony": 0.13401269912719727,
+     "bayes_scalars": 0.15015766024589539,
+     "bayes_fields": 0.0829484835267067
+    }
+   }
+  }
+ },
+ "B_abstention": {
+  "bayes_memory": {
+   "known": {
+    "coverage": 0.925000011920929,
+    "selective_risk": 0.0,
+    "failure_without_abstention": 0.0
+   },
+   "visible": {
+    "coverage": 1.0,
+    "selective_risk": 0.125,
+    "failure_without_abstention": 0.125
+   },
+   "hidden": {
+    "coverage": 0.8999999761581421,
+    "selective_risk": 0.1388888955116272,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "bayes_memory+ensemble": {
+   "known": {
+    "coverage": 0.949999988079071,
+    "selective_risk": 0.0,
+    "failure_without_abstention": 0.0
+   },
+   "visible": {
+    "coverage": 0.20000000298023224,
+    "selective_risk": 0.0,
+    "failure_without_abstention": 0.125
+   },
+   "hidden": {
+    "coverage": 0.949999988079071,
+    "selective_risk": 0.1315789520740509,
+    "failure_without_abstention": 0.125
+   }
+  },
+  "colony": {
+   "known": {
+    "coverage": 0.3499999940395355,
+    "selective_risk": 0.02380952425301075
+   },
+   "visible": {
+    "coverage": 0.0,
+    "selective_risk": NaN
+   },
+   "hidden": {
+    "coverage": 0.16249999403953552,
+    "selective_risk": 0.3333333432674408
+   }
+  }
+ },
+ "B_certificates": {
+  "bayes_memory": {
+   "calibration_accepted": 351,
+   "calibration_coverage": 0.8775,
+   "calibration_failure_rate": 0.0,
+   "n_calibration": 400,
+   "grid": 3,
+   "certificate": true,
+   "failure_rate_without_abstention": 0.0
+  },
+  "bayes_memory+ensemble": {
+   "calibration_accepted": 395,
+   "calibration_coverage": 0.9875,
+   "calibration_failure_rate": 0.0,
+   "n_calibration": 400,
+   "grid": 3,
+   "certificate": true,
+   "failure_rate_without_abstention": 0.0
+  },
+  "colony": {
+   "calibration_accepted": 139,
+   "calibration_coverage": 0.3475,
+   "calibration_failure_rate": 0.050359712230215826,
+   "n_calibration": 400,
+   "grid": 3,
+   "certificate": true
+  }
+ },
+ "C_alarm_rate": {
+  "bayes_sentinel": {
+   "known": 0.15,
+   "visible": 0.95,
+   "hidden": 0.925
+  },
+  "sentinel_v08": {
+   "known": 0.07500000298023224,
+   "visible": 0.125,
+   "hidden": 0.25
+  }
+ },
+ "seconds": 1017.2,
+ "provenance": {
+  "version": "0.10.4",
+  "commit": "75044172e19fad2baf048f4a88d7be98f43bbc98",
+  "unconfirmed_changes": false,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmed": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "device": "auto",
+  "gpu": null,
+  "cpu_threads": 4,
+  "environment": {
+   "EHO_THREADS": "4",
+   "EHO_RATE": "cosine",
+   "EHO_RESULTS": "corridas/v0.10.4",
+   "EHO_AGENTES": "10"
+  },
+  "date_utc": "2026-12-03T22:10:46+00:00"
+ }
+}

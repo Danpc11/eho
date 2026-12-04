@@ -1,0 +1,122 @@
+{
+ "domain": "burgers1d",
+ "seed": 2,
+ "variants": {
+  "memory_none": {
+   "k=0": {
+    "fields_L2rel": 0.4972242375214895,
+    "scalars_MAE": 0.34870050350824994
+   },
+   "k=1": {
+    "fields_L2rel": 0.49226614561947907,
+    "scalars_MAE": 0.3489587740464644
+   },
+   "k=2": {
+    "fields_L2rel": 0.4883276355266571,
+    "scalars_MAE": 0.3461660528182983
+   },
+   "k=5": {
+    "fields_L2rel": 0.48403418915612356,
+    "scalars_MAE": 0.32337795751435416
+   },
+   "adaptation_seconds_k=5": 0.00446700200000123
+  },
+  "memory_episodic": {
+   "k=0": {
+    "fields_L2rel": 0.4873231907685598,
+    "scalars_MAE": 0.3436118632555008
+   },
+   "k=1": {
+    "fields_L2rel": 0.44657972075722435,
+    "scalars_MAE": 0.22046097191897304
+   },
+   "k=2": {
+    "fields_L2rel": 0.44411266446113584,
+    "scalars_MAE": 0.203151815533638
+   },
+   "k=5": {
+    "fields_L2rel": 0.43940881320408415,
+    "scalars_MAE": 0.18381879585129873
+   },
+   "adaptation_seconds_k=5": 0.007905383649995202
+  },
+  "memory_full": {
+   "k=0": {
+    "fields_L2rel": 0.4494586904843648,
+    "scalars_MAE": 0.2797379752000173
+   },
+   "k=1": {
+    "fields_L2rel": 0.4295320369980552,
+    "scalars_MAE": 0.27275424166159196
+   },
+   "k=2": {
+    "fields_L2rel": 0.4225489485263825,
+    "scalars_MAE": 0.23923021912574768
+   },
+   "k=5": {
+    "fields_L2rel": 0.41461819069726125,
+    "scalars_MAE": 0.22837436028889246
+   },
+   "adaptation_seconds_k=5": 0.010682972849997441
+  },
+  "tuned_finetune": {
+   "k=1": {
+    "fields_L2rel": 0.5319103197617965,
+    "scalars_MAE": 0.3651846425099806,
+    "seconds_per_episode": 0.08580045665003126,
+    "hyperparameters": {
+     "steps": 10,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "k=2": {
+    "fields_L2rel": 0.5107819139957428,
+    "scalars_MAE": 0.34685173869132996,
+    "seconds_per_episode": 0.0881761475499843,
+    "hyperparameters": {
+     "steps": 10,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "k=5": {
+    "fields_L2rel": 0.5131591558456421,
+    "scalars_MAE": 0.330599548135485,
+    "seconds_per_episode": 0.33707154805003936,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   }
+  },
+  "fast_slow_mixture": {
+   "k=1": {
+    "scalars_MAE": 0.25333932042121887,
+    "fields_L2rel": 0.4438745379447937,
+    "memory_weight": [
+     0.8217947483062744,
+     0.5958994626998901
+    ]
+   },
+   "k=2": {
+    "scalars_MAE": 0.226220965385437,
+    "fields_L2rel": 0.42990902066230774,
+    "memory_weight": [
+     0.8196170926094055,
+     0.6066552400588989
+    ]
+   },
+   "k=5": {
+    "scalars_MAE": 0.217002734541893,
+    "fields_L2rel": 0.41931942105293274,
+    "memory_weight": [
+     0.771187424659729,
+     0.5401538610458374
+    ]
+   }
+  }
+ },
+ "seconds": 122.7
+}

@@ -1,8 +1,8 @@
-"""Rebanado físico (sección 2 del documento).
+"""Physics slicing (section 2 of the document).
 
-Comprime N partículas en M "estados físicos" con costo O(N·M·d).
-Sigue la idea de Transolver, pero sin atención entre rebanadas:
-la interacción entre estados la hace el núcleo de Hopfield.
+Compresses N particles into M "physical states" at cost O(N·M·d).
+It follows the Transolver idea, but without attention between slices:
+the interaction between states is done by the Hopfield core.
 """
 import torch
 import torch.nn as nn
@@ -15,12 +15,12 @@ class PhysicsSlicing(nn.Module):
         self.log_tau = nn.Parameter(torch.tensor(float(tau0)).log())
 
     def forward(self, h: torch.Tensor, mask: torch.Tensor | None = None):
-        """h: [B, N, d]; mask: [B, N] (1 = partícula válida).
+        """h: [B, N, d]; mask: [B, N] (1 = valid particle).
 
-        Devuelve tokens z [B, M, d] y pesos w [B, N, M].
+        Returns tokens z [B, M, d] and weights w [B, N, M].
         """
         tau = self.log_tau.exp().clamp(min=1e-2)
-        w = torch.softmax(self.q(h) / tau, dim=-1)       # w_im, suma 1 sobre m
+        w = torch.softmax(self.q(h) / tau, dim=-1)       # w_im, sums to 1 over m
         if mask is not None:
             w = w * mask.unsqueeze(-1)
         mass = w.sum(dim=1).clamp(min=1e-6)              # [B, M]

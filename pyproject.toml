@@ -1,7 +1,7 @@
 [project]
 name = "hemotwin-eho"
-version = "0.10.4"
-description = "EcoHopfield Operator: operador neuronal evolutivo para hemorreología multiescala"
+version = "0.11.0"
+description = "Personalized digital twins from a few measurements, with a low-rank Bayesian memory, certified abstention and a sentinel"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.2", "numpy>=1.26", "scipy>=1.11", "pyyaml>=6"]
@@ -14,6 +14,9 @@ eho = "eho.__main__:main"
 
 [tool.setuptools.packages.find]
 include = ["eho*"]
+
+[tool.setuptools.package-data]
+eho = ["aliases_es.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

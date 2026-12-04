@@ -1,0 +1,10 @@
+# General test domain: 1D advection-diffusion with exact solution
+name: advection_diffusion
+domain:
+  name: advdiff1d
+  regimes: [diffusive, advective]
+  episodes_per_regime: 40
+  samples_per_episode: 8
+colony: {n_agents: 4}
+training: {epochs: 30}
+active: {budget: 4, use_error: true}

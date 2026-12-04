@@ -1,0 +1,20 @@
+# HemoTwin-MX: hemorheological twin for type 2 diabetes (synthetic data until DPD/HemoCell data are available)
+name: hemotwin_t2d
+domain:
+  name: blood
+  params: {n_points: 96}
+  simulators:                 # each agent learns from one source; diversity avoids groupthink
+    - {simulator: quemada}     # when available: data from Mirheo (DPD) and HemoCell (IB-LBM)
+    - {simulator: carreau}
+  regimes: [healthy, t2d]
+  episodes_per_regime: 40
+  samples_per_episode: 8
+  # training_data: [data/mirheo.pt, data/hemocell.pt]
+  # validation_data: data/validation.pt
+  calibration_episodes: 80     # v0.7: episodes to certify abstention (Learn-then-Test)
+  # calibration_data: data/calibration.pt
+model: {d: 48, n_slices: 12, memory: full, novelty: cosine, ecology: true}
+# calibration: ltt guarantees P(error > tolerance | accepted) ≤ risk with probability ≥ 1 - delta
+colony: {n_agents: 4, diverse: true, k_context: 2, calibration: ltt, risk: 0.1, delta: 0.1}
+training: {epochs: 30, device: auto, seed: 0, rate: cosine}   # cosine: stabilizes blood (v0.9.1)
+active: {budget: 4, use_error: true, anchor: 0.01, replay: 60}

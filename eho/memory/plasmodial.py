@@ -1,36 +1,36 @@
-"""Memoria Plasmodial de Conductancias (MPC), inspirada en Physarum polycephalum.
+"""Plasmodial Conductance Memory (MPC), inspired by Physarum polycephalum.
 
-Física (Tero et al.; Kramar y Alim, PNAS 2021; Bhattacharyya et al., PRL 2022):
-la memoria vive en la ESTRUCTURA de una red de flujo. Los conductos usados se
-ensanchan y los no usados se encogen.
+Physics (Tero et al.; Kramar and Alim, PNAS 2021; Bhattacharyya et al., PRL 2022):
+the memory lives in the STRUCTURE of a flow network. Used tubes
+widen and unused ones shrink.
 
-    nodos       prototipos con clave k_i y valor v_i
-    aristas     k vecinos más cercanos, longitud ℓ_e = ||k_i - k_j||, conductancia D_e
-    consulta    inyecta b_i = softmax_i(β k_i·q) - 1/n   (Σ b = 0)
-    flujo       L(D) p = b  (Kirchhoff),   Q_e = (D_e/ℓ_e)(p_i - p_j)
-    lectura     π_i ∝ |b_i| + ½ Σ_{e∋i} |Q_e|,   r(q) = Σ_i π_i v_i
-    adaptación  dD_e/dt = 1[|Q_e| > θ] f(|Q_e|) - γ(z_e) D_e,   f(Q) = Q^μ/(1+Q^μ)
-    umbral      solo cambian las aristas con señal grande (menos olvido; Chatterjee et al. 2025)
-    bloqueo     z_e biestable con histéresis: consolida aristas usadas de forma sostenida
-    habituación θ_i sigue el uso reciente del nodo; lo nuevo llega a nodos poco habituados
-    crecimiento nodo nuevo si la novedad supera n*; D_min > 0 conserva la plasticidad
-    deriva      las claves siguen a las consultas que reciben (k-medias en línea)
+    nodes       prototypes with key k_i and value v_i
+    edges       k nearest neighbors, length ℓ_e = ||k_i - k_j||, conductance D_e
+    query       injects b_i = softmax_i(β k_i·q) - 1/n   (Σ b = 0)
+    flow        L(D) p = b  (Kirchhoff),   Q_e = (D_e/ℓ_e)(p_i - p_j)
+    read        π_i ∝ |b_i| + ½ Σ_{e∋i} |Q_e|,   r(q) = Σ_i π_i v_i
+    adaptation  dD_e/dt = 1[|Q_e| > θ] f(|Q_e|) - γ(z_e) D_e,   f(Q) = Q^μ/(1+Q^μ)
+    threshold   only edges with a large signal change (less forgetting; Chatterjee et al. 2025)
+    locking     bistable z_e with hysteresis: consolidates edges used in a sustained way
+    habituation θ_i tracks the node's recent use; the new reaches poorly habituated nodes
+    growth      new node if novelty exceeds n*; D_min > 0 preserves plasticity
+    drift       keys follow the queries they receive (online k-means)
 
-Novedad (v0.7). Hasta v0.6, novelty() era 1 - similitud coseno máxima con un nodo (+ habituación):
-una distancia al vecino más cercano que no usaba ni el flujo ni las conductancias. Ahora hay dos modos:
+Novelty (v0.7). Up to v0.6, novelty() was 1 - maximum cosine similarity with a node (+ habituation):
+a nearest-neighbor distance that used neither the flow nor the conductances. Now there are two modes:
 
-    "coseno"       el de v0.6 (se conserva para la ablación y para decidir cuándo crear nodos)
-    "resistencia"  resistencia efectiva de Kirchhoff entre la consulta y la "tierra" de la red.
-                   La consulta se conecta a sus k nodos más cercanos con conductancia g_j = 1/ℓ_qj;
-                   cada nodo se descarga a tierra con conductancia γ_i = g0 (h0 + hab_i), mayor en lo
-                   habituado; los tubos internos tienen D_e/ℓ_e. Con A = L(D) + diag(γ) y C = A⁻¹[J,J]:
+    "cosine"       the v0.6 one (kept for the ablation and to decide when to create nodes)
+    "resistance"   Kirchhoff effective resistance between the query and the network's "ground".
+                   The query connects to its k nearest nodes with conductance g_j = 1/ℓ_qj;
+                   each node discharges to ground with conductance γ_i = g0 (h0 + hab_i), larger where
+                   habituated; the internal tubes have D_e/ℓ_e. With A = L(D) + diag(γ) and C = A⁻¹[J,J]:
 
-                       R(q) = 1 / ( Σ_j g_j  -  gᵀ C (I + diag(g) C)⁻¹ g ),    novedad = log R(q)
+                       R(q) = 1 / ( Σ_j g_j  -  gᵀ C (I + diag(g) C)⁻¹ g ),    novelty = log R(q)
 
-                   (complemento de Schur + Woodbury; A se invierte una vez por llamada, cada consulta
-                   solo resuelve un sistema de k × k). Una consulta lejana (g pequeño) o que cae en una
-                   región de tubos delgados y poco usados tiene R grande; una que cae sobre la red
-                   consolidada, R pequeña. Es la cantidad física que el plasmodio "siente".
+                   (Schur complement + Woodbury; A is inverted once per call, each query
+                   only solves a k × k system). A distant query (small g) or one that falls in a
+                   region of thin, little-used tubes has a large R; one that falls on the consolidated
+                   network, a small R. It is the physical quantity the plasmodium "feels".
 """
 import torch
 import torch.nn as nn
@@ -42,7 +42,7 @@ class PlasmodialMemory(nn.Module):
                  mu: float = 1.5, gamma: float = 0.05, gamma_lock: float = 0.002, dt: float = 0.5,
                  q_thresh: float = 1e-3, d_min: float = 0.05, d_on: float = 2.0, d_off: float = 0.5,
                  t_consolidate: int = 3, novelty_new: float = 0.05, key_lr: float = 0.05,
-                 tau_hab: float = 20.0, novelty_mode: str = "coseno", ground: float = 10.0,
+                 tau_hab: float = 20.0, novelty_mode: str = "cosine", ground: float = 10.0,
                  ground_floor: float = 0.1):
         super().__init__()
         self.cfg = dict(max_nodes=max_nodes, k_nn=k_nn, beta=beta, mu=mu, gamma=gamma, gamma_lock=gamma_lock,
@@ -51,12 +51,12 @@ class PlasmodialMemory(nn.Module):
                         novelty_mode=novelty_mode, ground=ground, ground_floor=ground_floor)
         self.register_buffer("keys", torch.zeros(0, d_key))
         self.register_buffer("vals", torch.zeros(0, d_val))
-        self.register_buffer("pos", torch.zeros(0, d_key))        # v0.7: posición sin contexto (novedad)
-        self.register_buffer("hab", torch.zeros(0))              # umbral de habituación por nodo
+        self.register_buffer("pos", torch.zeros(0, d_key))        # v0.7: position without context (novelty)
+        self.register_buffer("hab", torch.zeros(0))              # habituation threshold per node
         self.register_buffer("edges", torch.zeros(0, 2, dtype=torch.long))
-        self.register_buffer("D", torch.zeros(0))                 # conductancias
-        self.register_buffer("z", torch.zeros(0, dtype=torch.bool))  # bloqueo (consolidación)
-        self.register_buffer("above", torch.zeros(0, dtype=torch.long))  # contador para histéresis
+        self.register_buffer("D", torch.zeros(0))                 # conductances
+        self.register_buffer("z", torch.zeros(0, dtype=torch.bool))  # locking (consolidation)
+        self.register_buffer("above", torch.zeros(0, dtype=torch.long))  # counter for hysteresis
         self.d_val = d_val
 
     def __len__(self):
@@ -64,7 +64,7 @@ class PlasmodialMemory(nn.Module):
 
     @torch.no_grad()
     def reset(self):
-        """Vacía la red (v0.7: se reconstruye al final de cada entrenamiento con el codificador final)."""
+        """Empties the network (v0.7: it is rebuilt at the end of each training run with the final encoder)."""
         dev, dk, dv = self.keys.device, self.keys.shape[1], self.vals.shape[1]
         self.keys, self.vals = torch.zeros(0, dk, device=dev), torch.zeros(0, dv, device=dev)
         self.pos, self.hab = torch.zeros(0, dk, device=dev), torch.zeros(0, device=dev)
@@ -72,7 +72,7 @@ class PlasmodialMemory(nn.Module):
         self.D, self.z = torch.zeros(0, device=dev), torch.zeros(0, dtype=torch.bool, device=dev)
         self.above = torch.zeros(0, dtype=torch.long, device=dev)
 
-    # ---------- topología ----------
+    # ---------- topology ----------
     @torch.no_grad()
     def _rebuild_edges(self):
         n, c = len(self), self.cfg
@@ -104,17 +104,17 @@ class PlasmodialMemory(nn.Module):
         kn = F.normalize(self.keys, dim=-1)
         return (kn[self.edges[:, 0]] - kn[self.edges[:, 1]]).norm(dim=-1).clamp(min=1e-3)
 
-    # ---------- flujo ----------
+    # ---------- flow ----------
     def _injection(self, q):
-        """b [B, n]: fuente softmax de afinidad, sumidero uniforme; Σ b = 0."""
+        """b [B, n]: softmax affinity source, uniform sink; Σ b = 0."""
         a = torch.softmax(self.cfg["beta"] * F.normalize(q, dim=-1) @ F.normalize(self.keys, dim=-1).T, -1)
         return a - 1.0 / len(self), a
 
     def _solve(self, b):
-        """Kirchhoff con conductancias D: devuelve presiones p [B,n] y flujos Q [B,E].
+        """Kirchhoff with conductances D: returns pressures p [B,n] and flows Q [B,E].
 
-        Se resuelve en float64 con una regularización relativa (fija el nivel de presión
-        y vuelve invertible el laplaciano aunque la red tenga componentes desconectadas).
+        It is solved in float64 with a relative regularization (fixes the pressure level
+        and makes the Laplacian invertible even if the network has disconnected components).
         """
         n = len(self)
         G = (self.D / self._lengths()).double()
@@ -130,7 +130,7 @@ class PlasmodialMemory(nn.Module):
         return p.to(b.dtype), Q.to(b.dtype)
 
     def read(self, q: torch.Tensor):
-        """q [B, d_key] -> lectura [B, d_val], pesos π [B, n], flujos Q [B, E]."""
+        """q [B, d_key] -> read [B, d_val], weights π [B, n], flows Q [B, E]."""
         B = q.shape[0]
         if len(self) == 0:
             return q.new_zeros(B, self.d_val), None, None
@@ -147,19 +147,19 @@ class PlasmodialMemory(nn.Module):
 
     @torch.no_grad()
     def _pos(self):
-        """Posición de cada nodo en el espacio de las consultas SIN contexto.
+        """Position of each node in the space of queries WITHOUT context.
 
-        Corrección de v0.7: los nodos se escriben con la clave indexada por episodio (entrada +
-        descriptor del contexto), pero la novedad de un candidato se pregunta sin contexto (no tiene
-        etiquetas). Comparar una cosa con la otra mezclaba dos espacios y hundía la AUROC (sangre 0.64
-        frente a 0.98 del kNN en el mismo espacio). Ahora cada nodo guarda además su posición sin
-        contexto, que se mueve, se fusiona y se crea igual que la clave."""
+        v0.7 fix: nodes are written with the episode-indexed key (input +
+        context descriptor), but a candidate's novelty is queried without context (it has no
+        labels). Comparing one with the other mixed two spaces and sank the AUROC (blood 0.64
+        vs 0.98 for kNN in the same space). Now each node also stores its position without
+        context, which is moved, merged and created just like the key."""
         pos = getattr(self, "pos", None)
         return pos if (pos is not None and pos.shape[0] == len(self)) else self.keys
 
     def cosine_novelty(self, q, space: str = "pos"):
-        """Novedad de v0.6: falta de afinidad + nodos poco habituados (1 - máx. coseno + habituación).
-        space="key" se usa para decidir si se crea un nodo; space="pos" para la novedad de un candidato."""
+        """v0.6 novelty: lack of affinity + poorly habituated nodes (1 - max. cosine + habituation).
+        space="key" is used to decide whether to create a node; space="pos" for a candidate's novelty."""
         if len(self) == 0:
             return torch.ones(q.shape[0], device=q.device)
         ref = self._pos() if space == "pos" else self.keys
@@ -170,14 +170,14 @@ class PlasmodialMemory(nn.Module):
 
     @torch.no_grad()
     def resistance_novelty(self, q):
-        """log de la resistencia efectiva consulta → tierra (ver el encabezado del módulo)."""
+        """log of the effective resistance query → ground (see the module header)."""
         n, c = len(self), self.cfg
         if n < 2 or self.edges.shape[0] == 0:
             return self.cosine_novelty(q)
         dev = q.device
         kn = F.normalize(self._pos(), dim=-1).double()
         qn = F.normalize(q, dim=-1).double()
-        # red con tierra: A = L(D) + diag(γ), definida positiva
+        # grounded network: A = L(D) + diag(γ), positive definite
         G = (self.D / self._lengths()).double()
         i, j = self.edges[:, 0], self.edges[:, 1]
         A = torch.zeros(n, n, device=dev, dtype=torch.float64)
@@ -188,7 +188,7 @@ class PlasmodialMemory(nn.Module):
         gam = c["ground"] * (c["ground_floor"] + self.hab.clamp(0, 1).double())
         A = A + torch.diag(gam)
         Ainv = torch.linalg.inv(A)
-        # conexión de cada consulta con sus k nodos más cercanos
+        # connection of each query to its k nearest nodes
         k = min(c["k_nn"], n)
         dist = torch.cdist(qn, kn)                                        # [B, n]
         dJ, J = dist.topk(k, largest=False)                               # [B, k]
@@ -202,12 +202,12 @@ class PlasmodialMemory(nn.Module):
 
     @torch.no_grad()
     def energy_novelty(self, q, beta: float | None = None):
-        """Discrepancia tipo CA1 (v0.8): energía de Hopfield moderna de la consulta frente a los nodos,
+        """CA1-type mismatch (v0.8): modern Hopfield energy of the query against the nodes,
             E(q) = -(1/β) log Σ_i exp(β cos(q, pos_i)) + (1/β) log n.
-        CA1 compara lo que llega (corteza entorrinal) con lo que la memoria completa (CA3); una energía
-        alta significa que ningún patrón guardado explica la entrada. A diferencia del vecino más cercano,
-        suma la evidencia de TODOS los nodos parecidos (densidad), no solo la del más próximo.
-        En aprendizaje automático: Zhang et al., ICLR 2023 (energía de Hopfield para detección OOD)."""
+        CA1 compares what arrives (entorhinal cortex) with what the memory completes (CA3); a high
+        energy means that no stored pattern explains the input. Unlike the nearest neighbor,
+        it sums the evidence of ALL similar nodes (density), not just that of the closest one.
+        In machine learning: Zhang et al., ICLR 2023 (Hopfield energy for OOD detection)."""
         if len(self) == 0:
             return torch.ones(q.shape[0], device=q.device)
         import math
@@ -217,33 +217,33 @@ class PlasmodialMemory(nn.Module):
 
     @torch.no_grad()
     def novelty(self, q, mode: str | None = None):
-        mode = mode or self.cfg.get("novelty_mode", "coseno")
-        if mode == "resistencia":
+        mode = mode or self.cfg.get("novelty_mode", "cosine")
+        if mode == "resistance":
             return self.resistance_novelty(q)
-        if mode == "coseno":
+        if mode == "cosine":
             return self.cosine_novelty(q)
-        if mode == "energia":
+        if mode == "energy":
             return self.energy_novelty(q)
-        raise ValueError(f"modo de novedad desconocido: {mode}")
+        raise ValueError(f"unknown novelty mode: {mode}")
 
-    # ---------- escritura y adaptación ----------
+    # ---------- writing and adaptation ----------
     @torch.no_grad()
     def write(self, k: torch.Tensor, v: torch.Tensor, pos: torch.Tensor | None = None):
-        """Graba un lote: crea nodos para lo nuevo, adapta conductancias, mueve claves, habitúa.
-        pos: posición sin contexto de cada muestra (por defecto, la propia clave)."""
+        """Records a batch: creates nodes for the new, adapts conductances, moves keys, habituates.
+        pos: position without context of each sample (default, the key itself)."""
         k, v = k.detach(), v.detach()
         pos = k if pos is None else pos.detach()
         if not (torch.isfinite(k).all() and torch.isfinite(v).all()):
-            return {"nuevos": 0, "omitido": True}
+            return {"new_data": 0, "omitted": True}
         c = self.cfg
         if len(self) == 0:
             self._add_nodes(k[:1], v[:1], pos[:1])
             k, v, pos = k[1:], v[1:], pos[1:]
             if k.shape[0] == 0:
-                return {"nuevos": 1}
+                return {"new_data": 1}
         nov = self.cosine_novelty(k, space="key")
         new = nov > c["novelty_new"]
-        # dentro del mismo lote, no crear dos nodos casi idénticos
+        # within the same batch, do not create two nearly identical nodes
         if new.sum() > 1:
             kn = F.normalize(k[new], dim=-1)
             sim = kn @ kn.T
@@ -260,44 +260,44 @@ class PlasmodialMemory(nn.Module):
             idx = torch.nonzero(new).flatten()[: max(1, c["max_nodes"] // 8)]
             room = c["max_nodes"] - len(self)
             if room < idx.numel():
-                self._merge_closest(idx.numel() - room)          # llena: fusionar en vez de dejar de crecer
+                self._merge_closest(idx.numel() - room)          # full: merge instead of stopping growth
             self._add_nodes(k[idx], v[idx], pos[idx])
             n_new = int(idx.numel())
         old = ~new
         if old.any():
             ko, vo, po = k[old], v[old], pos[old]
             _, pi, Q = self.read(ko)
-            # deriva de claves y valores hacia lo que recibe cada nodo
-            w = pi / pi.sum(0, keepdim=True).clamp(min=1e-12)          # [B, n] normalizado por nodo
+            # drift of keys and values toward what each node receives
+            w = pi / pi.sum(0, keepdim=True).clamp(min=1e-12)          # [B, n] normalized per node
             mass = pi.sum(0)
             upd = (mass > 1e-3).float().unsqueeze(-1) * c["key_lr"]
             self.keys.mul_(1 - upd).add_(upd * (w.T @ ko))
             self.vals.mul_(1 - upd).add_(upd * (w.T @ vo))
             if self._pos() is not self.keys:
                 self.pos.mul_(1 - upd).add_(upd * (w.T @ po))
-            # habituación
+            # habituation
             use = mass / mass.max().clamp(min=1e-12)
             self.hab.add_((use - self.hab) / c["tau_hab"])
             if Q is not None and torch.isfinite(Q).all():
                 self._adapt(Q.abs().mean(0))
-        return {"nuevos": n_new}
+        return {"new_data": n_new}
 
     @torch.no_grad()
     def _adapt(self, Qm):
         c = self.cfg
-        Qn = Qm / Qm.max().clamp(min=1e-12)                             # flujo relativo
+        Qn = Qm / Qm.max().clamp(min=1e-12)                             # relative flow
         f = Qn ** c["mu"] / (1 + Qn ** c["mu"])
         gate = (Qm > c["q_thresh"]).float()
         gam = torch.where(self.z, torch.full_like(self.D, c["gamma_lock"]), torch.full_like(self.D, c["gamma"]))
         self.D.add_(c["dt"] * (gate * f - gam * self.D)).clamp_(min=c["d_min"])
-        # bloqueo biestable con histéresis y consolidación espaciada (cuenta escrituras sostenidas)
+        # bistable locking with hysteresis and spaced consolidation (counts sustained writes)
         self.above = torch.where(self.D > c["d_on"], self.above + 1, torch.zeros_like(self.above))
         self.z = (self.z | (self.above >= c["t_consolidate"])) & (self.D > c["d_off"])
 
     @torch.no_grad()
     def _merge_closest(self, n_merge: int):
-        """Fusiona los pares de nodos más parecidos (sin bloqueo) para liberar n_merge lugares.
-        Un mapa lleno que deja de crecer declara 'conocido' a todo (visto en v0.4)."""
+        """Merges the most similar node pairs (unlocked) to free n_merge slots.
+        A full map that stops growing declares everything 'known' (seen in v0.4)."""
         for _ in range(n_merge):
             kn = F.normalize(self.keys, dim=-1)
             sim = kn @ kn.T
@@ -314,7 +314,7 @@ class PlasmodialMemory(nn.Module):
             self.keys, self.vals, self.hab = self.keys[keep], self.vals[keep], self.hab[keep]
             if has_pos:
                 self.pos = self.pos[keep]
-            # aristas: conservar las que no tocan j y reindexar
+            # edges: keep those that do not touch j and reindex
             e = self.edges
             ok = (e != j).all(-1)
             e = e[ok]
@@ -332,19 +332,19 @@ class PlasmodialMemory(nn.Module):
         self._rebuild_edges()
 
     def stats(self):
-        return {"nodos": len(self), "aristas": int(self.edges.shape[0]),
-                "bloqueadas": int(self.z.sum()) if self.z.numel() else 0,
-                "D_media": float(self.D.mean()) if self.D.numel() else 0.0}
+        return {"nodes": len(self), "edges": int(self.edges.shape[0]),
+                "blocked": int(self.z.sum()) if self.z.numel() else 0,
+                "D_mean": float(self.D.mean()) if self.D.numel() else 0.0}
 
 
 class NoveltyMap(nn.Module):
-    """Mapa de novedad: el "dónde he estado" de cada agente (v0.5).
+    """Novelty map: each agent's "where I have been" (v0.5).
 
-    Es la parte de la memoria plasmodial que solo guarda posiciones (claves), sin resolver
-    flujos, así que es barata y admite muchos más nodos. Se crea un nodo cuando lo visto está
-    lejos de todo lo anterior (1 - similitud coseno máxima > umbral). Cuando se llena, se
-    fusionan los dos nodos más parecidos en lugar de dejar de crecer: así un mapa lleno no
-    declara "conocido" a todo, que es lo que pasó en v0.4 (memoria plasmodial a tope).
+    It is the part of the plasmodial memory that only stores positions (keys), without solving
+    flows, so it is cheap and admits many more nodes. A node is created when what is seen is
+    far from everything before (1 - maximum cosine similarity > threshold). When it fills up, the
+    two most similar nodes are merged instead of it stopping growth: in this way a full map does not
+    declare everything "known", which is what happened in v0.4 (plasmodial memory at capacity).
     """
 
     def __init__(self, d_key: int, max_nodes: int = 4096, thresh: float = 0.02):
@@ -378,7 +378,7 @@ class NoveltyMap(nn.Module):
             nov = self.novelty(chunk)
             new = chunk[nov > self.thresh]
             if new.shape[0]:
-                # deduplicar dentro del lote
+                # deduplicate within the batch
                 kn = F.normalize(new, dim=-1)
                 keep = torch.ones(new.shape[0], dtype=torch.bool, device=k.device)
                 sim = kn @ kn.T

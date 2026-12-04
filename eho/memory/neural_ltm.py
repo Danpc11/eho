@@ -1,15 +1,15 @@
-"""Memoria neuronal de largo plazo al estilo Titans (Behrouz et al., NeurIPS 2025).
+"""Titans-style long-term neural memory (Behrouz et al., NeurIPS 2025).
 
-La memoria es una red pequeña M cuyos parámetros se actualizan EN TIEMPO DE USO,
-sin el optimizador del modelo, minimizando la pérdida asociativa ℓ = ||M(k) - v||².
+The memory is a small network M whose parameters are updated AT USE TIME,
+without the model's optimizer, minimizing the associative loss ℓ = ||M(k) - v||².
 
-    sorpresa      g_t = ∇_M ℓ(M_{t-1}; k_t, v_t)
-    momento       S_t = η S_{t-1} - θ g_t          (sorpresa pasada + momentánea)
-    olvido        M_t = (1 - α) M_{t-1} + S_t      (decaimiento = olvido adaptable)
+    surprise      g_t = ∇_M ℓ(M_{t-1}; k_t, v_t)
+    momentum      S_t = η S_{t-1} - θ g_t          (past + momentary surprise)
+    forgetting    M_t = (1 - α) M_{t-1} + S_t      (decay = adaptive forgetting)
 
-Lo sorprendente (gradiente grande) se graba más. Las proyecciones de clave y valor
-las aprende el modelo externo por gradiente; aquí se usa la aproximación de primer
-orden (no se retropropaga a través de las actualizaciones internas de M).
+What is surprising (large gradient) is recorded more strongly. The key and value projections
+are learned by the outer model by gradient; here the first-order approximation is used
+(no backpropagation through the internal updates of M).
 """
 import torch
 import torch.nn as nn
@@ -38,12 +38,12 @@ class NeuralLTM(nn.Module):
         return F.silu(k @ w0.T + b0) @ w1.T + b1
 
     def read(self, q: torch.Tensor) -> torch.Tensor:
-        """Lectura sin modificar la memoria. q: [B, d_key] -> [B, d_val]."""
+        """Read without modifying the memory. q: [B, d_key] -> [B, d_val]."""
         return self._fwd([p.detach() for p in self._params()], q)
 
     @torch.no_grad()
     def write(self, k: torch.Tensor, v: torch.Tensor, steps: int = 1) -> float:
-        """Graba pares (k, v). Devuelve la sorpresa media (norma del gradiente)."""
+        """Records (k, v) pairs. Returns the mean surprise (gradient norm)."""
         k, v = k.detach(), v.detach()
         surprise = 0.0
         for _ in range(steps):
@@ -54,7 +54,7 @@ class NeuralLTM(nn.Module):
             surprise = float(sum(g.pow(2).sum() for g in grads).sqrt())
             if not torch.isfinite(torch.tensor(surprise)):
                 break
-            scale = min(1.0, self.max_grad / max(surprise, 1e-12))   # recorte: sorpresa acotada
+            scale = min(1.0, self.max_grad / max(surprise, 1e-12))   # clipping: bounded surprise
             grads = [g * scale for g in grads]
             for i, g in enumerate(grads):
                 S = getattr(self, f"s{i}")
@@ -67,7 +67,7 @@ class NeuralLTM(nn.Module):
 
     @torch.no_grad()
     def surprise(self, k: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-        """Error asociativo por muestra (sorpresa sin escribir): [B]."""
+        """Per-sample associative error (surprise without writing): [B]."""
         return ((self.read(k) - v) ** 2).sum(-1)
 
     @torch.no_grad()

@@ -1,8 +1,8 @@
-"""EcoHopfield Operator (EHO): ensamblaje de los módulos.
+"""EcoHopfield Operator (EHO): assembly of the modules.
 
-partículas -> codificador -> rebanado -> núcleo de Hopfield (energía) ->
-des-rebanado -> ecosistema de expertos (cierre termodinámico) -> campos y observables
-                       ↘ memoria asociativa: corrección no paramétrica y novedad ν
+particles -> encoder -> slicing -> Hopfield core (energy) ->
+de-slicing -> ecosystem of experts (thermodynamic closure) -> fields and observables
+                       ↘ associative memory: nonparametric correction and novelty ν
 """
 import torch
 import torch.nn as nn
@@ -28,7 +28,7 @@ class EHO(nn.Module):
         self.memory = AssociativeMemory(d, n_scalars, capacity=memory_capacity, beta=8.0)
         self.mem_gate = nn.Parameter(torch.tensor(-1.0))
         self.use_memory, self.use_ecology = use_memory, use_ecology
-        self.memory_correction = False      # se activa solo tras calibrar (ver train.calibrate_memory)
+        self.memory_correction = False      # enabled only after calibration (see train.calibrate_memory)
 
     def embed(self, points, cond, return_energy=False):
         B, N, _ = points.shape
@@ -51,7 +51,7 @@ class EHO(nn.Module):
         if self.use_memory and self.memory_correction and len(self.memory) > 0:
             corr, _ = self.memory.read(pooled)
             scal = scal + torch.sigmoid(self.mem_gate) * corr
-        # log η_rel ≥ 0 se mantiene tras la corrección de memoria
+        # log η_rel ≥ 0 is preserved after the memory correction
         scal = torch.stack([scal[:, 0].clamp(min=0.0), scal[:, 1].clamp(0.0, 1.0)], -1)
         return {"fields": fields, "scalars": scal, "pi": pi, "pooled": pooled,
                 "per_expert": per_expert, "energies": energies}
@@ -64,7 +64,7 @@ class EHO(nn.Module):
 
 
 def sample_losses(out_fields, out_scal, batch):
-    """Pérdida por muestra: L2 relativo de campos + error absoluto de escalares."""
+    """Per-sample loss: relative L2 of fields + absolute error of scalars."""
     f, t = out_fields, batch["fields"].to(out_fields.device)
     rel = torch.linalg.vector_norm(f - t, dim=(1, 2)) / torch.linalg.vector_norm(t, dim=(1, 2)).clamp(min=1e-6)
     sc = (out_scal - batch["scalars"].to(out_scal.device)).abs().sum(-1)
@@ -72,7 +72,7 @@ def sample_losses(out_fields, out_scal, batch):
 
 
 def load_balance_loss(pi, top_k=2):
-    """Pérdida auxiliar estándar (Switch Transformer), solo para la ablación sin ecología."""
+    """Standard auxiliary loss (Switch Transformer), only for the ablation without ecology."""
     J = pi.shape[1]
     idx = pi.topk(top_k, -1).indices
     frac = F.one_hot(idx, J).float().sum(1).mean(0) / top_k

@@ -1,0 +1,84 @@
+{
+ "domain": "advdiff1d",
+ "seed": 0,
+ "variants": {
+  "no memory": {
+   "seconds": 16.0,
+   "species": 2,
+   "k=0": {
+    "fields_L2rel": 0.6524504621823629,
+    "scalars_MAE": 0.15973346680402756
+   },
+   "k=2": {
+    "fields_L2rel": 0.6456654524803161,
+    "scalars_MAE": 0.15569544434547425
+   },
+   "k=5": {
+    "fields_L2rel": 0.6424717238971165,
+    "scalars_MAE": 0.15385559456689016
+   },
+   "finetune k=2": {
+    "fields_L2rel": 0.7636454105377197,
+    "scalars_MAE": 0.16934641361236571
+   },
+   "finetune k=5": {
+    "fields_L2rel": 0.67600531237466,
+    "scalars_MAE": 0.1346670776605606
+   }
+  },
+  "episodic": {
+   "seconds": 17.1,
+   "species": 2,
+   "k=0": {
+    "fields_L2rel": 0.6585340400536855,
+    "scalars_MAE": 0.10904206484556198
+   },
+   "k=2": {
+    "fields_L2rel": 0.5069269359111785,
+    "scalars_MAE": 0.1338522681593895
+   },
+   "k=5": {
+    "fields_L2rel": 0.49260876859937397,
+    "scalars_MAE": 0.13986992708274296
+   }
+  },
+  "full": {
+   "seconds": 29.7,
+   "species": 2,
+   "k=0": {
+    "fields_L2rel": 0.6501676917076111,
+    "scalars_MAE": 0.09673629179596901
+   },
+   "k=2": {
+    "fields_L2rel": 0.582841203212738,
+    "scalars_MAE": 0.09088011771440506
+   },
+   "k=5": {
+    "fields_L2rel": 0.5746919597898211,
+    "scalars_MAE": 0.08710817971399852
+   },
+   "mpc": {
+    "nodes": 512,
+    "edges": 2876,
+    "blocked": 2,
+    "D_mean": 0.05108119547367096
+   }
+  },
+  "oracle": {
+   "seconds": 15.0,
+   "species": 2,
+   "k=0": {
+    "fields_L2rel": 0.3907373011112213,
+    "scalars_MAE": 0.09128166884183883
+   },
+   "k=2": {
+    "fields_L2rel": 0.38670321345329284,
+    "scalars_MAE": 0.08849501132965087
+   },
+   "k=5": {
+    "fields_L2rel": 0.3831110792500632,
+    "scalars_MAE": 0.08979062523160662
+   }
+  }
+ }
+}

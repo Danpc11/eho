@@ -1,0 +1,98 @@
+{
+ "domain": "advdiff1d",
+ "seed": 1,
+ "diverse": {
+  "mean_error_without_abstention": 2.538205146789551,
+  "colony_inspection": {
+   "coverage": 0.4000000059604645,
+   "accepted_error": 0.8791117072105408,
+   "accepted_inside": 0.7437499761581421,
+   "accepted_outside": 0.05624999850988388
+  },
+  "weighted_average": {
+   "coverage": 0.2750000059604645,
+   "accepted_error": 0.817679762840271,
+   "accepted_inside": 0.550000011920929,
+   "accepted_outside": 0.0
+  },
+  "colony_agreement_only": {
+   "coverage": 0.515625,
+   "accepted_error": 1.1283583641052246,
+   "accepted_inside": 0.824999988079071,
+   "accepted_outside": 0.20624999701976776
+  },
+  "agents": [
+   {
+    "simulator": "advdiff1d",
+    "memory": "full",
+    "n_slices": 8,
+    "d": 40
+   },
+   {
+    "simulator": "advdiff1d",
+    "memory": "episodic",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "advdiff1d",
+    "memory": "full",
+    "n_slices": 16,
+    "d": 56
+   },
+   {
+    "simulator": "advdiff1d",
+    "memory": "episodic",
+    "n_slices": 12,
+    "d": 40
+   }
+  ]
+ },
+ "homogeneous": {
+  "mean_error_without_abstention": 1.767722725868225,
+  "colony_inspection": {
+   "coverage": 0.515625,
+   "accepted_error": 0.9251442551612854,
+   "accepted_inside": 0.862500011920929,
+   "accepted_outside": 0.16875000298023224
+  },
+  "weighted_average": {
+   "coverage": 0.4000000059604645,
+   "accepted_error": 0.751630425453186,
+   "accepted_inside": 0.75,
+   "accepted_outside": 0.05000000074505806
+  },
+  "colony_agreement_only": {
+   "coverage": 0.753125011920929,
+   "accepted_error": 1.5187867879867554,
+   "accepted_inside": 0.875,
+   "accepted_outside": 0.6312500238418579
+  },
+  "agents": [
+   {
+    "simulator": "advdiff1d",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "advdiff1d",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "advdiff1d",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "advdiff1d",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   }
+  ]
+ }
+}

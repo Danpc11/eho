@@ -7,11 +7,14 @@ dist/
 .DS_Store
 .venv/
 venv/
-# datos y modelos locales (no se versionan)
+# local data and models (not versioned)
+/data/
+/models/
 datos/
 modelos/
 *.eho
 *.hdf5
 *.h5
 results/logs/
+/runs/
 corridas/

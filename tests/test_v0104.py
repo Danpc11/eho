@@ -1,196 +1,196 @@
-"""Pruebas de la v0.10.4: memoria bayesiana de campos integrada en Gemelo, con certificado y centinela."""
+"""Tests for v0.10.4: Bayesian field memory integrated into Twin, with certificate and sentinel."""
 import copy
 
 import pytest
 import torch
 
-CFG = {"nombre": "t", "dominio": {"nombre": "edp1d", "regimenes": ["difusivo", "advectivo"], "episodios_por_regimen": 10,
-                                  "muestras_por_episodio": 8, "episodios_validacion": 20, "episodios_calibracion": 120},
-       "modelo": {"d": 24, "n_slices": 4}, "colmena": {"n_agentes": 2, "riesgo": 0.2},
-       "entrenamiento": {"epocas": 3, "dispositivo": "cpu"}}
+CFG = {"name": "t", "domain": {"name": "advdiff1d", "regimes": ["diffusive", "advective"], "episodes_per_regime": 10,
+                                  "samples_per_episode": 8, "validation_episodes": 20, "calibration_episodes": 120},
+       "model": {"d": 24, "n_slices": 4}, "colony": {"n_agents": 2, "risk": 0.2},
+       "training": {"epochs": 3, "device": "cpu"}}
 
 
 @pytest.fixture(scope="module")
-def gemelo():
-    from eho import Gemelo
-    g = Gemelo.desde_config(CFG).entrenar(verbose=False)
-    g.ajustar_memoria_bayesiana(r=3, pasos=60)
+def twin():
+    from eho import Twin
+    g = Twin.from_config(CFG).train(verbose=False)
+    g.fit_bayesian_memory(r=3, steps=60)
     return g
 
 
-def _paciente(g, n=8, regimen="mixto", seed=5):
-    ep = g.dominio_variante(0).generate(1, n, regimen, seed=seed)
+def _patient(g, n=8, regime="mixed", seed=5):
+    ep = g.domain_variant(0).generate(1, n, regime, seed=seed)
     return {k: v[2:] for k, v in ep.items()}, {k: v[:2] for k, v in ep.items()}
 
 
-def test_field_memory_is_default_and_predicts_fields(gemelo):
-    from eho.memoria_bayes import MemoriaBayesianaCampos
-    assert isinstance(gemelo.mem_bayes, MemoriaBayesianaCampos)
-    q, c = _paciente(gemelo)
-    r0 = gemelo.predecir_bayes(q)
-    assert torch.allclose(r0["campos"], r0["base_campos"]) and torch.allclose(r0["escalares"], r0["base"])
-    r = gemelo.predecir_bayes(q, c)
-    assert r["campos"].shape == q["fields"].shape and (r["desviacion_campos"] > 0).all()
-    # medir también los campos nunca aumenta la incertidumbre (orden de Loewner)
-    S_esc = gemelo.predecir_bayes(q, c, usar_campos=False)["Sigma"]
-    assert torch.linalg.eigvalsh(S_esc - r["Sigma"]).min() > -1e-5
-    assert not r["aceptado"].any() and r["certificado"] is False          # sin calibrar: no cubre nada
+def test_field_memory_is_default_and_predicts_fields(twin):
+    from eho.bayes_memory import BayesianFieldMemory
+    assert isinstance(twin.mem_bayes, BayesianFieldMemory)
+    q, c = _patient(twin)
+    r0 = twin.predict_bayes(q)
+    assert torch.allclose(r0["fields"], r0["base_fields"]) and torch.allclose(r0["scalars"], r0["base"])
+    r = twin.predict_bayes(q, c)
+    assert r["fields"].shape == q["fields"].shape and (r["fields_std"] > 0).all()
+    # also measuring the fields never increases the uncertainty (Loewner order)
+    S_sc = twin.predict_bayes(q, c, use_fields=False)["Sigma"]
+    assert torch.linalg.eigvalsh(S_sc - r["Sigma"]).min() > -1e-5
+    assert not r["accepted"].any() and r["certificate"] is False          # not calibrated: covers nothing
 
 
 def test_scalar_memory_still_available():
-    from eho import Gemelo
-    from eho.memoria_bayes import MemoriaBayesianaCampos
-    g = Gemelo.desde_config({**CFG, "colmena": {"n_agentes": 1}}).entrenar(verbose=False)
-    mb = g.ajustar_memoria_bayesiana(r=2, pasos=10, campos=False)
-    assert not isinstance(mb, MemoriaBayesianaCampos)
-    q, c = _paciente(g)
-    assert "campos" not in g.predecir_bayes(q, c)
+    from eho import Twin
+    from eho.bayes_memory import BayesianFieldMemory
+    g = Twin.from_config({**CFG, "colony": {"n_agents": 1}}).train(verbose=False)
+    mb = g.fit_bayesian_memory(r=2, steps=10, fields=False)
+    assert not isinstance(mb, BayesianFieldMemory)
+    q, c = _patient(g)
+    assert "fields" not in g.predict_bayes(q, c)
 
 
-def test_certificate_is_per_protocol_and_bound_to_memory(gemelo):
-    g = copy.deepcopy(gemelo)
-    info = g.calibrar_bayes(protocolos=[1, 2])
-    assert set(info) == {1, 2} and all(i["n_calibracion"] > 0 for i in info.values())
-    q, c = _paciente(g)
-    r = g.predecir_bayes(q, c)
+def test_certificate_is_per_protocol_and_bound_to_memory(twin):
+    g = copy.deepcopy(twin)
+    info = g.calibrate_bayes(protocols=[1, 2])
+    assert set(info) == {1, 2} and all(i["n_calibration"] > 0 for i in info.values())
+    q, c = _patient(g)
+    r = g.predict_bayes(q, c)
     cert = g.cert_bayes[2]
-    assert r["k_contexto_usado"] == 2 and cert.delta == pytest.approx(g.cfg.colmena.delta / 2)   # δ por protocolo
-    assert torch.equal(r["aceptado"], cert.apoyo(r["desviacion"]) >= cert.umbral) or not cert.info["certificado"]
-    # k = 3 no tiene certificado: no acepta nada
+    assert r["k_context_used"] == 2 and cert.delta == pytest.approx(g.cfg.colony.delta / 2)   # δ per protocol
+    assert torch.equal(r["accepted"], cert.support(r["std"]) >= cert.threshold) or not cert.info["certificate"]
+    # k = 3 has no certificate: accepts nothing
     q3, c3 = {k: v[3:] for k, v in q.items()}, {k: torch.cat([c[k], q[k][:1]]) for k in q}
-    assert not g.predecir_bayes(q3, c3)["aceptado"].any()
-    # si la memoria cambia, el certificado deja de valer
+    assert not g.predict_bayes(q3, c3)["accepted"].any()
+    # if the memory changes, the certificate is no longer valid
     with torch.no_grad():
         g.mem_bayes.log_sigma.add_(0.01)
-    assert not g.predecir_bayes(q, c)["aceptado"].any()
+    assert not g.predict_bayes(q, c)["accepted"].any()
 
 
-def test_certificate_refuses_when_failures_are_frequent(gemelo):
-    g = copy.deepcopy(gemelo)
-    g.cfg.colmena.tolerancia = 1e-4                                       # casi todo falla
-    info = g.calibrar_bayes()
-    assert not info[2]["certificado"]
-    q, c = _paciente(g)
-    assert not g.predecir_bayes(q, c)["aceptado"].any()
+def test_certificate_refuses_when_failures_are_frequent(twin):
+    g = copy.deepcopy(twin)
+    g.cfg.colony.tolerance = 1e-4                                       # almost everything fails
+    info = g.calibrate_bayes()
+    assert not info[2]["certificate"]
+    q, c = _patient(g)
+    assert not g.predict_bayes(q, c)["accepted"].any()
 
 
-def test_certificate_requires_disjoint_reference_and_calibration(gemelo):
-    g = copy.deepcopy(gemelo)
-    cal = g.datos_calibracion()
+def test_certificate_requires_disjoint_reference_and_calibration(twin):
+    g = copy.deepcopy(twin)
+    cal = g.calibration_data()
     with pytest.raises(Exception):
-        g.calibrar_bayes(calib=cal, referencia=cal)
+        g.calibrate_bayes(calib=cal, reference=cal)
 
 
-def test_sentinel_controls_false_alarms_and_sees_hidden_change(gemelo):
-    g = copy.deepcopy(gemelo)
-    g.calibrar_centinela_bayes(alpha=0.1)
-    conocidos = g.dominio_variante(0).generate(40, 8, "difusivo", seed=321)
-    v = g.vigilar_bayes(conocidos)
-    falsas = sum(e == "fuera_de_dominio" for e in v["estados"]) / len(v["estados"])
-    assert falsas <= 0.25                                                 # α = 0.1, con holgura de muestreo
-    cambiados = copy.deepcopy(conocidos)
-    cambiados["scalars"] = cambiados["scalars"] * 3.0 + 1.0               # mismas entradas, otra respuesta
-    assert all(e == "fuera_de_dominio" for e in g.vigilar_bayes(cambiados)["estados"])
+def test_sentinel_controls_false_alarms_and_sees_hidden_change(twin):
+    g = copy.deepcopy(twin)
+    g.calibrate_bayes_sentinel(alpha=0.1)
+    known = g.domain_variant(0).generate(40, 8, "diffusive", seed=321)
+    v = g.monitor_bayes(known)
+    false = sum(e == "out_of_distribution" for e in v["states"]) / len(v["states"])
+    assert false <= 0.25                                                 # α = 0.1, with sampling slack
+    changed = copy.deepcopy(known)
+    changed["scalars"] = changed["scalars"] * 3.0 + 1.0               # same inputs, different response
+    assert all(e == "out_of_distribution" for e in g.monitor_bayes(changed)["states"])
     with torch.no_grad():
         g.mem_bayes.log_sigma.add_(0.01)
     with pytest.raises(RuntimeError):
-        g.vigilar_bayes(conocidos)
+        g.monitor_bayes(known)
 
 
-def test_certificate_and_sentinel_survive_save_and_load(gemelo, tmp_path):
-    from eho import Gemelo
-    g = copy.deepcopy(gemelo)
-    g.calibrar_bayes(senal="bayes+ensamble")
-    g.calibrar_centinela_bayes(alpha=0.1)
-    q, c = _paciente(g)
-    r = g.predecir_bayes(q, c)
-    ds = g.dominio_variante(0).generate(6, 8, "mixto", seed=9)
-    p = g.vigilar_bayes(ds)["p_valor"]
-    for modo, pk in (("despliegue", False), ("reanudar", True)):
-        g.guardar(tmp_path / f"{modo}.eho", modo=modo)
-        h = Gemelo.cargar(tmp_path / f"{modo}.eho", permitir_pickle=pk)
-        r2 = h.predecir_bayes(q, c)
-        assert torch.allclose(r["campos"], r2["campos"], atol=1e-6) and torch.equal(r["aceptado"], r2["aceptado"])
-        assert h.cert_bayes[2].senal == "bayes+ensamble"
-        assert torch.allclose(p, h.vigilar_bayes(ds)["p_valor"], equal_nan=True)
+def test_certificate_and_sentinel_survive_save_and_load(twin, tmp_path):
+    from eho import Twin
+    g = copy.deepcopy(twin)
+    g.calibrate_bayes(signal="bayes+ensemble")
+    g.calibrate_bayes_sentinel(alpha=0.1)
+    q, c = _patient(g)
+    r = g.predict_bayes(q, c)
+    ds = g.domain_variant(0).generate(6, 8, "mixed", seed=9)
+    p = g.monitor_bayes(ds)["p_value"]
+    for mode, pk in (("deployment", False), ("resume", True)):
+        g.save(tmp_path / f"{mode}.eho", mode=mode)
+        h = Twin.load(tmp_path / f"{mode}.eho", allow_pickle=pk)
+        r2 = h.predict_bayes(q, c)
+        assert torch.allclose(r["fields"], r2["fields"], atol=1e-6) and torch.equal(r["accepted"], r2["accepted"])
+        assert h.cert_bayes[2].signal == "bayes+ensemble"
+        assert torch.allclose(p, h.monitor_bayes(ds)["p_value"], equal_nan=True)
 
 
-# ------------------------------------------------------------------ regla compuesta (centinela + certificado)
-def test_context_surprise_is_order_invariant_and_needs_context(gemelo):
-    from eho.sistema_bayes import rasgos, sorpresa_contexto
-    ep = gemelo.dominio_variante(0).generate(1, 5, "mixto", seed=11)
-    R = rasgos(gemelo.mem_bayes, gemelo.agentes, ep)
-    a = sorpresa_contexto(gemelo.mem_bayes, R, ep["scalars"], torch.arange(4), ep["fields"])
-    b = sorpresa_contexto(gemelo.mem_bayes, R, ep["scalars"], torch.tensor([3, 1, 0, 2]), ep["fields"])
+# ------------------------------------------------------------------ composite rule (sentinel + certificate)
+def test_context_surprise_is_order_invariant_and_needs_context(twin):
+    from eho.bayes_system import features, context_surprise
+    ep = twin.domain_variant(0).generate(1, 5, "mixed", seed=11)
+    R = features(twin.mem_bayes, twin.agents, ep)
+    a = context_surprise(twin.mem_bayes, R, ep["scalars"], torch.arange(4), ep["fields"])
+    b = context_surprise(twin.mem_bayes, R, ep["scalars"], torch.tensor([3, 1, 0, 2]), ep["fields"])
     assert a == pytest.approx(b, rel=1e-5) and a > 0
-    assert sorpresa_contexto(gemelo.mem_bayes, R, ep["scalars"], torch.arange(0)) != sorpresa_contexto(
-        gemelo.mem_bayes, R, ep["scalars"], torch.arange(0))                        # NaN
+    assert context_surprise(twin.mem_bayes, R, ep["scalars"], torch.arange(0)) != context_surprise(
+        twin.mem_bayes, R, ep["scalars"], torch.arange(0))                        # NaN
 
 
-def test_composite_rule_rejects_alarmed_patients_and_survives_save(gemelo, tmp_path):
-    from eho import Gemelo
-    g = copy.deepcopy(gemelo)
-    g.calibrar_bayes(protocolos=[0, 2], compuesto=True, alpha_centinela=0.1)
-    assert g.cert_bayes[0].centinela is None and g.cert_bayes[2].centinela is not None
-    q, c = _paciente(g)
-    r = g.predecir_bayes(q, c)
-    assert r["compuesto"] and 0 < r["p_centinela_contexto"] <= 1
-    malo = {k: v.clone() for k, v in c.items()}
-    malo["scalars"][0] = malo["scalars"][0] * 4.0 + 2.0                     # el contexto se contradice a sí mismo
-    rm = g.predecir_bayes(q, malo)
-    assert rm["p_centinela_contexto"] <= 0.1 and not rm["aceptado"].any()
-    for modo, pk in (("despliegue", False), ("reanudar", True)):
-        g.guardar(tmp_path / f"c_{modo}.eho", modo=modo)
-        h = Gemelo.cargar(tmp_path / f"c_{modo}.eho", permitir_pickle=pk)
-        r2 = h.predecir_bayes(q, c)
-        assert r2["compuesto"] and r2["p_centinela_contexto"] == pytest.approx(r["p_centinela_contexto"])
-        assert torch.equal(r["aceptado"], r2["aceptado"])
+def test_composite_rule_rejects_alarmed_patients_and_survives_save(twin, tmp_path):
+    from eho import Twin
+    g = copy.deepcopy(twin)
+    g.calibrate_bayes(protocols=[0, 2], composite=True, alpha_sentinel=0.1)
+    assert g.cert_bayes[0].sentinel is None and g.cert_bayes[2].sentinel is not None
+    q, c = _patient(g)
+    r = g.predict_bayes(q, c)
+    assert r["composite"] and 0 < r["p_context_sentinel"] <= 1
+    bad = {k: v.clone() for k, v in c.items()}
+    bad["scalars"][0] = bad["scalars"][0] * 4.0 + 2.0                     # the context contradicts itself
+    rm = g.predict_bayes(q, bad)
+    assert rm["p_context_sentinel"] <= 0.1 and not rm["accepted"].any()
+    for mode, pk in (("deployment", False), ("resume", True)):
+        g.save(tmp_path / f"c_{mode}.eho", mode=mode)
+        h = Twin.load(tmp_path / f"c_{mode}.eho", allow_pickle=pk)
+        r2 = h.predict_bayes(q, c)
+        assert r2["composite"] and r2["p_context_sentinel"] == pytest.approx(r["p_context_sentinel"])
+        assert torch.equal(r["accepted"], r2["accepted"])
 
 
-def test_composite_calibration_sets_must_be_disjoint(gemelo):
-    g = copy.deepcopy(gemelo)
-    cal = g.datos_calibracion()
+def test_composite_calibration_sets_must_be_disjoint(twin):
+    g = copy.deepcopy(twin)
+    cal = g.calibration_data()
     with pytest.raises(Exception):
-        g.calibrar_bayes(compuesto=True, calib=cal, calib_centinela=cal)
+        g.calibrate_bayes(composite=True, calib=cal, calib_sentinel=cal)
 
 
-def test_context_signal_inflates_uncertainty_and_is_certified(gemelo):
-    from eho.sistema_bayes import inflar_por_contexto
+def test_context_signal_inflates_uncertainty_and_is_certified(twin):
+    from eho.bayes_system import inflate_by_context
     d = torch.tensor([[1.0, 2.0]])
-    assert torch.equal(inflar_por_contexto(d, 0.3), d) and torch.equal(inflar_por_contexto(d, float("nan")), d)
-    assert torch.allclose(inflar_por_contexto(d, 4.0), 2 * d)
-    g = copy.deepcopy(gemelo)
-    q, c = _paciente(g)
-    base = g.predecir_bayes(q, c)["desviacion"]
-    g.calibrar_bayes(protocolos=[2], senal="bayes+contexto", compuesto=True)
-    r = g.predecir_bayes(q, c)
-    assert (r["desviacion"] >= base - 1e-6).all() and r["sorpresa_contexto"] > 0
-    assert torch.allclose(r["desviacion"], inflar_por_contexto(base, r["sorpresa_contexto"]))
+    assert torch.equal(inflate_by_context(d, 0.3), d) and torch.equal(inflate_by_context(d, float("nan")), d)
+    assert torch.allclose(inflate_by_context(d, 4.0), 2 * d)
+    g = copy.deepcopy(twin)
+    q, c = _patient(g)
+    base = g.predict_bayes(q, c)["std"]
+    g.calibrate_bayes(protocols=[2], signal="bayes+context", composite=True)
+    r = g.predict_bayes(q, c)
+    assert (r["std"] >= base - 1e-6).all() and r["context_surprise"] > 0
+    assert torch.allclose(r["std"], inflate_by_context(base, r["context_surprise"]))
 
 
-# ------------------------------------------------------------------ predictor base configurable
+# ------------------------------------------------------------------ configurable base predictor
 @pytest.mark.parametrize("predictor", ["fno", "deeponet"])
 def test_operator_predictor_full_system_and_safe_save(predictor, tmp_path):
-    from eho import Gemelo
-    from eho.operadores import Operador
-    cfg = {**CFG, "dominio": {**CFG["dominio"], "nombre": "burgers1d", "regimenes": ["viscoso", "poco_viscoso"],
-                              "episodios_validacion": 20},
-           "modelo": {"predictor": predictor}, "colmena": {"n_agentes": 2, "riesgo": 0.2}}
-    g = Gemelo.desde_config(cfg).entrenar(verbose=False)
-    assert all(isinstance(a, Operador) for a in g.agentes) and g.valor is None
-    g.ajustar_memoria_bayesiana(r=3, pasos=30)
-    g.calibrar_bayes(protocolos=[2], senal="bayes+contexto", compuesto=True)
-    g.calibrar_centinela_bayes(alpha=0.1)
-    ep = g.dominio_variante(0).generate(1, 8, "intermedio", seed=5)
+    from eho import Twin
+    from eho.operators import Operator
+    cfg = {**CFG, "domain": {**CFG["domain"], "name": "burgers1d", "regimes": ["viscous", "low_viscosity"],
+                              "validation_episodes": 20},
+           "model": {"predictor": predictor}, "colony": {"n_agents": 2, "risk": 0.2}}
+    g = Twin.from_config(cfg).train(verbose=False)
+    assert all(isinstance(a, Operator) for a in g.agents) and g.value is None
+    g.fit_bayesian_memory(r=3, steps=30)
+    g.calibrate_bayes(protocols=[2], signal="bayes+context", composite=True)
+    g.calibrate_bayes_sentinel(alpha=0.1)
+    ep = g.domain_variant(0).generate(1, 8, "intermediate", seed=5)
     q, c = {k: v[2:] for k, v in ep.items()}, {k: v[:2] for k, v in ep.items()}
-    r = g.predecir_bayes(q, c)
-    assert r["campos"].shape == q["fields"].shape and r["compuesto"]
+    r = g.predict_bayes(q, c)
+    assert r["fields"].shape == q["fields"].shape and r["composite"]
     with pytest.raises(RuntimeError, match="EHO"):
-        g.proponer(ep)
-    with pytest.raises(RuntimeError, match="predictor base"):
-        g.incorporar(ep)
-    g.guardar(tmp_path / "m.eho", modo="despliegue")                     # formato seguro, sin pickle
-    h = Gemelo.cargar(tmp_path / "m.eho")
-    r2 = h.predecir_bayes(q, c)
-    assert torch.allclose(r["escalares"], r2["escalares"], atol=1e-5) and torch.equal(r["aceptado"], r2["aceptado"])
-    assert h.cfg.modelo.predictor == predictor
+        g.propose(ep)
+    with pytest.raises(RuntimeError, match="base predictor"):
+        g.incorporate(ep)
+    g.save(tmp_path / "m.eho", mode="deployment")                     # safe format, no pickle
+    h = Twin.load(tmp_path / "m.eho")
+    r2 = h.predict_bayes(q, c)
+    assert torch.allclose(r["scalars"], r2["scalars"], atol=1e-5) and torch.equal(r["accepted"], r2["accepted"])
+    assert h.cfg.model.predictor == predictor

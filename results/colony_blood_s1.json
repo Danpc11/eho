@@ -1,0 +1,105 @@
+{
+ "domain": "blood",
+ "seed": 1,
+ "diverse": {
+  "mean_error_without_abstention": 0.731554388999939,
+  "colony_inspection": {
+   "coverage": 0.7875000238418579,
+   "accepted_error": 0.6258426904678345,
+   "accepted_inside": 0.762499988079071,
+   "accepted_outside": 0.8125
+  },
+  "weighted_average": {
+   "coverage": 0.75,
+   "accepted_error": 0.5353295803070068,
+   "accepted_inside": 0.75,
+   "accepted_outside": 0.75
+  },
+  "colony_agreement_only": {
+   "coverage": 0.778124988079071,
+   "accepted_error": 0.5688043832778931,
+   "accepted_inside": 0.793749988079071,
+   "accepted_outside": 0.762499988079071
+  },
+  "agents": [
+   {
+    "simulator": "quemada",
+    "memory": "full",
+    "n_slices": 8,
+    "d": 40
+   },
+   {
+    "simulator": "carreau",
+    "memory": "episodic",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "quemada",
+    "memory": "full",
+    "n_slices": 16,
+    "d": 56
+   },
+   {
+    "simulator": "carreau",
+    "memory": "episodic",
+    "n_slices": 12,
+    "d": 40
+   }
+  ]
+ },
+ "selection": {
+  "rounds": 10,
+  "abstentions": 9,
+  "colony_chooses_new_geometry": 0.0,
+  "mean_argmax_chooses_new_geometry": 0.30000001192092896,
+  "random": 0.2
+ },
+ "homogeneous": {
+  "mean_error_without_abstention": 0.6348629593849182,
+  "colony_inspection": {
+   "coverage": 0.800000011920929,
+   "accepted_error": 0.6318743228912354,
+   "accepted_inside": 0.824999988079071,
+   "accepted_outside": 0.7749999761581421
+  },
+  "weighted_average": {
+   "coverage": 0.7749999761581421,
+   "accepted_error": 0.5642846822738647,
+   "accepted_inside": 0.6000000238418579,
+   "accepted_outside": 0.949999988079071
+  },
+  "colony_agreement_only": {
+   "coverage": 0.71875,
+   "accepted_error": 0.6315382719039917,
+   "accepted_inside": 0.800000011920929,
+   "accepted_outside": 0.637499988079071
+  },
+  "agents": [
+   {
+    "simulator": "quemada",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "quemada",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "quemada",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   },
+   {
+    "simulator": "quemada",
+    "memory": "full",
+    "n_slices": 12,
+    "d": 48
+   }
+  ]
+ }
+}

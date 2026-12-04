@@ -1,0 +1,310 @@
+{
+ "domain": "blood",
+ "seed": 1,
+ "risk": 0.1,
+ "delta": 0.1,
+ "test_failure_rate": 0.27222222089767456,
+ "ms_per_colony_prediction": 30.587839205555646,
+ "methods": {
+  "std": {
+   "failure_auroc": 0.7839616762735628,
+   "aurc": 0.599433422088623,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": true,
+     "coverage": 0.6499999761581421,
+     "true_risk": 0.14102564752101898,
+     "mean_risk_per_patient": 0.15058480203151703,
+     "patients_with_any_failure": 0.35087719559669495
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.9972222447395325,
+     "true_risk": 0.27019497752189636,
+     "mean_risk_per_patient": 0.27166664600372314,
+     "patients_with_any_failure": 0.6000000238418579
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9972222447395325,
+     "true_risk": 0.27019497752189636,
+     "mean_risk_per_patient": 0.27166664600372314,
+     "patients_with_any_failure": 0.6000000238418579
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "mad": {
+   "failure_auroc": 0.6153606480760243,
+   "aurc": 0.6656098365783691,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.9944444298744202,
+     "true_risk": 0.27094972133636475,
+     "mean_risk_per_patient": 0.2711111009120941,
+     "patients_with_any_failure": 0.6000000238418579
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9944444298744202,
+     "true_risk": 0.27094972133636475,
+     "mean_risk_per_patient": 0.2711111009120941,
+     "patients_with_any_failure": 0.6000000238418579
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "distance": {
+   "failure_auroc": 0.7737965415173703,
+   "aurc": 0.6026337742805481,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": true,
+     "coverage": 0.6861110925674438,
+     "true_risk": 0.1538461595773697,
+     "mean_risk_per_patient": 0.18649424612522125,
+     "patients_with_any_failure": 0.4137931168079376
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.9888888597488403,
+     "true_risk": 0.266853928565979,
+     "mean_risk_per_patient": 0.2683333456516266,
+     "patients_with_any_failure": 0.6000000238418579
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9888888597488403,
+     "true_risk": 0.266853928565979,
+     "mean_risk_per_patient": 0.2683333456516266,
+     "patients_with_any_failure": 0.6000000238418579
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "inspection": {
+   "failure_auroc": 0.69325440099704,
+   "aurc": 0.5998142957687378,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": true,
+     "coverage": 0.4833333194255829,
+     "true_risk": 0.13793103396892548,
+     "mean_risk_per_patient": 0.13793103396892548,
+     "patients_with_any_failure": 0.3448275923728943
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.7833333611488342,
+     "true_risk": 0.20921985805034637,
+     "mean_risk_per_patient": 0.20921985805034637,
+     "patients_with_any_failure": 0.5106382966041565
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.7833333611488342,
+     "true_risk": 0.20921985805034637,
+     "mean_risk_per_patient": 0.20921985805034637,
+     "patients_with_any_failure": 0.5106382966041565
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "confidence": {
+   "failure_auroc": 0.692553357220751,
+   "aurc": 0.6009946465492249,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": true,
+     "coverage": 0.6833333373069763,
+     "true_risk": 0.18292683362960815,
+     "mean_risk_per_patient": 0.18292683362960815,
+     "patients_with_any_failure": 0.4390243887901306
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.6833333373069763,
+     "true_risk": 0.18292683362960815,
+     "mean_risk_per_patient": 0.18292683362960815,
+     "patients_with_any_failure": 0.4390243887901306
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.6833333373069763,
+     "true_risk": 0.18292683362960815,
+     "mean_risk_per_patient": 0.18292683362960815,
+     "patients_with_any_failure": 0.4390243887901306
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "colony": {
+   "failure_auroc": 0.6565664433712416,
+   "aurc": 0.6096590161323547,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.9083333611488342,
+     "true_risk": 0.25076451897621155,
+     "mean_risk_per_patient": 0.26249998807907104,
+     "patients_with_any_failure": 0.550000011920929
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9083333611488342,
+     "true_risk": 0.25076451897621155,
+     "mean_risk_per_patient": 0.26249998807907104,
+     "patients_with_any_failure": 0.550000011920929
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "classifier": {
+   "failure_auroc": 0.8003193643869762,
+   "aurc": 0.5426352620124817,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": true,
+     "coverage": 0.5388888716697693,
+     "true_risk": 0.10824742168188095,
+     "mean_risk_per_patient": 0.12200000882148743,
+     "patients_with_any_failure": 0.23999999463558197
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.9722222089767456,
+     "true_risk": 0.2571428716182709,
+     "mean_risk_per_patient": 0.2636111080646515,
+     "patients_with_any_failure": 0.6000000238418579
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9722222089767456,
+     "true_risk": 0.2571428716182709,
+     "mean_risk_per_patient": 0.2636111080646515,
+     "patients_with_any_failure": 0.6000000238418579
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  }
+ },
+ "signal_chosen_on_reference": {
+  "signal": "classifier",
+  "reference_auroc": 0.9408866995073891,
+  "result": {
+   "failure_auroc": 0.8003193643869762,
+   "aurc": 0.5426352620124817,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN,
+     "mean_risk_per_patient": NaN,
+     "patients_with_any_failure": NaN
+    },
+    "0.2": {
+     "certificate": true,
+     "coverage": 0.5388888716697693,
+     "true_risk": 0.10824742168188095,
+     "mean_risk_per_patient": 0.12200000882148743,
+     "patients_with_any_failure": 0.23999999463558197
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.9722222089767456,
+     "true_risk": 0.2571428716182709,
+     "mean_risk_per_patient": 0.2636111080646515,
+     "patients_with_any_failure": 0.6000000238418579
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9722222089767456,
+     "true_risk": 0.2571428716182709,
+     "mean_risk_per_patient": 0.2636111080646515,
+     "patients_with_any_failure": 0.6000000238418579
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  }
+ }
+}

@@ -1,0 +1,129 @@
+{
+ "seed": 1,
+ "variants": {
+  "no_ecology": {
+   "stages": [
+    {
+     "after": "healthy",
+     "healthy": 0.3096994059160352,
+     "prediabetes": 0.3212650486578544,
+     "t2d": 0.33084957425793016,
+     "species": 4
+    },
+    {
+     "after": "prediabetes",
+     "healthy": 0.1554372562095523,
+     "prediabetes": 0.18950560704494518,
+     "t2d": 0.21013297140598297,
+     "species": 4
+    },
+    {
+     "after": "t2d",
+     "healthy": 0.13560949948926768,
+     "prediabetes": 0.10983363833899298,
+     "t2d": 0.10240727562146881,
+     "species": 4
+    }
+   ],
+   "mean_final_error": 0.11595013781657648,
+   "healthy_forgetting": -0.1740899064267675
+  },
+  "ecology": {
+   "stages": [
+    {
+     "after": "healthy",
+     "healthy": 0.5436360302070777,
+     "prediabetes": 0.5487285330891609,
+     "t2d": 0.5635942860196035,
+     "species": 2,
+     "chesson": {
+      "species": 2,
+      "pairs": 1,
+      "coexisting_pairs": 0,
+      "coexistence_fraction": 0.0,
+      "mean_overlap": 0.7121459245681763
+     }
+    },
+    {
+     "after": "prediabetes",
+     "healthy": 0.20025743256943923,
+     "prediabetes": 0.18360089634855586,
+     "t2d": 0.22356115840375423,
+     "species": 2,
+     "chesson": {
+      "species": 2,
+      "pairs": 1,
+      "coexisting_pairs": 0,
+      "coexistence_fraction": 0.0,
+      "mean_overlap": 0.793935239315033
+     }
+    },
+    {
+     "after": "t2d",
+     "healthy": 0.14755603515853483,
+     "prediabetes": 0.12019764011104901,
+     "t2d": 0.09623813993918398,
+     "species": 2,
+     "chesson": {
+      "species": 2,
+      "pairs": 1,
+      "coexisting_pairs": 0,
+      "coexistence_fraction": 0.0,
+      "mean_overlap": 0.846724808216095
+     }
+    }
+   ],
+   "mean_final_error": 0.12133060506958927,
+   "healthy_forgetting": -0.3960799950485429
+  },
+  "succession": {
+   "stages": [
+    {
+     "after": "healthy",
+     "healthy": 0.44090439317127067,
+     "prediabetes": 0.43839400478949153,
+     "t2d": 0.44770878863831365,
+     "species": 2,
+     "chesson": {
+      "species": 2,
+      "pairs": 1,
+      "coexisting_pairs": 0,
+      "coexistence_fraction": 0.0,
+      "mean_overlap": 0.9806715846061707
+     }
+    },
+    {
+     "after": "prediabetes",
+     "healthy": 0.12613585242070258,
+     "prediabetes": 0.11568534933030605,
+     "t2d": 0.13011940537641445,
+     "species": 2,
+     "chesson": {
+      "species": 2,
+      "pairs": 1,
+      "coexisting_pairs": 0,
+      "coexistence_fraction": 0.0,
+      "mean_overlap": 0.9514838457107544
+     }
+    },
+    {
+     "after": "t2d",
+     "healthy": 0.14593286106052497,
+     "prediabetes": 0.11236209139072648,
+     "t2d": 0.09110372397117317,
+     "species": 2,
+     "chesson": {
+      "species": 2,
+      "pairs": 1,
+      "coexisting_pairs": 0,
+      "coexistence_fraction": 0.0,
+      "mean_overlap": 0.9225611686706543
+     }
+    }
+   ],
+   "mean_final_error": 0.11646622547414154,
+   "healthy_forgetting": -0.29497153211074567
+  }
+ },
+ "seconds": 33.3
+}

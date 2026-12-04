@@ -1,11 +1,11 @@
-"""Módulo central de IA: el EHO de propósito general.
+"""Central AI module: the general-purpose EHO.
 
-Se conecta a cualquier dominio (eho/dominios) y a los otros dos módulos:
-    memoria (eho/memory)   episódica en contexto + neuronal de largo plazo + plasmodial
-    colmena (eho/colony)   decisiones colectivas entre varios modelos centrales
+It connects to any domain (eho/domains) and to the other two modules:
+    memory (eho/memory)   in-context episodic + long-term neural + plasmodial
+    colony (eho/colony)   collective decisions among several central models
 
-tokens -> codificador -> rebanado -> núcleo de Hopfield (energía) -> estado global
-       -> + memoria (lectura) -> ecosistema de expertos -> campos y escalares
+tokens -> encoder -> slicing -> Hopfield core (energy) -> global state
+       -> + memory (read) -> ecosystem of experts -> fields and scalars
 """
 import torch
 import torch.nn as nn
@@ -15,46 +15,47 @@ from .hopfield import EnergyHopfieldCore, AttentionCore, IdentityCore
 from .ecology import EcoMoE, Expert, GenericExpert
 from .memory import MemorySystem, NoveltyMap
 from . import to_device
+from ._compat import SpanishAliases
 
 
-class EHOCentral(nn.Module):
-    def __init__(self, dominio, d: int = 48, n_slices: int = 12, hopfield_steps: int = 3, j_init: int = 4,
-                 j_max: int = 12, top_k: int = 2, memory: str = "completa", d_val: int | None = None,
+class EHOCentral(SpanishAliases, nn.Module):
+    def __init__(self, domain, d: int = 48, n_slices: int = 12, hopfield_steps: int = 3, j_init: int = 4,
+                 j_max: int = 12, top_k: int = 2, memory: str = "full", d_val: int | None = None,
                  mpc_kwargs=None, ltm_kwargs=None, ecology: bool = True, core: str = "hopfield"):
-        """memory: "ninguna" | "episodica" | "completa" (episódica + neuronal + plasmodial).
-        core (v0.10.2): "hopfield" | "atencion" (transformador convencional) | "atencion_compartida"
-        (el mismo bloque en todos los pasos) | "ninguno". Las tres últimas son ablaciones del núcleo."""
+        """memory: "none" | "episodic" | "full" (episodic + neural + plasmodial).
+        core (v0.10.2): "hopfield" | "attention" (conventional transformer) | "shared_attention"
+        (the same block at every step) | "none". The last three are ablations of the core."""
         super().__init__()
-        self.dominio = dominio
-        dc, nf, ns = dominio.d_cond, dominio.n_fields, dominio.n_scalars
-        self.encoder = nn.Sequential(nn.Linear(dominio.d_point + dc, d), nn.GELU(), nn.Linear(d, d))
+        self.domain = domain
+        dc, nf, ns = domain.d_cond, domain.n_fields, domain.n_scalars
+        self.encoder = nn.Sequential(nn.Linear(domain.d_point + dc, d), nn.GELU(), nn.Linear(d, d))
         self.slicing = PhysicsSlicing(d, n_slices)
         self.core_kind = core
         if core == "hopfield":
             self.core = EnergyHopfieldCore(d, n_heads=4, d_head=12, n_patterns=32, steps=hopfield_steps, alpha=0.1)
-        elif core in ("atencion", "atencion_compartida"):
-            self.core = AttentionCore(d, n_heads=4, steps=hopfield_steps, compartido=core.endswith("compartida"))
-        elif core == "ninguno":
+        elif core in ("attention", "shared_attention"):
+            self.core = AttentionCore(d, n_heads=4, steps=hopfield_steps, shared=(core == "shared_attention"))
+        elif core == "none":
             self.core = IdentityCore(d)
         else:
-            raise ValueError(f"core desconocido: {core!r} (hopfield | atencion | atencion_compartida | ninguno)")
+            raise ValueError(f"unknown core: {core!r} (hopfield | attention | shared_attention | none)")
         self.pool = nn.Sequential(nn.Linear(d + dc, d), nn.GELU(), nn.Linear(d, d))
-        if dominio.expert == "sangre":
+        if domain.expert == "blood":
             factory = lambda: Expert(d, dc, nf)
         else:
             factory = lambda: GenericExpert(d, dc, nf, ns)
         self.moe = EcoMoE(d, dc, n_fields=nf, j_init=j_init, j_max=j_max, top_k=top_k, expert_factory=factory)
         self.use_ecology = ecology
         self.memory_mode = memory
-        if memory == "ninguna":
+        if memory == "none":
             self.memory = None
         else:
-            full = memory == "completa"
-            dv = d_val or dominio.n_scalars
+            full = memory == "full"
+            dv = d_val or domain.n_scalars
             self.memory = MemorySystem(d, dv, use_episodic=True, use_ltm=full, use_mpc=full,
                                        mpc_kwargs=mpc_kwargs, ltm_kwargs=ltm_kwargs)
-        # mapa de novedad: todos los agentes guardan "dónde han estado". Usa el espacio de claves de la
-        # memoria (proyectado y normalizado) si existe: separa lo nuevo mucho mejor que el estado crudo.
+        # novelty map: every agent stores "where it has been". It uses the memory's key space
+        # (projected and normalized) if it exists: it separates the new much better than the raw state.
         self.novelty_map = NoveltyMap(self.memory.key_proj[0].out_features if self.memory is not None else d,
                                       thresh=0.01)
 
@@ -74,8 +75,8 @@ class EHOCentral(nn.Module):
         return h_hat, pooled, energies
 
     def forward(self, batch, dense=False, return_energy=False, episodic_self=False, context=None):
-        """episodic_self: en entrenamiento, cada muestra lee de las DEMÁS muestras de su episodio.
-        context: lote etiquetado del mismo episodio para adaptación en uso (sin gradiente)."""
+        """episodic_self: in training, each sample reads from the OTHER samples of its episode.
+        context: labeled batch from the same episode for adaptation in use (no gradient)."""
         batch = to_device(batch, self.device)
         h_hat, pooled, energies = self.embed(batch, return_energy)
         pooled0 = pooled
@@ -84,57 +85,57 @@ class EHOCentral(nn.Module):
                 ep = batch["episode"]
                 mask = (ep.unsqueeze(1) == ep.unsqueeze(0)) & ~torch.eye(ep.numel(), dtype=torch.bool, device=ep.device)
                 if self.training:
-                    # tamaño de contexto variable (incluido 0) para que el modelo funcione con k = 0, 1, 2, ...
+                    # variable context size (including 0) so the model works with k = 0, 1, 2, ...
                     keep_p = torch.rand(ep.numel(), 1, device=ep.device)
                     keep_p = torch.where(torch.rand_like(keep_p) < 0.2, torch.zeros_like(keep_p), keep_p)
                     mask = mask & (torch.rand(mask.shape, device=ep.device) < keep_p)
-                m = self.memory.read(pooled, pooled, self.dominio.memory_values(batch), mask)
+                m = self.memory.read(pooled, pooled, self.domain.memory_values(batch), mask)
             elif context is not None:
                 context = to_device(context, self.device)
                 _, cp, _ = self.embed(context)
-                m = self.memory.read(pooled, cp, self.dominio.memory_values(context), None)
+                m = self.memory.read(pooled, cp, self.domain.memory_values(context), None)
             else:
                 m = self.memory.read(pooled)
             pooled = pooled + m
-        extra = batch.get(self.dominio.extra_key) if self.dominio.extra_key else None
+        extra = batch.get(self.domain.extra_key) if self.domain.extra_key else None
         fields, scal, pi, per_expert = self.moe(h_hat, pooled, batch["cond"], extra, dense=dense)
-        scal = self.dominio.postprocess(scal)
+        scal = self.domain.postprocess(scal)
         return {"fields": fields, "scalars": scal, "pi": pi, "pooled": pooled0,
                 "per_expert": per_expert, "energies": energies}
 
     @torch.no_grad()
     def energy_trace(self, batch):
-        """Energía del núcleo de Hopfield en cada paso DISCRETO para un lote (v0.9.6).
-        La prueba de energía decreciente vale en tiempo continuo; con paso finito α no hay cota. Esto
-        mide lo que pasa de verdad: devuelve las energías [pasos + 1, B] y la fracción de pasos en los
-        que la energía sube (violaciones). Úselo para reportar la distribución, no solo casos de prueba."""
+        """Energy of the Hopfield core at each DISCRETE step for a batch (v0.9.6).
+        The decreasing-energy proof holds in continuous time; with a finite step α there is no bound. This
+        measures what actually happens: it returns the energies [steps + 1, B] and the fraction of steps in
+        which the energy rises (violations). Use it to report the distribution, not just test cases."""
         if getattr(self, "core_kind", "hopfield") != "hopfield":
-            raise ValueError("energy_trace: solo el núcleo de Hopfield tiene energía")
+            raise ValueError("energy_trace: only the Hopfield core has an energy")
         batch = to_device(batch, self.device)
         x = torch.cat([batch["points"], batch["cond"].unsqueeze(1).expand(-1, batch["points"].shape[1], -1)], -1)
         z = self.slicing(self.encoder(x))[0] if isinstance(self.slicing(self.encoder(x)), tuple) else self.slicing(self.encoder(x))
         with torch.enable_grad():
             _, energies = self.core(z, return_energy=True)
-        if torch.is_tensor(energies):                 # el núcleo devuelve [B, pasos + 1]
+        if torch.is_tensor(energies):                 # the core returns [B, steps + 1]
             E = energies.reshape(energies.shape[0], -1).T
         else:
             E = torch.stack([e.reshape(-1) for e in energies])
-        sube = (E[1:] - E[:-1]) > 1e-6 * E.abs().clamp(min=1.0)[:-1]
-        return {"energias": E, "fraccion_violaciones": float(sube.float().mean()),
-                "aumento_maximo": float((E[1:] - E[:-1]).max())}
+        rises = (E[1:] - E[:-1]) > 1e-6 * E.abs().clamp(min=1.0)[:-1]
+        return {"energies": E, "violation_fraction": float(rises.float().mean()),
+                "max_increase": float((E[1:] - E[:-1]).max())}
 
     @torch.no_grad()
     def compact(self):
-        """Elimina del modelo los expertos extintos (v0.9). La ecología deja 2 de 6 especies, pero los
-        6 expertos seguían guardados: son el 92 % de los parámetros. Las predicciones no cambian (los
-        extintos tienen peso cero en el enrutador). Después de compactar no hay invasiones posibles:
-        úselo para guardar o desplegar, no a mitad de un entrenamiento con invasión."""
+        """Removes extinct experts from the model (v0.9). The ecology leaves 2 of 6 species, but all
+        6 experts were still stored: they are 92 % of the parameters. Predictions do not change (the
+        extinct ones have zero weight in the router). After compacting no invasions are possible:
+        use it to save or deploy, not midway through a training run with invasion."""
         moe = self.moe
         keep = torch.nonzero(moe.active).flatten()
         j = moe.active.numel()
         if keep.numel() == j:
             return 0
-        antes = sum(p.numel() for p in self.parameters())
+        before = sum(p.numel() for p in self.parameters())
         moe.experts = torch.nn.ModuleList([moe.experts[i] for i in keep.tolist()])
         moe.keys = torch.nn.Parameter(moe.keys.data[keep].clone())
         for name, buf in list(moe.named_buffers(recurse=False)):
@@ -143,14 +144,14 @@ class EHOCentral(nn.Module):
         for attr in ("j_max", "n_experts"):
             if hasattr(moe, attr):
                 setattr(moe, attr, int(keep.numel()))
-        return antes - sum(p.numel() for p in self.parameters())
+        return before - sum(p.numel() for p in self.parameters())
 
     def _map_key(self, pooled):
         return self.memory.key_proj(pooled) if self.memory is not None else pooled
 
     @torch.no_grad()
     def map_visit(self, batch):
-        """Registra en el mapa de novedad los estados visitados (no requiere etiquetas)."""
+        """Records the visited states in the novelty map (does not require labels)."""
         batch = to_device(batch, self.device)
         _, pooled, _ = self.embed(batch)
         return self.novelty_map.write(self._map_key(pooled))
@@ -163,23 +164,23 @@ class EHOCentral(nn.Module):
 
     @torch.no_grad()
     def consolidate(self, batch, pooled=None):
-        """Escribe ejemplos etiquetados en las memorias de largo plazo (neuronal y plasmodial)
-        y registra los estados en el mapa de novedad.
-        pooled (v0.9): estado global ya calculado en el paso hacia adelante del mismo lote; evita volver
-        a pasar por el núcleo de Hopfield (un tercio de los pasos por el núcleo en entrenamiento)."""
+        """Writes labeled examples into the long-term memories (neural and plasmodial)
+        and records the states in the novelty map.
+        pooled (v0.9): global state already computed in the forward pass of the same batch; avoids going
+        through the Hopfield core again (one third of the passes through the core in training)."""
         batch = to_device(batch, self.device)
         if pooled is None:
             _, pooled, _ = self.embed(batch)
         self.novelty_map.write(self._map_key(pooled))
         if self.memory is None:
             return {}
-        vals = self.dominio.memory_values(batch)
+        vals = self.domain.memory_values(batch)
         desc = self.memory.episode_descriptor(pooled, vals, batch["episode"]) if "episode" in batch else None
         return self.memory.write(pooled, vals, epi_desc=desc)
 
     @torch.no_grad()
     def novelty(self, batch, mode=None):
-        """mode: "coseno" | "resistencia" | None (el configurado en la memoria plasmodial)."""
+        """mode: "cosine" | "resistance" | None (the one configured in the plasmodial memory)."""
         batch = to_device(batch, self.device)
         _, pooled, _ = self.embed(batch)
         if self.memory is None:
@@ -188,8 +189,8 @@ class EHOCentral(nn.Module):
 
     @torch.no_grad()
     def representations(self, batch):
-        """Representaciones para comparar detectores de novedad en el mismo espacio:
-        pooled (estado global), key (clave de la memoria plasmodial) y map (clave del mapa de novedad)."""
+        """Representations to compare novelty detectors in the same space:
+        pooled (global state), key (plasmodial memory key) and map (novelty map key)."""
         batch = to_device(batch, self.device)
         h_hat, pooled, _ = self.embed(batch)
         out = {"pooled": pooled, "map": self._map_key(pooled), "tokens": h_hat}      # tokens: v0.10.3

@@ -1,0 +1,59 @@
+{
+ "domain": "blood",
+ "seed": 0,
+ "risk": 0.1,
+ "delta": 0.1,
+ "test_failure_rate": 0.20277777314186096,
+ "ms_per_colony_prediction": 38.51991922222201,
+ "methods": {
+  "std": {
+   "failure_auroc": 0.6042193690038662,
+   "aurc": 0.6116358637809753,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "mad": {
+   "failure_auroc": 0.5382082000859147,
+   "aurc": 0.6450690627098083,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "distance": {
+   "failure_auroc": 0.6075604983055701,
+   "aurc": 0.611923098564148,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "inspection": {
+   "failure_auroc": 0.7739248723211303,
+   "aurc": 0.5095697045326233,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "confidence": {
+   "failure_auroc": 0.7693427521359363,
+   "aurc": 0.5091164708137512,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "colony": {
+   "failure_auroc": 0.6719488329912653,
+   "aurc": 0.5429647564888,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "classifier": {
+   "failure_auroc": 0.7271251968879767,
+   "aurc": 0.5415807962417603,
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  }
+ }
+}

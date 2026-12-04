@@ -1,52 +1,52 @@
-"""Construcción de colmenas: varios modelos centrales DIVERSOS + inspección del sitio.
+"""Building colonies: several DIVERSE central models + site inspection.
 
-Sin diversidad, los agentes se equivocan juntos y el acuerdo no informa nada (pensamiento de
-grupo, observado en v0.2). La diversidad se introduce en cuatro ejes:
-    datos        cada agente ve un subconjunto distinto de episodios (bootstrap 80 %)
-    simulador    agentes entrenados con simuladores distintos (p. ej. Mirheo frente a HemoCell)
-    arquitectura número de rebanadas y ancho distintos
-    memoria      (v0.5) todos con memoria completa: la memoria plasmodial es la señal de novedad
+Without diversity, the agents are wrong together and agreement says nothing (groupthink,
+observed in v0.2). Diversity is introduced along four axes:
+    data         each agent sees a different subset of episodes (bootstrap 80 %)
+    simulator    agents trained with different simulators (e.g. Mirheo vs HemoCell)
+    architecture different number of slices and width
+    memory       (v0.5) all with full memory: the plasmodial memory is the novelty signal
 """
 import torch
 
 from .central import EHOCentral
 from .train_central import fit_central
-from .dominios.base import subset, split_episodes
+from .domains.base import subset, split_episodes
 
 ARCHS = [dict(n_slices=8, d=40), dict(n_slices=12, d=48), dict(n_slices=16, d=56), dict(n_slices=12, d=40)]
-# v0.9.4: la diversidad de arquitectura es un DESPLAZAMIENTO respecto a la configuración base
-# (modelo.d, modelo.n_slices). Con la base por defecto (48, 12) da exactamente ARCHS; con otra base la
-# respeta (antes, ARCHS reemplazaba en silencio lo configurado).
+# v0.9.4: architecture diversity is an OFFSET from the base configuration
+# (model.d, model.n_slices). With the default base (48, 12) it gives exactly ARCHS; with another base it
+# respects it (before, ARCHS silently replaced what was configured).
 ARCH_DELTAS = [dict(n_slices=-4, d=-8), dict(n_slices=0, d=0), dict(n_slices=4, d=8), dict(n_slices=0, d=-8)]
 
 
 def diverse_archs(base_d: int, base_slices: int):
     return [dict(n_slices=max(2, base_slices + x["n_slices"]), d=max(8, base_d + x["d"])) for x in ARCH_DELTAS]
-# v0.5: todos con memoria completa. Los agentes sin memoria plasmodial daban una señal de
-# novedad débil y dividían a la colmena (2 contra 2). La diversidad queda en datos,
-# simulador y arquitectura.
-MEMS = ["completa", "completa", "completa", "completa"]
+# v0.5: all with full memory. Agents without plasmodial memory gave a weak novelty
+# signal and split the colony (2 against 2). Diversity remains in data,
+# simulator and architecture.
+MEMS = ["full", "full", "full", "full"]
 
 
-def build_hive(dominios, train_sets, val, n_agents=4, diverse=True, epochs=30, d_val=2, seed=0,
+def build_hive(domains, train_sets, val, n_agents=4, diverse=True, epochs=30, d_val=2, seed=0,
                device="cpu", bootstrap=0.8, archs=None, model_kwargs=None, fit_kwargs=None, verbose=False):
-    """dominios / train_sets: listas (una por simulador); el agente a usa el índice a % len.
+    """domains / train_sets: lists (one per simulator); agent a uses index a % len.
 
-    diverse=False: todos con el mismo simulador (el primero), la misma arquitectura y memoria;
-    solo cambia la semilla (colmena homogénea, para comparar).
+    diverse=False: all with the same simulator (the first), the same architecture and memory;
+    only the seed changes (homogeneous colony, for comparison).
     """
     model_kwargs = dict(model_kwargs or {})
     explicit = archs is not None and len(archs) > 0
     if not explicit:
         archs = diverse_archs(model_kwargs.get("d", 48), model_kwargs.get("n_slices", 12)) if diverse else \
             [dict(d=model_kwargs.get("d", 48), n_slices=model_kwargs.get("n_slices", 12))]
-    mem_default = model_kwargs.pop("memory", "completa")
+    mem_default = model_kwargs.pop("memory", "full")
     fit_kwargs = {"eco_warmup": 5, **(fit_kwargs or {})}
     agents = []
     for a in range(n_agents):
         torch.manual_seed(1000 * seed + a)
-        i = a % len(dominios) if diverse else 0
-        dom, full = dominios[i], train_sets[i]
+        i = a % len(domains) if diverse else 0
+        dom, full = domains[i], train_sets[i]
         eps = full["episode"].unique()
         keep = eps[torch.randperm(eps.numel())[: int(bootstrap * eps.numel())]] if diverse else eps
         tr = subset(full, torch.nonzero(torch.isin(full["episode"], keep)).flatten())
@@ -56,21 +56,21 @@ def build_hive(dominios, train_sets, val, n_agents=4, diverse=True, epochs=30, d
         m = EHOCentral(dom, memory=mem, d_val=d_val, **kw).to(device)
         fit_central(m, tr, val, epochs=epochs, **fit_kwargs)
         if verbose:
-            print(f"  agente {a + 1}/{n_agents} listo ({getattr(dom, 'simulador', dom.name)}, {arch})", flush=True)
+            print(f"  agent {a + 1}/{n_agents} ready ({getattr(dom, 'simulator', dom.name)}, {arch})", flush=True)
         m.eval()
-        m.hive_info = {"simulador": getattr(dom, "simulador", dom.name), "memoria": mem, **arch}
-        m.init_kwargs = dict(memory=mem, d_val=d_val, **kw)       # v0.9.6: para reconstruirlo sin pickle
-        m.indice_dominio = i
+        m.hive_info = {"simulator": getattr(dom, "simulator", dom.name), "memory": mem, **arch}
+        m.init_kwargs = dict(memory=mem, d_val=d_val, **kw)       # v0.9.6: to rebuild it without pickle
+        m.domain_index = i
         agents.append(m)
     return agents
 
 
 @torch.no_grad()
 def context_inspection(agents, ctx) -> torch.Tensor:
-    """Error de inspección por agente [A]: cada medición del contexto se predice con TODAS las demás
-    (leave-one-out). v0.9.7: es la ÚNICA implementación, usada en calibración, evaluación y despliegue
-    (antes el despliegue usaba como mucho k_contexto auxiliares y la calibración todas: con 5 mediciones
-    la señal de confianza no era la misma que la certificada)."""
+    """Inspection error per agent [A]: each context measurement is predicted with ALL the others
+    (leave-one-out). v0.9.7: it is the ONLY implementation, used in calibration, evaluation and deployment
+    (before, deployment used at most k_context auxiliary ones and calibration all of them: with 5 measurements
+    the confidence signal was not the same as the certified one)."""
     n = int(ctx["episode"].numel())
     errs = []
     for m in agents:
@@ -86,11 +86,11 @@ def context_inspection(agents, ctx) -> torch.Tensor:
 
 @torch.no_grad()
 def predict_with_inspection(agents, ds, k=2, seed=0, return_episodes=False):
-    """Predicciones de consulta P [A,Bq,D], objetivos Y [Bq,D] y error de inspección CE [A,Bq]
-    (y, con return_episodes, el episodio de cada consulta [Bq]).
+    """Query predictions P [A,Bq,D], targets Y [Bq,D] and inspection error CE [A,Bq]
+    (and, with return_episodes, the episode of each query [Bq]).
 
-    Inspección del sitio: cada agente predice cada ejemplo de contexto usando los DEMÁS como
-    contexto; su error medio indica qué tan bien conoce este episodio (paciente, fluido).
+    Site inspection: each agent predicts each context example using the OTHERS as
+    context; its mean error indicates how well it knows this episode (patient, fluid).
     """
     ctx, qry = split_episodes(ds, k, seed)
     P, Y, CE, EP = [], [], [], []
@@ -111,8 +111,8 @@ def predict_with_inspection(agents, ds, k=2, seed=0, return_episodes=False):
 
 @torch.no_grad()
 def candidate_scores(agents, candidates, kappa: float = 1.0):
-    """Valor de simular cada candidato, por agente: novedad de su memoria + desacuerdo con la colmena.
-    Devuelve [A, C]. El desacuerdo es la distancia de la predicción del agente a la media de los demás."""
+    """Value of simulating each candidate, per agent: novelty of its memory + disagreement with the colony.
+    Returns [A, C]. The disagreement is the distance from the agent's prediction to the mean of the others."""
     nov = torch.stack([m.novelty(candidates).cpu() for m in agents])
     pred = torch.stack([m(candidates)["scalars"].cpu() for m in agents])          # [A,C,D]
     A = pred.shape[0]

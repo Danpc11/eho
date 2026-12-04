@@ -1,0 +1,80 @@
+{
+ "domain": "blood",
+ "seed": 0,
+ "budget_per_round": 4,
+ "rounds": 6,
+ "initial": {
+  "known_scalars": 0.046947306211222894,
+  "known_fields": 0.11694641248323023,
+  "new_scalars": 0.09790762315969914,
+  "new_fields": 0.19194080284796655
+ },
+ "strategies": {
+  "colony_v08": [
+   {
+    "round_no": -1,
+    "accumulated": 0,
+    "known_scalars": 0.046947306211222894,
+    "known_fields": 0.11694641248323023,
+    "new_scalars": 0.09790762315969914,
+    "new_fields": 0.19194080284796655
+   },
+   {
+    "round_no": 0,
+    "accumulated": 4,
+    "new_ones": 3,
+    "known_scalars": 0.042576117120916024,
+    "known_fields": 0.12393954757135361,
+    "new_scalars": 0.08810228249058127,
+    "new_fields": 0.1739370704162866
+   },
+   {
+    "round_no": 1,
+    "accumulated": 8,
+    "new_ones": 4,
+    "known_scalars": 0.03974485160142649,
+    "known_fields": 0.10904202802339569,
+    "new_scalars": 0.0787509057263378,
+    "new_fields": 0.15424311847891659
+   },
+   {
+    "round_no": 2,
+    "accumulated": 12,
+    "new_ones": 0,
+    "known_scalars": 0.04838441568426788,
+    "known_fields": 0.10790860850829631,
+    "new_scalars": 0.0795604856684804,
+    "new_fields": 0.17179475829470903
+   },
+   {
+    "round_no": 3,
+    "accumulated": 16,
+    "new_ones": 0,
+    "known_scalars": 0.03788894522585906,
+    "known_fields": 0.10341526533011347,
+    "new_scalars": 0.06407909537665546,
+    "new_fields": 0.16815063660033047
+   },
+   {
+    "round_no": 4,
+    "accumulated": 16,
+    "new_ones": 0,
+    "known_scalars": 0.03788894522585906,
+    "known_fields": 0.10341526533011347,
+    "new_scalars": 0.06407909537665546,
+    "new_fields": 0.16815063660033047
+   },
+   {
+    "round_no": 5,
+    "accumulated": 16,
+    "new_ones": 0,
+    "known_scalars": 0.03788894522585906,
+    "known_fields": 0.10341526533011347,
+    "new_scalars": 0.06407909537665546,
+    "new_fields": 0.16815063660033047
+   }
+  ]
+ },
+ "seconds": 167.2,
+ "exhausts_in_round": 2
+}

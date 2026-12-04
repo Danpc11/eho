@@ -1,0 +1,80 @@
+{
+ "domain": "burgers1d",
+ "seed": 0,
+ "budget_per_round": 4,
+ "rounds": 6,
+ "initial": {
+  "known_scalars": 0.3103280814830214,
+  "known_fields": 0.5056124175898731,
+  "new_scalars": 1.5215524951927364,
+  "new_fields": 4.393281619995832
+ },
+ "strategies": {
+  "colony_v08": [
+   {
+    "round_no": -1,
+    "accumulated": 0,
+    "known_scalars": 0.3103280814830214,
+    "known_fields": 0.5056124175898731,
+    "new_scalars": 1.5215524951927364,
+    "new_fields": 4.393281619995832
+   },
+   {
+    "round_no": 0,
+    "accumulated": 4,
+    "new_ones": 3,
+    "known_scalars": 0.2820858816849068,
+    "known_fields": 0.4848815677687526,
+    "new_scalars": 0.9581003992352635,
+    "new_fields": 3.552585327066481
+   },
+   {
+    "round_no": 1,
+    "accumulated": 8,
+    "new_ones": 4,
+    "known_scalars": 0.24963668989948928,
+    "known_fields": 0.4692057096399367,
+    "new_scalars": 0.7720699543133378,
+    "new_fields": 3.091533430851996
+   },
+   {
+    "round_no": 2,
+    "accumulated": 12,
+    "new_ones": 0,
+    "known_scalars": 0.2510459863115102,
+    "known_fields": 0.46845634654164314,
+    "new_scalars": 0.6421429112087935,
+    "new_fields": 2.462961034849286
+   },
+   {
+    "round_no": 3,
+    "accumulated": 16,
+    "new_ones": 0,
+    "known_scalars": 0.24806722812354565,
+    "known_fields": 0.4697260530665517,
+    "new_scalars": 0.5938396884594113,
+    "new_fields": 2.0040887789800763
+   },
+   {
+    "round_no": 4,
+    "accumulated": 16,
+    "new_ones": 0,
+    "known_scalars": 0.24806722812354565,
+    "known_fields": 0.4697260530665517,
+    "new_scalars": 0.5938396884594113,
+    "new_fields": 2.0040887789800763
+   },
+   {
+    "round_no": 5,
+    "accumulated": 16,
+    "new_ones": 0,
+    "known_scalars": 0.24806722812354565,
+    "known_fields": 0.4697260530665517,
+    "new_scalars": 0.5938396884594113,
+    "new_fields": 2.0040887789800763
+   }
+  ]
+ },
+ "seconds": 197.5,
+ "exhausts_in_round": 2
+}

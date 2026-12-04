@@ -1,9 +1,9 @@
-"""Núcleo de Hopfield con energía y memoria asociativa (sección 3).
+"""Hopfield core with energy and associative memory (section 3).
 
-- g = ∇L(z) con L convexo (normalización de capa con γ escalar > 0),
-  así H_L ⪰ 0 y la Proposición 1 (dE/dt ≤ 0) se cumple.
-- E = E_att (atención entre tokens) + E_mem (memoria asociativa).
-- Dinámica: z <- z - α ∂E/∂g, T pasos con pesos compartidos.
+- g = ∇L(z) with L convex (layer normalization with scalar γ > 0),
+  so H_L ⪰ 0 and Proposition 1 (dE/dt ≤ 0) holds.
+- E = E_att (attention between tokens) + E_mem (associative memory).
+- Dynamics: z <- z - α ∂E/∂g, T steps with shared weights.
 """
 import math
 import torch
@@ -14,10 +14,10 @@ import torch.nn.functional as F
 class EnergyLayerNorm(nn.Module):
     """g = γ (z - z̄)/sqrt(var + ε) + δ.
 
-    Es el gradiente de L(z) = γ·sqrt(d)·sqrt(Σ_i (z_i - z̄)² + d·ε) + δ·z,
-    que es convexo (norma de un mapa afín más un término lineal),
-    por eso su jacobiano H_L es simétrico y PSD.
-    γ es escalar y positivo (softplus) para preservar la convexidad.
+    It is the gradient of L(z) = γ·sqrt(d)·sqrt(Σ_i (z_i - z̄)² + d·ε) + δ·z,
+    which is convex (norm of an affine map plus a linear term),
+    hence its Jacobian H_L is symmetric and PSD.
+    γ is scalar and positive (softplus) to preserve convexity.
     """
 
     def __init__(self, d: int, eps: float = 1e-5):
@@ -37,11 +37,11 @@ class EnergyLayerNorm(nn.Module):
 
 
 class AssociativeMemory(nn.Module):
-    """Memoria clave-valor de simulaciones y fósiles.
+    """Key-value memory of simulations and fossils.
 
-    - read(q): regresión de Nadaraya-Watson V softmax(β K q).
-    - novelty(q): ν = -(1/β) log Σ_k exp(β ξ_k·q)  (alta = no visto).
-    - write / consolidate: escritura selectiva y fusión por k-medias.
+    - read(q): Nadaraya-Watson regression V softmax(β K q).
+    - novelty(q): ν = -(1/β) log Σ_k exp(β ξ_k·q)  (high = unseen).
+    - write / consolidate: selective writing and merging by k-means.
     """
 
     def __init__(self, d_key: int, d_val: int, capacity: int = 4096, beta: float = 4.0):
@@ -49,7 +49,7 @@ class AssociativeMemory(nn.Module):
         self.capacity, self.beta = capacity, beta
         self.register_buffer("keys", torch.zeros(0, d_key))
         self.register_buffer("vals", torch.zeros(0, d_val))
-        self.register_buffer("tags", torch.zeros(0, dtype=torch.long))  # 0 = simulación, 1 = fósil
+        self.register_buffer("tags", torch.zeros(0, dtype=torch.long))  # 0 = simulation, 1 = fossil
 
     def __len__(self):
         return self.keys.shape[0]
@@ -58,7 +58,7 @@ class AssociativeMemory(nn.Module):
         return F.normalize(x, dim=-1)
 
     def read(self, q):
-        """q: [B, d] -> (valores [B, d_val], pesos [B, K]) ; ceros si vacía."""
+        """q: [B, d] -> (values [B, d_val], weights [B, K]) ; zeros if empty."""
         if len(self) == 0:
             return q.new_zeros(q.shape[0], self.vals.shape[1]), None
         a = torch.softmax(self.beta * self._norm(q) @ self._norm(self.keys).T, dim=-1)
@@ -68,7 +68,7 @@ class AssociativeMemory(nn.Module):
         if len(self) == 0:
             return q.new_full((q.shape[0],), float("inf"))
         s = self.beta * self._norm(q) @ self._norm(self.keys).T
-        # normalizado para que ν ∈ [-1, 1 + log(K)/β]: 1 - max-sim aprox.
+        # normalized so that ν ∈ [-1, 1 + log(K)/β]: approx. 1 - max-sim.
         return -(torch.logsumexp(s, dim=-1) - math.log(len(self))) / self.beta
 
     @torch.no_grad()
@@ -82,7 +82,7 @@ class AssociativeMemory(nn.Module):
 
     @torch.no_grad()
     def consolidate(self, n_keep: int, iters: int = 10):
-        """Fusiona claves cercanas (k-medias); los fósiles se conservan intactos."""
+        """Merges nearby keys (k-means); fossils are kept intact."""
         fossil = self.tags == 1
         k, v = self.keys[~fossil], self.vals[~fossil]
         n_keep = max(1, min(n_keep - int(fossil.sum()), k.shape[0]))
@@ -106,14 +106,14 @@ class EnergyHopfieldCore(nn.Module):
         self.norm = EnergyLayerNorm(d)
         self.WQ = nn.Parameter(torch.randn(n_heads, d_head, d) / math.sqrt(d))
         self.WK = nn.Parameter(torch.randn(n_heads, d_head, d) / math.sqrt(d))
-        self.Xi = nn.Parameter(torch.randn(n_patterns, d) / math.sqrt(d))  # patrones aprendidos
+        self.Xi = nn.Parameter(torch.randn(n_patterns, d) / math.sqrt(d))  # learned patterns
         self.steps, self.alpha = steps, alpha
         self.beta = beta if beta is not None else 1.0 / math.sqrt(d_head)
         self.beta_xi = beta_xi
-        self.extra_keys: torch.Tensor | None = None  # claves de la memoria externa (opcional)
+        self.extra_keys: torch.Tensor | None = None  # keys of the external memory (optional)
 
     def energy(self, g: torch.Tensor) -> torch.Tensor:
-        """E(g) por muestra: [B]."""
+        """E(g) per sample: [B]."""
         B, M, _ = g.shape
         q = torch.einsum("hkd,bmd->bhmk", self.WQ, g)
         k = torch.einsum("hkd,bmd->bhmk", self.WK, g)
@@ -125,29 +125,29 @@ class EnergyHopfieldCore(nn.Module):
         e_mem = -(1.0 / self.beta_xi) * torch.logsumexp(self.beta_xi * g @ xi.T, dim=-1).sum(dim=1)
         return e_att + e_mem
 
-    step_mode = "fixed"          # "fixed" (v0.1-v0.9.6) | "armijo" (v0.9.7, solo en evaluación)
+    step_mode = "fixed"          # "fixed" (v0.1-v0.9.6) | "armijo" (v0.9.7, evaluation only)
 
     @torch.no_grad()
     def _armijo_step(self, z, v, E0, rho: float = 0.5, max_halvings: int = 20):
-        """Paso con descenso de energía GARANTIZADO por muestra (búsqueda por retroceso).
+        """Step with GUARANTEED energy descent per sample (backtracking line search).
 
-        La energía decrece en tiempo continuo; con paso fijo α no hay cota. Aquí, para cada muestra, se
-        prueba α, α ρ, α ρ², ... y se acepta el primer paso con E(z - α_j v) ≤ E(z). Si ninguno lo cumple
-        tras max_halvings reducciones, la muestra no se mueve. Así E_{t+1} ≤ E_t se cumple SIEMPRE por
-        construcción (propiedad verificable), a costa de evaluaciones extra de la energía. Solo en
-        evaluación: en entrenamiento se usa el paso fijo, que es diferenciable de extremo a extremo."""
+        The energy decreases in continuous time; with a fixed step α there is no bound. Here, for each sample,
+        α, α ρ, α ρ², ... are tried and the first step with E(z - α_j v) ≤ E(z) is accepted. If none satisfies it
+        after max_halvings reductions, the sample does not move. Thus E_{t+1} ≤ E_t ALWAYS holds by
+        construction (a verifiable property), at the cost of extra energy evaluations. Evaluation
+        only: training uses the fixed step, which is differentiable end to end."""
         alpha = torch.full((z.shape[0],) + (1,) * (z.dim() - 1), float(self.alpha), device=z.device, dtype=z.dtype)
         z_new = z - alpha * v
-        hecho = torch.zeros(z.shape[0], dtype=torch.bool, device=z.device)
+        done = torch.zeros(z.shape[0], dtype=torch.bool, device=z.device)
         for _ in range(max_halvings + 1):
             E1 = self.energy(self.norm(z_new))
             ok = E1 <= E0
-            hecho = hecho | ok
-            if bool(hecho.all()):
+            done = done | ok
+            if bool(done.all()):
                 break
-            alpha = torch.where(hecho.view(alpha.shape), alpha, alpha * rho)
-            z_new = torch.where(hecho.view(alpha.shape), z_new, z - alpha * v)
-        z_new = torch.where(hecho.view(alpha.shape), z_new, z)             # sin descenso posible: no moverse
+            alpha = torch.where(done.view(alpha.shape), alpha, alpha * rho)
+            z_new = torch.where(done.view(alpha.shape), z_new, z - alpha * v)
+        z_new = torch.where(done.view(alpha.shape), z_new, z)             # no descent possible: do not move
         return z_new.detach().requires_grad_(True)
 
     def forward(self, z: torch.Tensor, return_energy: bool = False):
@@ -174,19 +174,19 @@ class EnergyHopfieldCore(nn.Module):
 
 
 class AttentionCore(nn.Module):
-    """Núcleo de atención CONVENCIONAL sobre los estados rebanados (v0.10.2): la ablación del núcleo de
-    Hopfield. Misma interfaz que EnergyHopfieldCore (forward(z, return_energy), .norm, .steps), para que
-    todo lo demás del modelo (rebanado, memoria, ecología de expertos) quede idéntico.
+    """CONVENTIONAL attention core over the sliced states (v0.10.2): the ablation of the Hopfield
+    core. Same interface as EnergyHopfieldCore (forward(z, return_energy), .norm, .steps), so that
+    everything else in the model (slicing, memory, ecology of experts) stays identical.
 
-    Cada paso es un bloque de transformador con prenormalización: atención multicabeza entre estados y
-    una red por estado. compartido=True usa los mismos pesos en todos los pasos (recurrente, como el
-    núcleo de Hopfield); False (por defecto) da pesos propios a cada paso, que es lo habitual y lo que
-    usa Transolver: es la comparación más exigente para el núcleo de Hopfield. No tiene energía."""
+    Each step is a pre-norm transformer block: multi-head attention between states and
+    a per-state network. shared=True uses the same weights at every step (recurrent, like the
+    Hopfield core); False (default) gives each step its own weights, which is the usual choice and what
+    Transolver uses: it is the most demanding comparison for the Hopfield core. It has no energy."""
 
-    def __init__(self, d: int, n_heads: int = 4, steps: int = 3, compartido: bool = False):
+    def __init__(self, d: int, n_heads: int = 4, steps: int = 3, shared: bool = False):
         super().__init__()
         self.steps = steps
-        n = 1 if compartido else steps
+        n = 1 if shared else steps
         self.n1 = nn.ModuleList(nn.LayerNorm(d) for _ in range(n))
         self.att = nn.ModuleList(nn.MultiheadAttention(d, n_heads, batch_first=True) for _ in range(n))
         self.n2 = nn.ModuleList(nn.LayerNorm(d) for _ in range(n))
@@ -203,7 +203,7 @@ class AttentionCore(nn.Module):
 
 
 class IdentityCore(nn.Module):
-    """Sin núcleo: los estados rebanados pasan sin interactuar (ablación, v0.10.2)."""
+    """No core: the sliced states pass through without interacting (ablation, v0.10.2)."""
 
     def __init__(self, d: int):
         super().__init__()

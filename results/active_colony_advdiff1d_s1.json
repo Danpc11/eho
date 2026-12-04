@@ -1,0 +1,128 @@
+{
+ "domain": "advdiff1d",
+ "seed": 1,
+ "initial": {
+  "known_scalars": 0.11393080069683492,
+  "known_fields": 0.551537703955546,
+  "new_scalars": 0.6872947926167399,
+  "new_fields": 5.345051392912865
+ },
+ "strategies": {
+  "random": [
+   {
+    "known_scalars": 0.11830812005791813,
+    "known_fields": 0.49703520466573536,
+    "new_scalars": 0.7107342006638646,
+    "new_fields": 4.430012246593833,
+    "round_no": 0,
+    "simulations": 4,
+    "chosen_new": 1
+   },
+   {
+    "known_scalars": 0.10751042293850332,
+    "known_fields": 0.4814885756932199,
+    "new_scalars": 0.7070269205141813,
+    "new_fields": 4.559120379388332,
+    "round_no": 1,
+    "simulations": 4,
+    "chosen_new": 1
+   },
+   {
+    "known_scalars": 0.10890179983107373,
+    "known_fields": 0.47391777648590505,
+    "new_scalars": 0.6328596802777611,
+    "new_fields": 3.826755198650062,
+    "round_no": 2,
+    "simulations": 4,
+    "chosen_new": 1
+   }
+  ],
+  "average": [
+   {
+    "known_scalars": 0.10687740799039602,
+    "known_fields": 0.5025890078395605,
+    "new_scalars": 0.6315042992355302,
+    "new_fields": 3.7227619038894773,
+    "round_no": 0,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.10906987055204809,
+    "known_fields": 0.5031056588049978,
+    "new_scalars": 0.4657135138986632,
+    "new_fields": 1.8500288296490908,
+    "round_no": 1,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.10447276197373867,
+    "known_fields": 0.4847190931905061,
+    "new_scalars": 0.28394510329235345,
+    "new_fields": 1.3923718389123678,
+    "round_no": 2,
+    "simulations": 4,
+    "chosen_new": 4
+   }
+  ],
+  "colony": [
+   {
+    "known_scalars": 0.11827310646185651,
+    "known_fields": 0.5050215674564242,
+    "new_scalars": 0.529780195793137,
+    "new_fields": 3.5318170730024576,
+    "round_no": 0,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.11231267516268417,
+    "known_fields": 0.4806091047357768,
+    "new_scalars": 0.47342808672692627,
+    "new_fields": 3.7491672253236175,
+    "round_no": 1,
+    "simulations": 0,
+    "chosen_new": 0
+   },
+   {
+    "known_scalars": 0.11857541924109682,
+    "known_fields": 0.4833165598101914,
+    "new_scalars": 0.4547114346642047,
+    "new_fields": 2.720637316815555,
+    "round_no": 2,
+    "simulations": 0,
+    "chosen_new": 0
+   }
+  ],
+  "average_no_anchor": [
+   {
+    "known_scalars": 0.10815154970623553,
+    "known_fields": 0.532013263553381,
+    "new_scalars": 0.5281510754139163,
+    "new_fields": 3.0879530487582088,
+    "round_no": 0,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.11419903940986842,
+    "known_fields": 0.5333256274461746,
+    "new_scalars": 0.3626460496452637,
+    "new_fields": 2.0345739237964153,
+    "round_no": 1,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.1202548643341288,
+    "known_fields": 0.5114497465547174,
+    "new_scalars": 0.2800013091182336,
+    "new_fields": 1.2898972248658538,
+    "round_no": 2,
+    "simulations": 4,
+    "chosen_new": 3
+   }
+  ]
+ }
+}

@@ -1,0 +1,221 @@
+{
+ "domain": "blood",
+ "seed": 0,
+ "epochs": 25,
+ "rate": "cosine",
+ "models": {
+  "eho": {
+   "k=0": {
+    "fields_L2rel": 0.05088636465370655,
+    "scalars_MAE": 0.032460874101767935
+   },
+   "k=2": {
+    "fields_L2rel": 0.050768422782421115,
+    "scalars_MAE": 0.017317389864474536
+   },
+   "k=5": {
+    "fields_L2rel": 0.05073713159986905,
+    "scalars_MAE": 0.015136836469173432
+   },
+   "adaptation": "memory",
+   "parameters": 204347,
+   "training_seconds": 29.3,
+   "compact_parameters": 56297
+  },
+  "eho_attention_core": {
+   "k=0": {
+    "fields_L2rel": 0.05296830013394356,
+    "scalars_MAE": 0.04465232926110427
+   },
+   "k=2": {
+    "fields_L2rel": 0.05317311435937881,
+    "scalars_MAE": 0.03410770311951637
+   },
+   "k=5": {
+    "fields_L2rel": 0.05262741872242519,
+    "scalars_MAE": 0.03228017027888979
+   },
+   "adaptation": "memory",
+   "parameters": 255130,
+   "training_seconds": 28.1,
+   "compact_parameters": 107080
+  },
+  "eho_shared_attention": {
+   "k=0": {
+    "fields_L2rel": 0.05226297577222188,
+    "scalars_MAE": 0.030983769552161297
+   },
+   "k=2": {
+    "fields_L2rel": 0.0519601708650589,
+    "scalars_MAE": 0.016850562952458858
+   },
+   "k=5": {
+    "fields_L2rel": 0.05174937546253204,
+    "scalars_MAE": 0.014762096107006073
+   },
+   "adaptation": "memory",
+   "parameters": 217210,
+   "training_seconds": 32.5,
+   "compact_parameters": 69160
+  },
+  "eho_no_core": {
+   "k=0": {
+    "fields_L2rel": 0.07319414118925731,
+    "scalars_MAE": 0.02908546415468057
+   },
+   "k=2": {
+    "fields_L2rel": 0.07233860224485397,
+    "scalars_MAE": 0.011200225632637738
+   },
+   "k=5": {
+    "fields_L2rel": 0.0727944797703198,
+    "scalars_MAE": 0.010550865158438682
+   },
+   "adaptation": "memory",
+   "parameters": 198250,
+   "training_seconds": 41.4,
+   "compact_parameters": 50200
+  },
+  "eho_no_memory": {
+   "k=0": {
+    "fields_L2rel": 0.049055652072032295,
+    "scalars_MAE": 0.03361726567770044
+   },
+   "k=2": {
+    "fields_L2rel": 0.04640716850757599,
+    "scalars_MAE": 0.019960228949785233,
+    "seconds_per_episode": 0.8199494606500025,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "k=5": {
+    "fields_L2rel": 0.03814171233347484,
+    "scalars_MAE": 0.014315928571990558,
+    "seconds_per_episode": 1.028640258649989,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "adaptation": "ajuste fino",
+   "parameters": 191978,
+   "training_seconds": 36.4
+  },
+  "mlp_per_point": {
+   "k=0": {
+    "fields_L2rel": 0.053568268318971,
+    "scalars_MAE": 0.20872590591510137
+   },
+   "k=2": {
+    "fields_L2rel": 0.06380403190851211,
+    "scalars_MAE": 0.20091468036174776,
+    "seconds_per_episode": 0.2380903386999819,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "k=5": {
+    "fields_L2rel": 0.054782937041350774,
+    "scalars_MAE": 0.20399325149399894,
+    "seconds_per_episode": 0.375221435099985,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "adaptation": "ajuste fino",
+   "parameters": 117252,
+   "training_seconds": 26.2
+  },
+  "fno": {
+   "not_applicable": "FNO exige una malla 1D uniforme; el dominio 'sangre' es una nube de puntos"
+  },
+  "deeponet": {
+   "k=0": {
+    "fields_L2rel": 0.0888588381310304,
+    "scalars_MAE": 0.03315127505920827
+   },
+   "k=2": {
+    "fields_L2rel": 0.09102565288543701,
+    "scalars_MAE": 0.013425454255193472,
+    "seconds_per_episode": 0.1537482882000006,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "k=5": {
+    "fields_L2rel": 0.08741291484662465,
+    "scalars_MAE": 0.0063659432477184705,
+    "seconds_per_episode": 0.17511088255000118,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "adaptation": "ajuste fino",
+   "parameters": 57124,
+   "training_seconds": 10.0
+  },
+  "transolver": {
+   "k=0": {
+    "fields_L2rel": 0.04768199945489566,
+    "scalars_MAE": 0.03186865306148926
+   },
+   "k=2": {
+    "fields_L2rel": 0.05120502799749374,
+    "scalars_MAE": 0.015690224543213845,
+    "seconds_per_episode": 0.6030377424499989,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "k=5": {
+    "fields_L2rel": 0.04388368789638792,
+    "scalars_MAE": 0.007539287182901587,
+    "seconds_per_episode": 0.8014567495000051,
+    "hyperparameters": {
+     "steps": 30,
+     "lr": 0.001,
+     "mode": "everything"
+    }
+   },
+   "adaptation": "ajuste fino",
+   "parameters": 80827,
+   "training_seconds": 39.8
+  }
+ },
+ "seconds": 427.9,
+ "provenance": {
+  "version": "0.10.1",
+  "commit": "49a81a6668898d4c736b910eea66a5e8631fe780",
+  "unconfirmed_changes": true,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "f6eb23319229961200b4c80b6ca6e5b6738970ad89dfb5e18efdc903d4139d11",
+   "confirmed": false
+  },
+  "torch": "2.15.0+cu132",
+  "python": "3.13.18",
+  "device": "cpu",
+  "gpu": null,
+  "cpu_threads": 1,
+  "environment": {
+   "EHO_RATE": "cosine",
+   "EHO_RESULTS": "corridas/v0.10.2",
+   "EHO_DEVICE": "cpu"
+  },
+  "date_utc": "2026-12-02T18:07:45+00:00"
+ }
+}

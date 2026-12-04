@@ -1,0 +1,128 @@
+{
+ "domain": "blood",
+ "seed": 0,
+ "initial": {
+  "known_scalars": 0.022281813973677345,
+  "known_fields": 0.07612440356751904,
+  "new_scalars": 0.04831335262861103,
+  "new_fields": 0.14890859357547015
+ },
+ "strategies": {
+  "random": [
+   {
+    "known_scalars": 0.02526827518886421,
+    "known_fields": 0.06728142371866852,
+    "new_scalars": 0.04119515200727619,
+    "new_fields": 0.12250819499604404,
+    "round_no": 0,
+    "simulations": 4,
+    "chosen_new": 1
+   },
+   {
+    "known_scalars": 0.019992806533991825,
+    "known_fields": 0.06366688705747947,
+    "new_scalars": 0.03421326515672263,
+    "new_fields": 0.10720763739664108,
+    "round_no": 1,
+    "simulations": 4,
+    "chosen_new": 0
+   },
+   {
+    "known_scalars": 0.015862328647926915,
+    "known_fields": 0.058792742143850774,
+    "new_scalars": 0.03291702253045514,
+    "new_fields": 0.10343116690637544,
+    "round_no": 2,
+    "simulations": 4,
+    "chosen_new": 1
+   }
+  ],
+  "average": [
+   {
+    "known_scalars": 0.02610849226039136,
+    "known_fields": 0.063277828914579,
+    "new_scalars": 0.03491945368296001,
+    "new_fields": 0.099656336766202,
+    "round_no": 0,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.019582382497901563,
+    "known_fields": 0.05970318685285747,
+    "new_scalars": 0.03156865285563981,
+    "new_fields": 0.09114027163013816,
+    "round_no": 1,
+    "simulations": 4,
+    "chosen_new": 1
+   },
+   {
+    "known_scalars": 0.016880699047760572,
+    "known_fields": 0.059815367218106985,
+    "new_scalars": 0.02750559145351872,
+    "new_fields": 0.091281792614609,
+    "round_no": 2,
+    "simulations": 4,
+    "chosen_new": 3
+   }
+  ],
+  "colony": [
+   {
+    "known_scalars": 0.019482364325085655,
+    "known_fields": 0.06381979357684031,
+    "new_scalars": 0.036358475510496646,
+    "new_fields": 0.10561276157386601,
+    "round_no": 0,
+    "simulations": 3,
+    "chosen_new": 3
+   },
+   {
+    "known_scalars": 0.021911080344580114,
+    "known_fields": 0.05505187954986468,
+    "new_scalars": 0.036920801270753145,
+    "new_fields": 0.1051500533358194,
+    "round_no": 1,
+    "simulations": 0,
+    "chosen_new": 0
+   },
+   {
+    "known_scalars": 0.020045861805556342,
+    "known_fields": 0.05904254043707624,
+    "new_scalars": 0.03421941176929977,
+    "new_fields": 0.1211173286428675,
+    "round_no": 2,
+    "simulations": 0,
+    "chosen_new": 0
+   }
+  ],
+  "average_no_anchor": [
+   {
+    "known_scalars": 0.024864385559340008,
+    "known_fields": 0.0736860838951543,
+    "new_scalars": 0.03405325890344102,
+    "new_fields": 0.09913993970258161,
+    "round_no": 0,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.026578642580716405,
+    "known_fields": 0.05584032100159675,
+    "new_scalars": 0.03161708626430482,
+    "new_fields": 0.07711136597208679,
+    "round_no": 1,
+    "simulations": 4,
+    "chosen_new": 4
+   },
+   {
+    "known_scalars": 0.021476746085681953,
+    "known_fields": 0.06670018000295386,
+    "new_scalars": 0.033070974866859615,
+    "new_fields": 0.09139526635408401,
+    "round_no": 2,
+    "simulations": 4,
+    "chosen_new": 4
+   }
+  ]
+ }
+}

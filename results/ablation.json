@@ -1,0 +1,1097 @@
+[
+ {
+  "fields_L2rel": 0.053290025393168135,
+  "log_eta_MAE": 0.023658264875411988,
+  "cfl_MAE": 0.00747626115878423,
+  "model": "EHO full",
+  "n_train": 150,
+  "seed": 0,
+  "seconds": 21.6,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.7448961734771729,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.3411766290664673,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.7164851427078247,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.4277348518371582,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.5960988402366638,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.18626749515533447,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.1758863925933838,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -0.5916067361831665,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -0.5068702697753906,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.5641334652900696,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.5322725772857666,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.41701531410217285,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.6685997247695923,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.7860108613967896,
+    "admitted": false
+   }
+  ],
+  "calibration": [
+   0.3667691087568341,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.04681952158610026,
+  "log_eta_MAE": 0.028539619048436483,
+  "cfl_MAE": 0.012725389003753662,
+  "model": "no memory",
+  "n_train": 150,
+  "seed": 0,
+  "seconds": 20.5,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.406974196434021,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.56202232837677,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.8738701343536377,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.6063072681427002,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.11617457866668701,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.04463648796081543,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -0.5755417346954346,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -0.053232550621032715,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.4604185223579407,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.6852763891220093,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.6964681148529053,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.7447496652603149,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.47030043601989746,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.44257640838623047,
+    "admitted": false
+   }
+  ],
+  "calibration": [
+   0.0,
+   null
+  ]
+ },
+ {
+  "fields_L2rel": 0.10566755930582682,
+  "log_eta_MAE": 0.045748428106307984,
+  "cfl_MAE": 0.030319596926371258,
+  "model": "no ecology",
+  "n_train": 150,
+  "seed": 0,
+  "seconds": 9.4,
+  "parameters": 198507,
+  "species": 4,
+  "invasions": [],
+  "calibration": [
+   0.04104289092535185,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.0910961620012919,
+  "log_eta_MAE": 0.008892865280310313,
+  "cfl_MAE": 0.00463483934601148,
+  "model": "MLP base",
+  "n_train": 150,
+  "seed": 0,
+  "seconds": 1.0,
+  "parameters": 20932,
+  "species": null,
+  "invasions": [],
+  "calibration": null
+ },
+ {
+  "fields_L2rel": 0.07570686022440593,
+  "log_eta_MAE": 0.016614978909492494,
+  "cfl_MAE": 0.010113080342610678,
+  "model": "EHO full",
+  "n_train": 150,
+  "seed": 1,
+  "seconds": 22.0,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -0.5626673102378845,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.16598397493362427,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.39632344245910645,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.5000665187835693,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": 0.08411574363708496,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.16619688272476196,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.15784645080566406,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.2552614212036133,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.1608372926712036,
+    "admitted": true
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -0.4774353504180908,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -0.3985201120376587,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -0.036369383335113525,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -0.01484602689743042,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -0.06847387552261353,
+    "admitted": false
+   }
+  ],
+  "calibration": [
+   0.10909063910072281,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.053180114428202314,
+  "log_eta_MAE": 0.014340006907780966,
+  "cfl_MAE": 0.010186666647593181,
+  "model": "no memory",
+  "n_train": 150,
+  "seed": 1,
+  "seconds": 19.7,
+  "parameters": 198507,
+  "species": 3,
+  "invasions": [
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -0.754284679889679,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.1550205945968628,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.5983844995498657,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.08343178033828735,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.023679792881011963,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.12003189325332642,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -0.08414119482040405,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": -1.0209238529205322,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.3553696870803833,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.8725789785385132,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.2586688995361328,
+    "admitted": true
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -1.045836091041565,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -0.43459320068359375,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.5178173780441284,
+    "admitted": true
+   }
+  ],
+  "calibration": [
+   0.0,
+   null
+  ]
+ },
+ {
+  "fields_L2rel": 0.06287017504374186,
+  "log_eta_MAE": 0.01992728014787038,
+  "cfl_MAE": 0.010768330891927084,
+  "model": "no ecology",
+  "n_train": 150,
+  "seed": 1,
+  "seconds": 8.7,
+  "parameters": 198507,
+  "species": 4,
+  "invasions": [],
+  "calibration": [
+   0.07247194355033404,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.0923145039876302,
+  "log_eta_MAE": 0.007576808432737986,
+  "cfl_MAE": 0.004388457437356313,
+  "model": "MLP base",
+  "n_train": 150,
+  "seed": 1,
+  "seconds": 1.0,
+  "parameters": 20932,
+  "species": null,
+  "invasions": [],
+  "calibration": null
+ },
+ {
+  "fields_L2rel": 0.057533659140268964,
+  "log_eta_MAE": 0.01973875562349955,
+  "cfl_MAE": 0.007426683306694031,
+  "model": "EHO full",
+  "n_train": 150,
+  "seed": 2,
+  "seconds": 18.0,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.17218279838562012,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.10288631916046143,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.7000694870948792,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.2996889352798462,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.6383699178695679,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.46468520164489746,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.13195323944091797,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.317981481552124,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.3886680603027344,
+    "admitted": false
+   },
+   {
+    "parent": 2,
+    "mutant": 1,
+    "Lambda": 0.33505672216415405,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.9560184478759766,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.4960893392562866,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.32721006870269775,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 2,
+    "Lambda": -0.45540446043014526,
+    "admitted": false
+   }
+  ],
+  "calibration": [
+   0.1538953639108177,
+   [
+    4.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.039025883674621585,
+  "log_eta_MAE": 0.01484354813893636,
+  "cfl_MAE": 0.009735999405384064,
+  "model": "no memory",
+  "n_train": 150,
+  "seed": 2,
+  "seconds": 19.7,
+  "parameters": 198507,
+  "species": 3,
+  "invasions": [
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.46903908252716064,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.15461242198944092,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.20848572254180908,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.5764102935791016,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.3164701461791992,
+    "admitted": false
+   },
+   {
+    "parent": 2,
+    "mutant": 1,
+    "Lambda": 0.824112057685852,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.9615694284439087,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.7040759325027466,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.6120392084121704,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 2,
+    "Lambda": 0.9123035669326782,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -1.0480480194091797,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.5889346599578857,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.6652170419692993,
+    "admitted": false
+   },
+   {
+    "parent": 2,
+    "mutant": 1,
+    "Lambda": 0.14626872539520264,
+    "admitted": true
+   }
+  ],
+  "calibration": [
+   0.0,
+   null
+  ]
+ },
+ {
+  "fields_L2rel": 0.06281664530436198,
+  "log_eta_MAE": 0.026036582390467324,
+  "cfl_MAE": 0.008078279097874959,
+  "model": "no ecology",
+  "n_train": 150,
+  "seed": 2,
+  "seconds": 8.7,
+  "parameters": 198507,
+  "species": 4,
+  "invasions": [],
+  "calibration": [
+   0.15491639814241187,
+   [
+    4.0,
+    0.5
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.09256669521331787,
+  "log_eta_MAE": 0.00844657450914383,
+  "cfl_MAE": 0.003961189438899358,
+  "model": "MLP base",
+  "n_train": 150,
+  "seed": 2,
+  "seconds": 1.2,
+  "parameters": 20932,
+  "species": null,
+  "invasions": [],
+  "calibration": null
+ },
+ {
+  "fields_L2rel": 0.057687902450561525,
+  "log_eta_MAE": 0.020546759565671285,
+  "cfl_MAE": 0.007789996763070424,
+  "model": "EHO full",
+  "n_train": 600,
+  "seed": 0,
+  "seconds": 12.5,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -1.6980301141738892,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": 0.19315004348754883,
+    "admitted": true
+   },
+   {
+    "parent": 1,
+    "mutant": 2,
+    "Lambda": 0.09864616394042969,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.34403061866760254,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.19598042964935303,
+    "admitted": false
+   }
+  ],
+  "calibration": [
+   0.0,
+   null
+  ]
+ },
+ {
+  "fields_L2rel": 0.03857143084208171,
+  "log_eta_MAE": 0.01823546230792999,
+  "cfl_MAE": 0.007849032680193583,
+  "model": "no memory",
+  "n_train": 600,
+  "seed": 0,
+  "seconds": 13.5,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -1.5478196144104004,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.6518783569335938,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.12577509880065918,
+    "admitted": true
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -1.3695735931396484,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.330324649810791,
+    "admitted": true
+   }
+  ],
+  "calibration": [
+   0.0,
+   null
+  ]
+ },
+ {
+  "fields_L2rel": 0.04743334690729777,
+  "log_eta_MAE": 0.017961729566256204,
+  "cfl_MAE": 0.006761857271194458,
+  "model": "no ecology",
+  "n_train": 600,
+  "seed": 0,
+  "seconds": 9.8,
+  "parameters": 198507,
+  "species": 4,
+  "invasions": [],
+  "calibration": [
+   0.10384782503303425,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.08247666835784911,
+  "log_eta_MAE": 0.010529995759328207,
+  "cfl_MAE": 0.008971959451834361,
+  "model": "MLP base",
+  "n_train": 600,
+  "seed": 0,
+  "seconds": 1.6,
+  "parameters": 20932,
+  "species": null,
+  "invasions": [],
+  "calibration": null
+ },
+ {
+  "fields_L2rel": 0.04726207415262858,
+  "log_eta_MAE": 0.013347302079200745,
+  "cfl_MAE": 0.006550146738688151,
+  "model": "EHO full",
+  "n_train": 600,
+  "seed": 1,
+  "seconds": 12.4,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": -0.3853633403778076,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.28121477365493774,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.14075946807861328,
+    "admitted": true
+   },
+   {
+    "parent": 1,
+    "mutant": 0,
+    "Lambda": 0.08634471893310547,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.0893024206161499,
+    "admitted": true
+   }
+  ],
+  "calibration": [
+   0.25788501197394276,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.04912181854248047,
+  "log_eta_MAE": 0.03611681342124939,
+  "cfl_MAE": 0.0360782798131307,
+  "model": "no memory",
+  "n_train": 600,
+  "seed": 1,
+  "seconds": 14.4,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 3,
+    "mutant": 0,
+    "Lambda": 0.18113839626312256,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 2,
+    "Lambda": 0.08754730224609375,
+    "admitted": true
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": -0.5734840035438538,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.10361355543136597,
+    "admitted": false
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": 0.5858147740364075,
+    "admitted": true
+   }
+  ],
+  "calibration": [
+   0.0,
+   null
+  ]
+ },
+ {
+  "fields_L2rel": 0.04531659762064616,
+  "log_eta_MAE": 0.01921625812848409,
+  "cfl_MAE": 0.007838936050732931,
+  "model": "no ecology",
+  "n_train": 600,
+  "seed": 1,
+  "seconds": 11.7,
+  "parameters": 198507,
+  "species": 4,
+  "invasions": [],
+  "calibration": [
+   0.31029876722527727,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.08376716136932373,
+  "log_eta_MAE": 0.011954877376556396,
+  "cfl_MAE": 0.00486178974310557,
+  "model": "MLP base",
+  "n_train": 600,
+  "seed": 1,
+  "seconds": 1.6,
+  "parameters": 20932,
+  "species": null,
+  "invasions": [],
+  "calibration": null
+ },
+ {
+  "fields_L2rel": 0.04055360794067383,
+  "log_eta_MAE": 0.011045857667922973,
+  "cfl_MAE": 0.004437785595655441,
+  "model": "EHO full",
+  "n_train": 600,
+  "seed": 2,
+  "seconds": 14.0,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.6528842449188232,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 2,
+    "Lambda": 0.6429876089096069,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.7463805675506592,
+    "admitted": false
+   },
+   {
+    "parent": 2,
+    "mutant": 1,
+    "Lambda": 0.02500969171524048,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.906611442565918,
+    "admitted": false
+   }
+  ],
+  "calibration": [
+   0.2904850802978348,
+   [
+    16.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.029869862397511802,
+  "log_eta_MAE": 0.012638347744941712,
+  "cfl_MAE": 0.006944249173005422,
+  "model": "no memory",
+  "n_train": 600,
+  "seed": 2,
+  "seconds": 14.6,
+  "parameters": 198507,
+  "species": 2,
+  "invasions": [
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -0.8846210241317749,
+    "admitted": false
+   },
+   {
+    "parent": 3,
+    "mutant": 1,
+    "Lambda": 0.47358185052871704,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 2,
+    "Lambda": -0.7196556329727173,
+    "admitted": false
+   },
+   {
+    "parent": 1,
+    "mutant": 2,
+    "Lambda": 0.8204642534255981,
+    "admitted": true
+   },
+   {
+    "parent": 0,
+    "mutant": 1,
+    "Lambda": -1.1540671586990356,
+    "admitted": false
+   }
+  ],
+  "calibration": [
+   0.0,
+   null
+  ]
+ },
+ {
+  "fields_L2rel": 0.05243262926737467,
+  "log_eta_MAE": 0.011721110939979552,
+  "cfl_MAE": 0.006180481215318044,
+  "model": "no ecology",
+  "n_train": 600,
+  "seed": 2,
+  "seconds": 11.6,
+  "parameters": 198507,
+  "species": 4,
+  "invasions": [],
+  "calibration": [
+   0.24318540697656688,
+   [
+    32.0,
+    1.0
+   ]
+  ]
+ },
+ {
+  "fields_L2rel": 0.0878574800491333,
+  "log_eta_MAE": 0.006847533086935679,
+  "cfl_MAE": 0.00345689058303833,
+  "model": "MLP base",
+  "n_train": 600,
+  "seed": 2,
+  "seconds": 1.7,
+  "parameters": 20932,
+  "species": null,
+  "invasions": [],
+  "calibration": null
+ }
+]

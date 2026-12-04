@@ -1,0 +1,213 @@
+{
+ "domain": "burgers1d",
+ "seed": 1,
+ "risk": 0.1,
+ "delta": 0.1,
+ "test_failure_rate": 0.2666666805744171,
+ "ms_per_colony_prediction": 41.386154083333324,
+ "methods": {
+  "std": {
+   "failure_auroc": 0.7365845959595959,
+   "aurc": 0.6407303214073181,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.8277778029441833,
+     "true_risk": 0.20469798147678375
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 1.0,
+     "true_risk": 0.2666666805744171
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "mad": {
+   "failure_auroc": 0.6631944444444444,
+   "aurc": 0.709254264831543,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.3": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9916666746139526,
+     "true_risk": 0.26050421595573425
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "distance": {
+   "failure_auroc": 0.7383601641414141,
+   "aurc": 0.6359328031539917,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.8388888835906982,
+     "true_risk": 0.20860926806926727
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 0.9972222447395325,
+     "true_risk": 0.2646239697933197
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "inspection": {
+   "failure_auroc": 0.5767045454545454,
+   "aurc": 0.8308287858963013,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.3": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 1.0,
+     "true_risk": 0.2666666805744171
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "confidence": {
+   "failure_auroc": 0.5693655303030303,
+   "aurc": 0.8408372402191162,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.3": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 1.0,
+     "true_risk": 0.2666666805744171
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "colony": {
+   "failure_auroc": 0.6827256944444444,
+   "aurc": 0.6824716925621033,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.3": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 1.0,
+     "true_risk": 0.2666666805744171
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  },
+  "classifier": {
+   "failure_auroc": 0.7316919191919192,
+   "aurc": 0.6450821757316589,
+   "by_risk": {
+    "0.1": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.2": {
+     "certificate": false,
+     "coverage": 0.0,
+     "true_risk": NaN
+    },
+    "0.3": {
+     "certificate": true,
+     "coverage": 0.7944444417953491,
+     "true_risk": 0.18881118297576904
+    },
+    "0.4": {
+     "certificate": true,
+     "coverage": 1.0,
+     "true_risk": 0.2666666805744171
+    }
+   },
+   "certificate": false,
+   "certified_coverage": 0.0,
+   "true_risk": NaN
+  }
+ }
+}

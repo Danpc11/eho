@@ -1,7 +1,7 @@
-"""Inferencia inversa por flow matching (sección 7).
+"""Inverse inference by flow matching (section 7).
 
 θ_t = (1-t) θ_0 + t θ_1,  θ_0 ~ N(0, I),  L = E || v(θ_t, t, x) - (θ_1 - θ_0) ||².
-Muestreo integrando dθ/dt = v(θ, t, x) de t=0 a 1. Calibración con SBC.
+Sampling by integrating dθ/dt = v(θ, t, x) from t=0 to 1. Calibration with SBC.
 """
 import torch
 import torch.nn as nn
@@ -27,7 +27,7 @@ class FlowMatchingPosterior(nn.Module):
 
     @torch.no_grad()
     def sample(self, x, n_samples: int = 256, steps: int = 64):
-        """x: [d_x] o [1, d_x] -> muestras [n_samples, d_theta] (RK2/Heun)."""
+        """x: [d_x] or [1, d_x] -> samples [n_samples, d_theta] (RK2/Heun)."""
         x = x.view(1, -1).expand(n_samples, -1)
         th = torch.randn(n_samples, self.d_theta, device=x.device)
         h = 1.0 / steps
@@ -41,11 +41,11 @@ class FlowMatchingPosterior(nn.Module):
 
 @torch.no_grad()
 def sbc_ranks(posterior, prior_sampler, simulator, n_trials: int = 200, n_samples: int = 99):
-    """Calibración basada en simulación: rangos uniformes <=> posterior calibrada."""
+    """Simulation-based calibration: uniform ranks <=> calibrated posterior."""
     ranks = []
     for _ in range(n_trials):
         th = prior_sampler(1)
         x = simulator(th)
         s = posterior.sample(x, n_samples)
         ranks.append((s < th).sum(0))
-    return torch.stack(ranks)            # [n_trials, d_theta], valores en 0..n_samples
+    return torch.stack(ranks)            # [n_trials, d_theta], values in 0..n_samples

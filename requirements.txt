@@ -3,4 +3,4 @@ numpy>=1.26
 scipy>=1.11
 pyyaml>=6
 pytest>=7
-h5py>=3.9      # opcional: PDEBench y The Well
+h5py>=3.9      # optional: PDEBench and The Well

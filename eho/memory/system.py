@@ -1,16 +1,16 @@
-"""Sistema de memoria de tres partes (sistemas complementarios de aprendizaje).
+"""Three-part memory system (complementary learning systems).
 
-| Memoria            | Escala de tiempo | Qué guarda                     | Cómo aprende                  |
+| Memory             | Time scale       | What it stores                 | How it learns                 |
 |--------------------|------------------|--------------------------------|-------------------------------|
-| Episódica          | una consulta     | ejemplos etiquetados recientes | atención (Hopfield), sin pesos |
-| Neuronal (Titans)  | minutos-horas    | asociaciones clave → resultado | gradiente interno + sorpresa  |
-| Plasmodial (MPC)   | días-semanas     | rutas y regiones consolidadas  | adaptación local tipo Physarum|
-| Pesos del modelo   | épocas           | la física general              | retropropagación              |
+| Episodic           | one query        | recent labeled examples        | attention (Hopfield), no weights |
+| Neural (Titans)    | minutes-hours    | key → outcome associations     | internal gradient + surprise  |
+| Plasmodial (MPC)   | days-weeks       | consolidated routes and regions | Physarum-like local adaptation|
+| Model weights      | epochs           | the general physics            | backpropagation               |
 
-Los VALORES guardados son resultados observados (estandarizados), no representaciones
-aprendidas, para que no se vuelvan obsoletos cuando el modelo sigue entrenando.
-La salida del sistema empieza en cero (capa final inicializada en cero): sin memoria,
-el modelo se comporta igual que antes.
+The stored VALUES are observed outcomes (standardized), not learned
+representations, so that they do not become stale while the model keeps training.
+The system's output starts at zero (final layer initialized to zero): without memory,
+the model behaves the same as before.
 """
 import torch
 import torch.nn as nn
@@ -21,12 +21,12 @@ from .plasmodial import PlasmodialMemory
 
 
 class EpisodicContext(nn.Module):
-    """Lectura en contexto: atención de las consultas sobre ejemplos etiquetados (Hopfield moderno).
+    """In-context reading: attention of the queries over labeled examples (modern Hopfield).
 
-    Cada ejemplo de contexto se codifica JUNTO con su condición, r_c = MLP([k_c, y_c]), como en
-    los procesos neuronales atentos: así el modelo aprende qué dice un resultado sobre los
-    parámetros ocultos dada la condición en que se midió. El codificador se aplica en cada
-    lectura, de modo que nunca queda obsoleto.
+    Each context example is encoded TOGETHER with its condition, r_c = MLP([k_c, y_c]), as in
+    attentive neural processes: in this way the model learns what an outcome says about the
+    hidden parameters given the condition under which it was measured. The encoder is applied at every
+    read, so it never becomes stale.
     """
 
     def __init__(self, d_key: int, d_val: int = 0, d_enc: int = 32):
@@ -36,13 +36,13 @@ class EpisodicContext(nn.Module):
         self.enc = nn.Sequential(nn.Linear(d_key + d_val, 64), nn.GELU(), nn.Linear(64, d_enc)) if d_val else None
 
     def forward(self, q, ck, cv, mask=None):
-        """q [B,dk]; ck [C,dk]; cv [C,dv]; mask [B,C] (True = permitido).
+        """q [B,dk]; ck [C,dk]; cv [C,dv]; mask [B,C] (True = allowed).
 
-        Devuelve lectura [B,dv] y confianza [B] (máxima similitud permitida; 0 si no hay contexto).
+        Returns the read [B,dv] and confidence [B] (maximum allowed similarity; 0 if there is no context).
         """
         if ck is None or ck.shape[0] == 0:
             return q.new_zeros(q.shape[0], self.d_enc if self.enc is not None else 1), q.new_zeros(q.shape[0])
-        s = F.normalize(q, dim=-1) @ F.normalize(ck, dim=-1).T                # coseno [B,C]
+        s = F.normalize(q, dim=-1) @ F.normalize(ck, dim=-1).T                # cosine [B,C]
         logits = self.log_beta.exp() * s
         if mask is not None:
             logits = logits.masked_fill(~mask, float("-inf"))
@@ -57,9 +57,9 @@ class EpisodicContext(nn.Module):
 class MemorySystem(nn.Module):
     def __init__(self, d: int, d_val: int, d_key: int = 32, use_episodic=True, use_ltm=True, use_mpc=True,
                  mpc_kwargs=None, ltm_kwargs=None, episode_indexed: bool = True):
-        """episode_indexed: las claves de las memorias de largo plazo combinan la entrada con el
-        descriptor del episodio (lectura episódica del contexto). Sin él, esas memorias solo ven la
-        condición visible y no pueden distinguir pacientes con parámetros ocultos distintos."""
+        """episode_indexed: the keys of the long-term memories combine the input with the
+        episode descriptor (episodic reading of the context). Without it, those memories only see the
+        visible condition and cannot distinguish patients with different hidden parameters."""
         super().__init__()
         self.key_proj = nn.Sequential(nn.Linear(d, d_key), nn.LayerNorm(d_key))
         self.d_enc = 32
@@ -74,11 +74,11 @@ class MemorySystem(nn.Module):
         nn.init.zeros_(self.fuse[-1].weight)
         nn.init.zeros_(self.fuse[-1].bias)
         self.d_val = d_val
-        # estadísticas para estandarizar valores (resultados observados)
+        # statistics to standardize values (observed outcomes)
         self.register_buffer("v_mean", torch.zeros(d_val))
         self.register_buffer("v_std", torch.ones(d_val))
         self.register_buffer("v_count", torch.zeros(()))
-        self.context_keys = None      # memoria episódica explícita (adaptación en uso)
+        self.context_keys = None      # explicit episodic memory (adaptation in use)
         self.context_vals = None
 
     @property
@@ -97,11 +97,11 @@ class MemorySystem(nn.Module):
         return ((v - self.v_mean) / self.v_std.clamp(min=0.05)).clamp(-10.0, 10.0)
 
     def read(self, pooled, ctx_pooled=None, ctx_vals=None, ctx_mask=None):
-        """Devuelve el vector de memoria [B, d] para sumar al estado del modelo."""
+        """Returns the memory vector [B, d] to add to the model state."""
         q = self.key_proj(pooled)
         B, dv = q.shape[0], self.d_val
         parts = []
-        # episódica: contexto del lote (entrenamiento) o contexto explícito (uso)
+        # episodic: batch context (training) or explicit context (use)
         if self.episodic is not None:
             mask = ctx_mask
             if ctx_pooled is not None:
@@ -119,7 +119,7 @@ class MemorySystem(nn.Module):
             r_epi = q.new_zeros(B, self.d_enc)
             parts += [r_epi, q.new_zeros(B, 1)]
         kl = self.long_key(q, r_epi)
-        # neuronal de largo plazo
+        # long-term neural
         if self.ltm is not None and int(self.ltm.n_writes) > 0:
             parts += [self.ltm.read(kl), q.new_ones(B, 1)]
         else:
@@ -133,7 +133,7 @@ class MemorySystem(nn.Module):
         return self.fuse(torch.cat(parts, -1))
 
     def long_key(self, q, r_epi=None):
-        """Clave de las memorias de largo plazo: entrada + descriptor del episodio."""
+        """Key of the long-term memories: input + episode descriptor."""
         if self.ltm_key is None:
             return q
         if r_epi is None:
@@ -142,7 +142,7 @@ class MemorySystem(nn.Module):
 
     @torch.no_grad()
     def episode_descriptor(self, pooled, vals, episode):
-        """Descriptor de cada muestra a partir de las DEMÁS muestras de su episodio."""
+        """Descriptor of each sample from the OTHER samples of its episode."""
         if self.episodic is None:
             return None
         k = self.key_proj(pooled)
@@ -153,24 +153,24 @@ class MemorySystem(nn.Module):
 
     @torch.no_grad()
     def write(self, pooled, vals, epi_desc=None):
-        """Consolida ejemplos etiquetados en las memorias de largo plazo (ignora lotes no finitos)."""
+        """Consolidates labeled examples into the long-term memories (ignores non-finite batches)."""
         if not (torch.isfinite(pooled).all() and torch.isfinite(vals).all()):
-            return {"omitido": True}
+            return {"omitted": True}
         self._update_stats(vals)
         q = self.key_proj(pooled)
         k = self.long_key(q, epi_desc)
-        pos = self.long_key(q, None)                 # v0.7: posición sin contexto, para la novedad
+        pos = self.long_key(q, None)                 # v0.7: position without context, for novelty
         v = self.standardize(vals)
         info = {}
         if self.ltm is not None:
-            info["sorpresa"] = self.ltm.write(k, v)
+            info["surprise"] = self.ltm.write(k, v)
         if self.mpc is not None:
             info.update(self.mpc.write(k, v, pos=pos))
         return info
 
     @torch.no_grad()
     def set_context(self, pooled, vals):
-        """Adaptación en uso: fija ejemplos etiquetados como contexto episódico (sin gradiente)."""
+        """Adaptation in use: sets labeled examples as episodic context (no gradient)."""
         self.context_keys = self.key_proj(pooled)
         self.context_vals = self.standardize(vals)
 
@@ -179,13 +179,13 @@ class MemorySystem(nn.Module):
 
     @torch.no_grad()
     def novelty(self, pooled, mode=None):
-        """Novedad estructural (memoria plasmodial) de la entrada, sin contexto.
-        mode: "coseno" | "resistencia" | None (el de la memoria)."""
+        """Structural novelty (plasmodial memory) of the input, without context.
+        mode: "cosine" | "resistance" | None (the memory's own)."""
         q = self.long_key(self.key_proj(pooled))
         if self.mpc is not None and len(self.mpc) > 0:
             return self.mpc.novelty(q, mode)
         return torch.ones(q.shape[0], device=q.device)
 
     def novelty_key(self, pooled):
-        """La clave en la que vive la memoria plasmodial (para comparar detectores en el MISMO espacio)."""
+        """The key in which the plasmodial memory lives (to compare detectors in the SAME space)."""
         return self.long_key(self.key_proj(pooled))
