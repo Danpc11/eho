@@ -134,8 +134,9 @@ Sintético, 10 agentes, 10 semillas por dominio (`RESULTADOS.md`, v0.10.4):
 - La memoria con campos observados es la mejor predicción en lo conocido en los tres dominios.
 - Su certificado es válido y cubre mucho más que el de la colmena; fuera de dominio no protege, y para eso
   está la regla compuesta: en sangre baja el riesgo de una población mezclada de 0.07 a 0.01 (piloto).
-- En los dominios de EDP no se puede certificar con la tolerancia propuesta: la confianza no ordena bien
-  los errores del EHO dentro de dominio. Siguiente paso: FNO como predictor base.
+- En los dominios de EDP casi no se puede certificar con la tolerancia propuesta. Con FNO como predictor
+  base (`modelo.predictor: fno`), Burgers baja de 33 % a 13 % de fallos y certifica por primera vez (7 % de
+  cobertura, piloto); advección-difusión no mejora con FNO ni con Transolver.
 
 ## Reproducir los experimentos
 

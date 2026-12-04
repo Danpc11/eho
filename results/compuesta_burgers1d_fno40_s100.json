@@ -1,0 +1,343 @@
+{
+ "dominio": "burgers1d",
+ "semilla": 100,
+ "epocas": 40,
+ "agentes": 10,
+ "k": 2,
+ "predictor": "fno",
+ "tolerancia_absoluta": [
+  0.17,
+  0.3
+ ],
+ "riesgo": 0.1,
+ "delta": 0.1,
+ "prerregistro_confirmado": false,
+ "huella_prerregistro": "f0b3fe90da1a04c211a28e2c994f8ada3b7fb51c07a286fd29b2361900c44f6f",
+ "poblacion": {
+  "conocido": 48,
+  "visible": 16,
+  "oculto": 16
+ },
+ "fallo_memoria_por_tolerancia": {
+  "conocido": {
+   "0.125": 0.4791666567325592,
+   "0.25": 0.1458333283662796,
+   "0.5": 0.0
+  },
+  "visible": {
+   "0.125": 1.0,
+   "0.25": 0.9375,
+   "0.5": 0.75
+  },
+  "oculto": {
+   "0.125": 0.875,
+   "0.25": 0.6875,
+   "0.5": 0.3125
+  }
+ },
+ "decisiones": {
+  "memoria": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.20499999821186066
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1666666716337204,
+     "alarma_centinela": null
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.9375,
+     "alarma_centinela": null
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.6875,
+     "alarma_centinela": null
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.565625011920929,
+    "visible": 0.6000000238418579,
+    "oculto": 0.6727272868156433,
+    "mezcla": 0.6361892819404602
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.42500001192092896
+   }
+  },
+  "memoria+ensamble": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.20499999821186066
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1666666716337204,
+     "alarma_centinela": null
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.9375,
+     "alarma_centinela": null
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.6875,
+     "alarma_centinela": null
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.6031249761581421,
+    "visible": 0.20000000298023224,
+    "oculto": 0.5272727012634277,
+    "mezcla": 0.594629168510437
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.42500001192092896
+   }
+  },
+  "compuesta": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.20499999821186066
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1666666716337204,
+     "alarma_centinela": 0.0416666679084301
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.9375,
+     "alarma_centinela": 1.0
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.6875,
+     "alarma_centinela": 0.8125
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.528124988079071,
+    "visible": 0.5,
+    "oculto": 0.800000011920929,
+    "mezcla": 0.8375959396362305
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.42500001192092896
+   }
+  },
+  "compuesta+ensamble": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.20499999821186066
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1666666716337204,
+     "alarma_centinela": 0.0416666679084301
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.9375,
+     "alarma_centinela": 1.0
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.6875,
+     "alarma_centinela": 0.8125
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.5625,
+    "visible": 0.5,
+    "oculto": 0.800000011920929,
+    "mezcla": 0.8465473055839539
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.42500001192092896
+   }
+  },
+  "memoria+contexto": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.20499999821186066
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1666666716337204,
+     "alarma_centinela": null
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.9375,
+     "alarma_centinela": null
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.6875,
+     "alarma_centinela": null
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.46875,
+    "visible": 0.8666666746139526,
+    "oculto": 0.8363636136054993,
+    "mezcla": 0.8427109718322754
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.42500001192092896
+   }
+  },
+  "compuesta+contexto": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.20499999821186066
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1666666716337204,
+     "alarma_centinela": 0.0416666679084301
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.9375,
+     "alarma_centinela": 1.0
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.6875,
+     "alarma_centinela": 0.8125
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.46875,
+    "visible": 0.5,
+    "oculto": 0.800000011920929,
+    "mezcla": 0.8190537095069885
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.42500001192092896
+   }
+  },
+  "colmena": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 15,
+    "certificado": false
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.875
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.875
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0
+    }
+   }
+  }
+ },
+ "segundos": 350.4,
+ "procedencia": {
+  "version": "0.10.4",
+  "commit": "a2eda80e14322040089d4f3a42d1d8415d3f7edf",
+  "cambios_sin_confirmar": true,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f0b3fe90da1a04c211a28e2c994f8ada3b7fb51c07a286fd29b2361900c44f6f",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "dispositivo": "auto",
+  "gpu": null,
+  "hilos_cpu": 8,
+  "entorno": {
+   "EHO_PREDICTOR": "fno",
+   "EHO_HILOS": "8",
+   "EHO_TASA": "constante",
+   "EHO_RESULTADOS": "corridas/piloto-fno40-v0.10.4",
+   "EHO_AGENTES": "10"
+  },
+  "fecha_utc": "2026-12-03T23:55:16+00:00"
+ }
+}

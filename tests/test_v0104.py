@@ -166,3 +166,31 @@ def test_context_signal_inflates_uncertainty_and_is_certified(gemelo):
     r = g.predecir_bayes(q, c)
     assert (r["desviacion"] >= base - 1e-6).all() and r["sorpresa_contexto"] > 0
     assert torch.allclose(r["desviacion"], inflar_por_contexto(base, r["sorpresa_contexto"]))
+
+
+# ------------------------------------------------------------------ predictor base configurable
+@pytest.mark.parametrize("predictor", ["fno", "deeponet"])
+def test_operator_predictor_full_system_and_safe_save(predictor, tmp_path):
+    from eho import Gemelo
+    from eho.operadores import Operador
+    cfg = {**CFG, "dominio": {**CFG["dominio"], "nombre": "burgers1d", "regimenes": ["viscoso", "poco_viscoso"],
+                              "episodios_validacion": 20},
+           "modelo": {"predictor": predictor}, "colmena": {"n_agentes": 2, "riesgo": 0.2}}
+    g = Gemelo.desde_config(cfg).entrenar(verbose=False)
+    assert all(isinstance(a, Operador) for a in g.agentes) and g.valor is None
+    g.ajustar_memoria_bayesiana(r=3, pasos=30)
+    g.calibrar_bayes(protocolos=[2], senal="bayes+contexto", compuesto=True)
+    g.calibrar_centinela_bayes(alpha=0.1)
+    ep = g.dominio_variante(0).generate(1, 8, "intermedio", seed=5)
+    q, c = {k: v[2:] for k, v in ep.items()}, {k: v[:2] for k, v in ep.items()}
+    r = g.predecir_bayes(q, c)
+    assert r["campos"].shape == q["fields"].shape and r["compuesto"]
+    with pytest.raises(RuntimeError, match="EHO"):
+        g.proponer(ep)
+    with pytest.raises(RuntimeError, match="predictor base"):
+        g.incorporar(ep)
+    g.guardar(tmp_path / "m.eho", modo="despliegue")                     # formato seguro, sin pickle
+    h = Gemelo.cargar(tmp_path / "m.eho")
+    r2 = h.predecir_bayes(q, c)
+    assert torch.allclose(r["escalares"], r2["escalares"], atol=1e-5) and torch.equal(r["aceptado"], r2["aceptado"])
+    assert h.cfg.modelo.predictor == predictor

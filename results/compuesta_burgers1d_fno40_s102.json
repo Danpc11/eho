@@ -1,0 +1,343 @@
+{
+ "dominio": "burgers1d",
+ "semilla": 102,
+ "epocas": 40,
+ "agentes": 10,
+ "k": 2,
+ "predictor": "fno",
+ "tolerancia_absoluta": [
+  0.17,
+  0.3
+ ],
+ "riesgo": 0.1,
+ "delta": 0.1,
+ "prerregistro_confirmado": false,
+ "huella_prerregistro": "f0b3fe90da1a04c211a28e2c994f8ada3b7fb51c07a286fd29b2361900c44f6f",
+ "poblacion": {
+  "conocido": 48,
+  "visible": 16,
+  "oculto": 16
+ },
+ "fallo_memoria_por_tolerancia": {
+  "conocido": {
+   "0.125": 0.5,
+   "0.25": 0.1875,
+   "0.5": 0.0416666679084301
+  },
+  "visible": {
+   "0.125": 1.0,
+   "0.25": 1.0,
+   "0.5": 0.875
+  },
+  "oculto": {
+   "0.125": 1.0,
+   "0.25": 0.8125,
+   "0.5": 0.1875
+  }
+ },
+ "decisiones": {
+  "memoria": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.17749999463558197
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1875,
+     "alarma_centinela": null
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0,
+     "alarma_centinela": null
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.8125,
+     "alarma_centinela": null
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.7350427508354187,
+    "visible": NaN,
+    "oculto": 0.7435897588729858,
+    "mezcla": 0.6854636669158936
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.4749999940395355
+   }
+  },
+  "memoria+ensamble": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.17749999463558197
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1875,
+     "alarma_centinela": null
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0,
+     "alarma_centinela": null
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.8125,
+     "alarma_centinela": null
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.8176637887954712,
+    "visible": NaN,
+    "oculto": 0.7948718070983887,
+    "mezcla": 0.7944862246513367
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.4749999940395355
+   }
+  },
+  "compuesta": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.17749999463558197
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1875,
+     "alarma_centinela": 0.125
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0,
+     "alarma_centinela": 1.0
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.8125,
+     "alarma_centinela": 0.9375
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.6680911779403687,
+    "visible": NaN,
+    "oculto": 0.6666666865348816,
+    "mezcla": 0.8527568578720093
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.4749999940395355
+   }
+  },
+  "compuesta+ensamble": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.17749999463558197
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1875,
+     "alarma_centinela": 0.125
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0,
+     "alarma_centinela": 1.0
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.8125,
+     "alarma_centinela": 0.9375
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.7307692170143127,
+    "visible": NaN,
+    "oculto": 0.6666666865348816,
+    "mezcla": 0.8659147620201111
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.4749999940395355
+   }
+  },
+  "memoria+contexto": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.17749999463558197
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1875,
+     "alarma_centinela": null
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0,
+     "alarma_centinela": null
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.8125,
+     "alarma_centinela": null
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.7236467003822327,
+    "visible": NaN,
+    "oculto": 0.7179487347602844,
+    "mezcla": 0.8947368264198303
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.4749999940395355
+   }
+  },
+  "compuesta+contexto": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 3,
+    "certificado": false,
+    "tasa_fallo_sin_abstencion": 0.17749999463558197
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.1875,
+     "alarma_centinela": 0.125
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0,
+     "alarma_centinela": 1.0
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.8125,
+     "alarma_centinela": 0.9375
+    }
+   },
+   "auroc_fallo": {
+    "conocido": 0.7079772353172302,
+    "visible": NaN,
+    "oculto": 0.6666666865348816,
+    "mezcla": 0.8583959937095642
+   },
+   "mezcla": {
+    "cobertura": 0.0,
+    "riesgo_selectivo": NaN,
+    "fallo_sin_abstencion": 0.4749999940395355
+   }
+  },
+  "colmena": {
+   "certificado": {
+    "aceptados_calibracion": 0,
+    "cobertura_calibracion": 0.0,
+    "tasa_fallo_calibracion": NaN,
+    "n_calibracion": 400,
+    "rejilla": 15,
+    "certificado": false
+   },
+   "por_poblacion": {
+    "conocido": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.7708333134651184
+    },
+    "visible": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 1.0
+    },
+    "oculto": {
+     "cobertura": 0.0,
+     "riesgo_selectivo": NaN,
+     "fallo_sin_abstencion": 0.9375
+    }
+   }
+  }
+ },
+ "segundos": 343.3,
+ "procedencia": {
+  "version": "0.10.4",
+  "commit": "a2eda80e14322040089d4f3a42d1d8415d3f7edf",
+  "cambios_sin_confirmar": true,
+  "definitivo": false,
+  "preregistro": {
+   "huella": "f0b3fe90da1a04c211a28e2c994f8ada3b7fb51c07a286fd29b2361900c44f6f",
+   "confirmado": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "dispositivo": "auto",
+  "gpu": null,
+  "hilos_cpu": 8,
+  "entorno": {
+   "EHO_PREDICTOR": "fno",
+   "EHO_HILOS": "8",
+   "EHO_TASA": "constante",
+   "EHO_RESULTADOS": "corridas/piloto-fno40-v0.10.4",
+   "EHO_AGENTES": "10"
+  },
+  "fecha_utc": "2026-12-03T23:55:09+00:00"
+ }
+}

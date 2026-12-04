@@ -61,8 +61,16 @@ def _volcar_mb(g):
 
 
 def exportar(g, ruta, version):
+    from .operadores import Operador
     agentes = []
     for m in g.agentes:
+        if isinstance(m, Operador):                     # v0.10.4: predictor base que no es el EHO
+            agentes.append({"operador": m.nombre, "kwargs_json": json.dumps(getattr(m, "init_kwargs", {})),
+                            "n_sensores": int(getattr(m, "n_sensores", 0) or 0),
+                            "dominio": int(getattr(m, "indice_dominio", 0)),
+                            "info_json": json.dumps(getattr(m, "hive_info", {})),
+                            "state": {k: v.detach().cpu().clone() for k, v in m.state_dict().items()}})
+            continue
         if not hasattr(m, "init_kwargs"):
             raise RuntimeError("Este modelo se entrenó con una versión anterior a la 0.9.6 y no registra cómo "
                                "se construyó cada agente; guárdelo con formato='pickle' o reentrénelo.")
@@ -105,7 +113,17 @@ def importar(cls, estado, dispositivo=None):
     if dispositivo:
         cfg.entrenamiento.dispositivo = dispositivo
     g = cls(cfg)
+    from .operadores import OPERADORES, DeepONet
     for a in estado["agentes"]:
+        if "operador" in a:                               # v0.10.4
+            dom = g.dominios[a["dominio"] % len(g.dominios)]
+            m = OPERADORES[a["operador"]](dom, **json.loads(a["kwargs_json"]))
+            if isinstance(m, DeepONet) and m.malla:
+                m.construir_rama(int(a["n_sensores"]))
+            _exact_load(m, a["state"])
+            m.init_kwargs, m.indice_dominio, m.hive_info = json.loads(a["kwargs_json"]), a["dominio"], json.loads(a["info_json"])
+            g.agentes.append(m.to(g.dispositivo).eval())
+            continue
         kw = json.loads(a["kwargs_json"])
         kw["j_max"] = int(a["expertos"])                       # si se compactó, hay menos expertos
         kw["j_init"] = min(int(kw.get("j_init", 4)), kw["j_max"])

@@ -111,6 +111,13 @@ class Gemelo:
                   f"({len(self.dominios)} fuente(s) de datos)", flush=True)
         self.evolucion = self.datos_evolucion()
         self.auditar_particiones()
+        if m.predictor != "eho":
+            self.agentes = self._entrenar_operadores(trains, verbose)
+            self.calibrar(val)
+            self.historial.append({"evento": "entrenamiento", "segundos": round(time.time() - t0, 1)})
+            if verbose:
+                print(f"[{self.cfg.nombre}] listo en {time.time() - t0:.0f} s", flush=True)
+            return self
         self.agentes = build_hive(
             self.dominios, trains, val, n_agents=c.n_agentes, diverse=c.diversa, epochs=e.epocas, d_val=dv,
             seed=e.semilla, device=self.dispositivo, bootstrap=c.bootstrap, archs=c.arquitecturas or None,
@@ -125,6 +132,30 @@ class Gemelo:
         if verbose:
             print(f"[{self.cfg.nombre}] listo en {time.time() - t0:.0f} s", flush=True)
         return self
+
+    def _entrenar_operadores(self, trains, verbose=True):
+        """Ensamble de operadores (v0.10.4): cada agente con otra semilla y un subconjunto de episodios
+        (como build_hive), entrenado con fit_operador. Los datos de cada agente salen de su simulador."""
+        from .operadores import crear_operador, fit_operador
+        m, c, e = self.cfg.modelo, self.cfg.colmena, self.cfg.entrenamiento
+        agentes = []
+        for a in range(c.n_agentes):
+            torch.manual_seed(1000 * e.semilla + a)
+            i = a % len(self.dominios)
+            dom, full = self.dominios[i], trains[i % len(trains)]
+            eps = full["episode"].unique()
+            keep = eps[torch.randperm(eps.numel())[: max(1, int(c.bootstrap * eps.numel()))]] if c.bootstrap < 1 else eps
+            tr = subset(full, torch.nonzero(torch.isin(full["episode"], keep)).flatten())
+            op = crear_operador(m.predictor, dom, ejemplo=tr, **m.predictor_kwargs).to(self.dispositivo)
+            fit_operador(op, tr, epochs=e.epocas, lr=e.lr, episodes_per_batch=e.episodios_por_lote, schedule=e.tasa)
+            op.eval()
+            op.hive_info = {"predictor": m.predictor, "simulador": getattr(dom, "simulador", dom.name), **m.predictor_kwargs}
+            op.init_kwargs = dict(m.predictor_kwargs)
+            op.indice_dominio = i
+            agentes.append(op)
+            if verbose:
+                print(f"  agente {a + 1}/{c.n_agentes} listo ({m.predictor}, {op.hive_info['simulador']})", flush=True)
+        return agentes
 
     def auditar_particiones(self, calib=None, val=None):
         """Auditoría de procedencia (v0.9.5), obligatoria al entrenar y al calibrar: ninguna partición
@@ -182,8 +213,10 @@ class Gemelo:
         intercambiables y la garantía de Learn-then-Test es válida por paciente, no por muestra."""
         c = self.cfg.colmena
         self._calibrar_predictor(val, calib)
+        # el valor de simular usa la memoria interna del EHO (embed); con otro predictor base no existe
         self.valor = SimulationValue(self.agentes, k=c.k_contexto, use_error=self.cfg.activo.usar_error,
-                                     decay=self.cfg.activo.olvido_error).fit(val)
+                                     decay=self.cfg.activo.olvido_error).fit(val) \
+            if all(hasattr(a, "embed") for a in self.agentes) else None
         self.validacion = val
         return self
 
@@ -508,6 +541,9 @@ class Gemelo:
         Devuelve una lista de dicts {episodio, motivo, valor, novedad, error}."""
         a = self.cfg.activo
         if self.valor is None:
+            if self.cfg.modelo.predictor != "eho":
+                raise RuntimeError(f"proponer() necesita la memoria interna del EHO; el predictor base es "
+                                   f"'{self.cfg.modelo.predictor}'")
             raise RuntimeError("Este modelo es de despliegue (solo inferencia): no puede proponer simulaciones. "
                                "Use un archivo guardado con modo='reanudar'.")
         if presupuesto is None:
@@ -611,6 +647,8 @@ class Gemelo:
         con los datos de SU simulador). Primero registra cuánto se equivocaba cada agente con ellos
         (inspección, antes de aprender), luego reentrena con ancla + repaso, y consolida la memoria."""
         a = self.cfg.activo
+        if self.cfg.modelo.predictor != "eho":
+            raise RuntimeError(f"incorporar() aún no admite el predictor base '{self.cfg.modelo.predictor}' (solo 'eho')")
         if getattr(self, "solo_despliegue", False):
             raise RuntimeError("Este modelo se cargó de un archivo de DESPLIEGUE (sin datos de repaso ni lo "
                                "incorporado antes). Para seguir aprendiendo, guarde con modo='reanudar'.")

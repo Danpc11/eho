@@ -21,6 +21,7 @@ También la tasa de fallo de la memoria sin abstención con otras tolerancias (0
 ver si la elegida deja algo de qué abstenerse.
 
     PYTHONPATH=. python3 experiments/exp_regla_compuesta.py sangre 100 [epocas]
+    EHO_PREDICTOR=fno PYTHONPATH=. python3 experiments/exp_regla_compuesta.py burgers1d 100   # otro predictor base
 """
 import json
 import os
@@ -42,6 +43,7 @@ from exp_novedad import SETUP, build_sets
 TASA = os.environ.get("EHO_TASA", "constante")
 ETQ = "cos" if TASA == "coseno" else ""
 N_AGENTES = int(os.environ.get("EHO_AGENTES", "10"))
+PREDICTOR = os.environ.get("EHO_PREDICTOR", "eho")      # v0.10.4: predictor base (eho | fno | transolver | ...)
 N_CAL, N_CAL_CEN, K = 400, 300, 2
 # DE poblacional de cada salida (la que fija la tolerancia; ver configs/preregistro.yaml)
 DE = {"sangre": [0.197, 0.062], "burgers1d": [0.693, 1.207], "edp1d": [0.177, 0.703]}
@@ -81,6 +83,7 @@ def main():
     cfg = {"nombre": f"compuesta_{name}", "dominio": {**SETUP[name]["dominio"], "episodios_calibracion": N_CAL},
            "colmena": {"n_agentes": N_AGENTES, "protocolos": [K], "calibracion": "ltt", "riesgo": pre["riesgo"],
                        "delta": pre["delta"], "tolerancia_absoluta": pre["tolerancia_absoluta"]},
+           "modelo": {"predictor": PREDICTOR},
            "entrenamiento": {"epocas": epochs, "semilla": seed, "tasa": TASA}}
     g = Gemelo.desde_config(cfg).entrenar(verbose=False)
     g.ajustar_memoria_bayesiana(r=4)
@@ -90,7 +93,7 @@ def main():
     cal_cen = concat(*[d0.generate(1, 8, regs[i % len(regs)], 44_000_000 + 1000 * seed + i) for i in range(N_CAL_CEN)])
     tol = torch.tensor(pre["tolerancia_absoluta"])
     de = torch.tensor(DE[name])
-    res = {"dominio": name, "semilla": seed, "epocas": epochs, "agentes": N_AGENTES, "k": K,
+    res = {"dominio": name, "semilla": seed, "epocas": epochs, "agentes": N_AGENTES, "k": K, "predictor": PREDICTOR,
            "tolerancia_absoluta": pre["tolerancia_absoluta"], "riesgo": pre["riesgo"], "delta": pre["delta"],
            "prerregistro_confirmado": pre["confirmado"], "huella_prerregistro": pre["huella"],
            "poblacion": {p: int(ds["episode"].unique().numel()) for p, ds in pobl.items()}}
@@ -153,7 +156,8 @@ def main():
     res["decisiones"] = decisiones
     res["segundos"] = round(time.time() - t0, 1)
     res["procedencia"] = procedencia()
-    out = f"{RES}/compuesta_{name}{ETQ}_s{seed}.json"
+    suf = "" if PREDICTOR == "eho" else f"_{PREDICTOR}"
+    out = f"{RES}/compuesta_{name}{ETQ}{suf}_s{seed}.json"
     json.dump(res, open(out, "w"), ensure_ascii=False, indent=1)
     print(f"{name} s{seed} ({res['segundos']} s) -> {out}")
     print("fallo de la memoria según tolerancia (múltiplo de la DE):", res["fallo_memoria_por_tolerancia"])

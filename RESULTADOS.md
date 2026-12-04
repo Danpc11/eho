@@ -1,3 +1,36 @@
+# Piloto v0.10.4 (3): otro predictor base (FNO y Transolver) en los dominios de EDP
+
+Pregunta: ¿se vuelve certificable la abstención en los dominios de EDP con un predictor base más exacto, sin
+aflojar la tolerancia (0.25 × DE)? Mismo experimento que el piloto 2 (`exp_regla_compuesta.py`, semillas
+100-102, 10 agentes, 400 pacientes de calibración), con `modelo.predictor` = fno o transolver en vez del EHO
+(`EHO_PREDICTOR`). Archivos: `results/compuesta_{dominio}_{predictor}_s*.json` (fno40: 40 épocas). Medias de
+3 semillas; "con." = pacientes conocidos (la población de la garantía).
+
+| Dominio, predictor (épocas) | Fallan sin abstención (con.) | AUROC de fallo, memoria (con. / mezcla) | AUROC, memoria + contexto (con. / mezcla) | Cobertura certificada (con.), mejor decisión | Riesgo observado |
+|---|---|---|---|---|---|
+| Burgers, EHO (20) | 0.33 | 0.74 / 0.63 | 0.74 / 0.70 | 0 | - |
+| **Burgers, FNO (20)** | **0.13** | **0.81** / 0.70 | **0.82 / 0.89** | 0.07-0.08 (compuesta, + contexto) | 0.08-0.10 |
+| Burgers, FNO (40) | 0.19 | 0.64 / 0.63 | 0.63 / 0.87 | 0 | - |
+| Adv.-dif., EHO (20) | 0.31 | 0.73 / 0.72 | 0.67 / 0.76 | 0.03 (+ desacuerdo, 1 semilla) | 0.20 |
+| Adv.-dif., FNO (20) | 0.36 | 0.76 / 0.73 | 0.73 / 0.84 | 0 | - |
+| Adv.-dif., Transolver (20) | 0.28 | 0.66 / 0.69 | 0.64 / 0.79 | 0.10 (memoria y compuesta; 1 semilla) | 0.21-0.29 |
+
+Qué dice:
+1. **Burgers con FNO: primera abstención certificada en un dominio de EDP.** Los fallos de los conocidos bajan
+   de un tercio a 13 %, el AUROC sube a 0.81-0.82 y el certificado acepta 7-8 % de los conocidos con riesgo
+   observado 0.08-0.10. Poco, porque la tasa base de fallo (13 %) sigue por encima del riesgo pedido (10 %):
+   hace falta ordenar casi perfecto para certificar mucho.
+2. **Más épocas empeoran** (FNO 40: 19 % de fallos, sin certificado): sobreajuste con 40 episodios por
+   régimen. El número de épocas debería fijarse con validación, no a mano.
+3. **Advección-difusión no mejora con ningún predictor** (28-36 % de fallos). El experimento no guarda el
+   error por salida; antes de confirmar el prerregistro hay que ver cuál de las dos tolerancias (0.044 y
+   0.18) es la que se rompe.
+4. **Advertencia**: con Transolver, en la semilla 101 el certificado aceptó 109 de 400 de calibración (5.5 %
+   de fallos) y en prueba falló 4 de 14 aceptados (0.29). Con p = 0.1, P(≥ 4 de 14) ≈ 0.04: compatible con
+   el azar (la garantía permite fallar con probabilidad δ = 0.1), pero hay que vigilarlo con más semillas.
+5. La sorpresa del contexto sigue siendo el mejor detector fuera de dominio con cualquier predictor (AUROC
+   en la mezcla 0.79-0.89).
+
 # Piloto v0.10.4 (2): señal "+contexto", incertidumbre inflada por la sorpresa del contexto
 
 Mismo experimento y semillas de piloto (100-102), más dos decisiones: memoria+contexto (varianza predictiva

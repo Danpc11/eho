@@ -15,7 +15,8 @@ Decisión del autor: el artículo se reorienta a la capa de memoria bayesiana; e
 - Señal `bayes+contexto` (y `bayes+ensamble+contexto`): varianza predictiva inflada por la sorpresa del contexto (razón de Birge); `predecir_bayes` entrega la desviación inflada y `sorpresa_contexto`. Segundo piloto con AUROC de fallos en `RESULTADOS.md`.
 - Línea de comandos: `memoria` (memoria bayesiana, certificado y centinela), `vigilar` (estado de cada paciente), `predecir --bayes`; `entrenar --despliegue` (la opción se anunciaba pero no existía); los errores se muestran en una línea en vez de un traceback (`EHO_DEBUG=1` para el detalle). Prueba de punta a punta en `tests/test_cli.py`.
 - Documentación: README reescrito (qué es, para qué sirve, cómo se usa); `docs/TEORIA.md` con la matemática de todo el sistema; este historial completo desde la v0.1.
-- 12 pruebas nuevas (181 en total).
+- Predictor base seleccionable: `modelo.predictor: eho | fno | deeponet | transolver | mlp_por_punto` (y `modelo.predictor_kwargs`). `Gemelo.entrenar` arma el ensamble con operadores de `eho/operadores.py` (semilla y bootstrap por agente); memoria bayesiana, certificado, centinela, colmena LTT y guardado seguro funcionan igual. `proponer` e `incorporar` siguen siendo solo del EHO y lo dicen con un error claro. `EHO_PREDICTOR` en `experiments/exp_regla_compuesta.py`; piloto con FNO en `RESULTADOS.md`.
+- 14 pruebas nuevas (183 en total).
 - Comprobado: la tasa de falsas alarmas de los dos centinelas es α en promedio sobre calibraciones (300 particiones al azar: 0.099-0.103 con α = 0.1), pero con 120 pacientes una sola calibración puede dar 0.05-0.16. El experimento calibra con 300.
 
 ## v0.10.3 (2 de diciembre de 2026): memoria bayesiana de campos sobre cualquier predictor

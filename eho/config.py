@@ -53,6 +53,11 @@ class ConfigModelo:
     ecologia: bool = True              # v0.7: False = expertos con enrutador fijo (ablación del núcleo)
     sucesion: int = 0                  # v0.8: épocas pioneras sin Lotka-Volterra ni extinciones
     nucleo: str = "hopfield"           # v0.10.2: hopfield | atencion | atencion_compartida | ninguno (ablaciones)
+    # v0.10.4: predictor base de cada agente. "eho" (por defecto) o un operador de eho/operadores.py:
+    # fno | deeponet | transolver | mlp_por_punto. La memoria bayesiana, el certificado y el centinela
+    # funcionan con cualquiera; proponer() e incorporar() necesitan la memoria interna del EHO.
+    predictor: str = "eho"
+    predictor_kwargs: dict = field(default_factory=dict)
 
 
 @dataclass
