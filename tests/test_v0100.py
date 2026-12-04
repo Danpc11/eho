@@ -112,7 +112,7 @@ def test_preregistration_and_absolute_tolerance():
     from eho.preregistration import load, for_domain, require_confirmed
     from eho import Twin
     p = load()
-    assert len(p["fingerprint"]) == 64 and p["seeds"] == list(range(10))
+    assert len(p["fingerprint"]) == 64 and p["seeds"] == list(range(1000, 1010))
     pre = for_domain("advdiff1d")
     tol = pre["absolute_tolerance"]                    # v0.10.4: [0.044, 0.18] (0.25 x population SD)
     assert len(tol) == 2 and all(t > 0 for t in tol) and 0 < pre["risk"] < 1

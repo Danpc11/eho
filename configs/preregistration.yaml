@@ -2,11 +2,17 @@
 # and are not changed after seeing results. `python3 -m eho.preregistration` prints its SHA-256 fingerprint, which
 # every experiment saves alongside its results: if the file changes, the fingerprint changes.
 #
-# STATUS: PROPOSAL by Claude of 27 November 2026. Review each value, change it if it does not match
-# what is acceptable in your problem, and set `confirmed: true` before launching.
-confirmed: false
+# STATUS: CONFIRMED by the author on 4 December 2026 (proposal by Claude of 27 November 2026, revised on
+# 3 December 2026). From here on nothing in this file changes; a change would change the fingerprint.
+#
+# Before confirming, the values below were seen in exploratory runs (pilots with seeds 100-102 in v0.10.4 and
+# 10-seed runs with seeds 0-9 in v0.10.4 and v0.11.1). The tolerances follow a fixed rule that looks only at the
+# simulator (0.25 x population SD with a measurement floor), not at those results. To keep the confirmatory
+# runs separate from everything already seen, they use NEW seeds, never used before: 1000-1009.
+confirmed: true
+confirmed_on: 2026-12-04
 
-seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+seeds: [1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009]
 
 # Abstention guarantee (Learn-then-Test). A prediction "fails" if the absolute error of each output,
 # divided by its tolerance and averaged over the outputs, exceeds 1.
@@ -17,17 +23,17 @@ abstention:
   unit: one query per patient
   signal: chosen_on_reference   # the one with the highest AUROC on the reference set; frozen before calibrating
 
-# TO DECIDE before confirming (audit of 2 December 2026, docs/AUDIT_v0.10.md):
-to_decide:
+# DECIDED on confirmation, 4 December 2026 (they were open in the audit of 2 December 2026, docs/AUDIT_v0.10.md):
+decided:
   blood_tolerance: >
-    PROPOSAL v0.10.4: [0.05, 0.03] with the criterion below (viscometer precision; optical resolution
-    for the free layer). The author still has to confirm the floor for the cell-free layer.
+    [0.05, 0.03] with the criterion below (viscometer precision; optical resolution for the free layer).
+    The floor of the cell-free layer (0.03) is accepted by the author as an assumption, stated as such.
   test_population: >
-    PROPOSAL v0.10.4: 60 % known, 20 % with visible shift (polycythemia in blood; high frequencies
+    60 % known, 20 % with visible shift (polycythemia in blood; high frequencies
     in PDE) and 20 % with hidden shift (Pries law; extreme regime). The guarantee is claimed only for the
     known patients; in the mixture, coverage and risk are reported as a result, not as a guarantee.
   calibration_patients: >
-    PROPOSAL v0.10.4: 400 for the certificate, 300 for each sentinel, 40 for reference; disjoint groups.
+    400 for the certificate, 300 for each sentinel, 40 for reference; disjoint groups.
 
 # ABSOLUTE tolerances per output. PROPOSAL v0.10.4 (3 December 2026), a single criterion for
 # all domains:
@@ -65,16 +71,32 @@ non_inferiority:
   relative_margin: 0.10   # 10 % of the mean error of the reference
   level: 0.95
   method: t               # paired t interval over seeds
-  comparisons:          # the only ones that will be interpreted as confirmatory
-    - {new: stopping rule with measured gain (strategy colmena_medida), reference: greedy value with the full budget, metric: error on the new cases}
+  comparisons:          # the only one interpreted as confirmatory
     - {new: Bayesian memory k=2, reference: tuned fine-tuning k=2, metric: scalar error}
+  secondary:            # reported, not confirmatory (outside the focus of the paper since v0.10.4)
+    - {new: stopping rule with measured gain (strategy colony_measured), reference: greedy value with the full budget, metric: error on the new cases}
 
-# Main hypothesis and primary metrics (everything else is exploratory).
-hypotheses: >
-  Adaptive memory with calibrated uncertainty reduces the cumulative cost needed to reach a
-  given predictive performance.
+# Objective of the study and main hypotheses (everything else is exploratory). Since v0.10.4 the study is
+# about the Bayesian memory layer; the base predictor (EHO, FNO, ...) is interchangeable.
+objective: >
+  To turn any trained surrogate model into a patient-specific prediction that knows when it can be trusted:
+  adapt it to a patient with a few measurements, certify which predictions can be used, and detect the
+  patients for whom the model does not apply.
+hypotheses:
+  H1: >
+    Adaptation. With k = 2 measurements of the patient, the low-rank Bayesian memory predicts that patient's
+    outputs at least as well as tuned fine-tuning (non-inferiority, margin above) and better than the base model.
+  H2: >
+    Certified abstention. On patients from the known population, the selective risk of the accepted
+    predictions does not exceed the requested risk (0.10) with probability at least 1 - delta, and the
+    certified coverage is greater than that of the v0.9 colony.
+  H3: >
+    Out of distribution. The composite rule (context sentinel + certificate) lowers the selective risk on a
+    population with shifted patients compared with the certificate alone, and the sentinel detects hidden shift.
 primary_metrics:
-  - error on the target with k = 2 measurements (Bayesian memory vs. base and fine-tuning)
+  - error on the target with k = 2 measurements (Bayesian memory vs. base and fine-tuning)            # H1
+  - certified coverage and observed selective risk on known patients, signal chosen on the reference # H2
+  - selective risk on the mixed population (composite rule vs. certificate alone)                   # H3
+  - AUROC of the sentinel on hidden shift at the same false-alarm rate as CUSUM                     # H3
+secondary_metrics:
   - simulations used and final error with a pool that runs out (stopping rule)
-  - certified coverage and true risk with the signal chosen on the reference
-  - AUROC of the sentinel on hidden shift at the same false-alarm rate as CUSUM

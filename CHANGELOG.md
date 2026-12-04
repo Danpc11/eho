@@ -4,6 +4,11 @@ Version history of the repository, from the most recent to the oldest. Each entr
 in the code; the numbers and their interpretation are in `RESULTS.md`, and what is missing in
 `docs/AUDIT_v0.10.md`. Dates are in 2026.
 
+## Preregistration confirmed (4 December 2026)
+- `configs/preregistration.yaml` is confirmed by the author (`confirmed: true`); fingerprint `70e19ed8…`. Tolerances, risk, δ, test population and calibration sizes as proposed in v0.10.4.
+- Confirmatory seeds are new (1000-1009): 0-9 and 100-102 were already used in exploratory runs.
+- The objective and hypotheses are rewritten for the focus of the paper since v0.10.4 (H1 adaptation, H2 certified abstention, H3 out of distribution); the stopping rule moves to secondary.
+
 ## v0.11.1 (3 December 2026): epoch selection on out-of-bag episodes
 - `training.epoch_selection: last | oob` (default `last`, as before). With `oob`, each operator agent (`model.predictor` other than `eho`) keeps the epoch with the lowest loss on its out-of-bag episodes, the ones its bootstrap left out (needs `colony.bootstrap < 1`). The chosen epoch is saved in `hive_info["best_epoch"]`.
 - `fit_operator(..., val=...)` records `val_loss` per epoch and restores the best state; new helper `operator_loss`.
