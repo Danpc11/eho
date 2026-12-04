@@ -1,3 +1,54 @@
+# Results v0.11.1: epoch selection on out-of-bag episodes and per-output failures (3 December 2026)
+
+Question: pilot 3 showed that FNO lets Burgers certify, that 40 epochs overfit, and that advection-diffusion does
+not improve. Does choosing each agent's epoch on its out-of-bag episodes (`training.epoch_selection: oob`;
+the 20 % of episodes its bootstrap left out) fix the overfitting, and which output breaks in advection-diffusion?
+Same experiment (`exp_composite_rule.py`, 10 agents, k = 2, 400 calibration patients, risk 0.1, δ = 0.1,
+preregistered tolerances, still unconfirmed) with **10 seeds (0-9)** per arm. Files:
+`results/composite_{domain}[_fno][_oob]_s{0-9}.json`. "kn." = known patients (48 per seed), "mix." = known +
+visible shift + hidden shift (48 + 16 + 16).
+
+| Domain, predictor (epochs) | Fail without abstention (kn.) | Seeds that certify (composite + context) | Accepted kn. patients (all seeds) | Failures among accepted | AUROC memory + context (kn. / mix.) |
+|---|---|---|---|---|---|
+| Burgers, EHO (20) | 0.36 | 0/10 | 0 | - | 0.61 / 0.68 |
+| Burgers, FNO (20) | 0.15 | 2/10 | 45 | 2 (4 %) | 0.66 / 0.83 |
+| **Burgers, FNO (40, OOB)** | 0.17 | **5/10** | **93** | 7 (7.5 %) | 0.67 / **0.85** |
+| Adv.-diff., EHO (20) | 0.39 | 0/10 | 0 | - | 0.60 / 0.71 |
+| Adv.-diff., FNO (20) | 0.30 | 0/10 | 0 | - | 0.68 / 0.82 |
+| Adv.-diff., FNO (40, OOB) | 0.28 | 0/10 (1/10 with memory or composite alone) | 0 | - | 0.71 / 0.82 |
+
+The colony (v0.9) certifies in no seed and no arm. With the plain memory signal, Burgers FNO + OOB certifies in
+2/10 seeds; the composite rule and the "+ context" signal raise it to 5/10.
+
+Per-output failures of the memory without abstention, means of 10 seeds: P(err_j > tol_j), then the median of
+err_j / tol_j in brackets. Outputs: Burgers (tol 0.17, 0.30), advection-diffusion (tol 0.044, 0.18).
+
+| Domain, predictor | Known | Visible shift | Hidden shift |
+|---|---|---|---|
+| Burgers, FNO (40, OOB) | 0.13, 0.28 [0.37, 0.59] | 0.82, 0.77 [3.1, 2.0] | 0.28, 0.69 [0.58, 1.5] |
+| Burgers, EHO (20) | 0.29, 0.42 [0.55, 0.84] | 0.69, 0.54 [1.7, 1.0] | 0.34, 0.65 [0.66, 1.4] |
+| Adv.-diff., FNO (40, OOB) | 0.32, 0.22 [0.65, 0.51] | 0.89, 0.56 [5.1, 1.1] | 0.86, 0.58 [2.7, 1.1] |
+| Adv.-diff., EHO (20) | 0.42, 0.31 [0.75, 0.69] | 0.89, 0.54 [4.7, 1.1] | 0.77, 0.44 [2.4, 0.91] |
+
+What it says:
+1. **OOB epoch selection makes the Burgers certificate usable more often**: 5 of 10 seeds certify (vs 2/10 with
+   20 fixed epochs and 0/10 with the EHO), and 93 known patients are accepted in total, with 7.5 % failures among them
+   (below the requested 10 %). The base failure rate does not drop (0.17 vs 0.15): what improves is the ranking
+   on the mixture (AUROC 0.85) and the calibration, not the predictor's accuracy. The selected epoch varies a lot
+   between agents (3 to 40, mean 22), so a fixed number of epochs was the wrong choice. Caveat: the OOB arm also
+   trains for up to 40 epochs; we did not run 40 epochs without OOB with these seeds (pilot 3 with seeds 100-102:
+   19 % failures, no certificate).
+2. **Pilot 3 was optimistic**: with 10 seeds FNO (20) fails 15 % of the known patients (pilot: 13 %) and certifies
+   in 2/10 seeds.
+3. **Advection-diffusion: the first output (tol 0.044) is the one that breaks**, mostly outside the training
+   distribution: its median error is 2.7-5 times the tolerance under a shift, while the second output stays
+   close to its tolerance (median ratio about 1.1). On the known patients both outputs fail at similar rates
+   (0.32 and 0.22 with FNO), so loosening only the first tolerance would not be enough for certifying: the base
+   failure rate (0.28) is almost three times the requested risk. This is a fact for the decision on the
+   preregistration (still unconfirmed), not a reason to change it after seeing the data.
+4. The context surprise remains the best shift detector with every predictor (AUROC on the mixture 0.82-0.85
+   with FNO).
+
 # Pilot v0.10.4 (3): another base predictor (FNO and Transolver) in the PDE domains
 
 Question: does abstention become certifiable in the PDE domains with a more accurate base predictor, without

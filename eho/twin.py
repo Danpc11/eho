@@ -33,7 +33,7 @@ from .foraging import StoppingRule
 from .active import SimulationValue
 from ._compat import SpanishAliases, public_api
 
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 
 
 def _device(name: str):
@@ -149,9 +149,19 @@ class Twin(SpanishAliases):
             keep = eps[torch.randperm(eps.numel())[: max(1, int(c.bootstrap * eps.numel()))]] if c.bootstrap < 1 else eps
             tr = subset(full, torch.nonzero(torch.isin(full["episode"], keep)).flatten())
             op = create_operator(m.predictor, dom, example=tr, **m.predictor_kwargs).to(self.device)
-            fit_operator(op, tr, epochs=e.epochs, lr=e.lr, episodes_per_batch=e.episodes_per_batch, schedule=e.rate)
+            oob = None
+            if e.epoch_selection == "oob":                # v0.11.1: pick the epoch on the out-of-bag episodes
+                if c.bootstrap >= 1:
+                    raise ValueError("training.epoch_selection='oob' needs colony.bootstrap < 1 (no out-of-bag episodes)")
+                oob = subset(full, torch.nonzero(~torch.isin(full["episode"], keep)).flatten())
+            elif e.epoch_selection != "last":
+                raise ValueError(f"training.epoch_selection must be 'last' or 'oob', not {e.epoch_selection!r}")
+            log = fit_operator(op, tr, epochs=e.epochs, lr=e.lr, episodes_per_batch=e.episodes_per_batch,
+                               schedule=e.rate, val=oob)
             op.eval()
             op.hive_info = {"predictor": m.predictor, "simulator": getattr(dom, "simulator", dom.name), **m.predictor_kwargs}
+            if "best_epoch" in log:
+                op.hive_info["best_epoch"] = log["best_epoch"]
             op.init_kwargs = dict(m.predictor_kwargs)
             op.domain_index = i
             agents.append(op)

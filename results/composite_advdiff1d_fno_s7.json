@@ -1,0 +1,389 @@
+{
+ "domain": "advdiff1d",
+ "seed": 7,
+ "epochs": 20,
+ "agents": 10,
+ "k": 2,
+ "predictor": "fno",
+ "epoch_selection": "last",
+ "best_epochs": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
+ ],
+ "absolute_tolerance": [
+  0.044,
+  0.18
+ ],
+ "risk": 0.1,
+ "delta": 0.1,
+ "preregistration_confirmed": false,
+ "preregistration_fingerprint": "8474ee259af3d11b97c15b77a63af3746c5a11c4f529ba6fe10acd86545804a7",
+ "population": {
+  "known": 48,
+  "visible": 16,
+  "hidden": 16
+ },
+ "memory_failure_by_tolerance": {
+  "known": {
+   "0.125": 0.625,
+   "0.25": 0.25,
+   "0.5": 0.1041666641831398
+  },
+  "visible": {
+   "0.125": 0.9375,
+   "0.25": 0.8125,
+   "0.5": 0.6875
+  },
+  "hidden": {
+   "0.125": 1.0,
+   "0.25": 0.9375,
+   "0.5": 0.6875
+  }
+ },
+ "memory_failure_by_output": {
+  "known": {
+   "p_exceeds": [
+    0.3541666567325592,
+    0.2708333432674408
+   ],
+   "median_ratio": [
+    0.5355392694473267,
+    0.5836989879608154
+   ]
+  },
+  "visible": {
+   "p_exceeds": [
+    0.9375,
+    0.6875
+   ],
+   "median_ratio": [
+    7.994355201721191,
+    2.2119550704956055
+   ]
+  },
+  "hidden": {
+   "p_exceeds": [
+    0.9375,
+    0.6875
+   ],
+   "median_ratio": [
+    2.7908060550689697,
+    1.4639084339141846
+   ]
+  }
+ },
+ "decisions": {
+  "memory": {
+   "certificate": {
+    "calibration_accepted": 0,
+    "calibration_coverage": 0.0,
+    "calibration_failure_rate": NaN,
+    "n_calibration": 400,
+    "grid": 15,
+    "certificate": false,
+    "failure_rate_without_abstention": 0.2750000059604645
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.25,
+     "sentinel_alarm": null
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.8125,
+     "sentinel_alarm": null
+    },
+    "hidden": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.9375,
+     "sentinel_alarm": null
+    }
+   },
+   "failure_auroc": {
+    "known": 0.7037037014961243,
+    "visible": 0.38461539149284363,
+    "hidden": 0.20000000298023224,
+    "mixture": 0.6762499809265137
+   },
+   "mixture": {
+    "coverage": 0.0,
+    "selective_risk": NaN,
+    "failure_without_abstention": 0.5
+   }
+  },
+  "memory+ensemble": {
+   "certificate": {
+    "calibration_accepted": 0,
+    "calibration_coverage": 0.0,
+    "calibration_failure_rate": NaN,
+    "n_calibration": 400,
+    "grid": 2,
+    "certificate": false,
+    "failure_rate_without_abstention": 0.2750000059604645
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.25,
+     "sentinel_alarm": null
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.8125,
+     "sentinel_alarm": null
+    },
+    "hidden": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.9375,
+     "sentinel_alarm": null
+    }
+   },
+   "failure_auroc": {
+    "known": 0.6273148059844971,
+    "visible": 0.23076923191547394,
+    "hidden": 0.3333333432674408,
+    "mixture": 0.5450000166893005
+   },
+   "mixture": {
+    "coverage": 0.0,
+    "selective_risk": NaN,
+    "failure_without_abstention": 0.5
+   }
+  },
+  "composite": {
+   "certificate": {
+    "calibration_accepted": 0,
+    "calibration_coverage": 0.0,
+    "calibration_failure_rate": NaN,
+    "n_calibration": 400,
+    "grid": 13,
+    "certificate": false,
+    "failure_rate_without_abstention": 0.2750000059604645
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.25,
+     "sentinel_alarm": 0.1041666641831398
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.8125,
+     "sentinel_alarm": 0.6875
+    },
+    "hidden": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.9375,
+     "sentinel_alarm": 0.9375
+    }
+   },
+   "failure_auroc": {
+    "known": 0.6921296119689941,
+    "visible": 0.9487179517745972,
+    "hidden": 1.0,
+    "mixture": 0.856249988079071
+   },
+   "mixture": {
+    "coverage": 0.0,
+    "selective_risk": NaN,
+    "failure_without_abstention": 0.5
+   }
+  },
+  "composite+ensemble": {
+   "certificate": {
+    "calibration_accepted": 0,
+    "calibration_coverage": 0.0,
+    "calibration_failure_rate": NaN,
+    "n_calibration": 400,
+    "grid": 2,
+    "certificate": false,
+    "failure_rate_without_abstention": 0.2750000059604645
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.25,
+     "sentinel_alarm": 0.1041666641831398
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.8125,
+     "sentinel_alarm": 0.6875
+    },
+    "hidden": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.9375,
+     "sentinel_alarm": 0.9375
+    }
+   },
+   "failure_auroc": {
+    "known": 0.5902777314186096,
+    "visible": 0.9230769276618958,
+    "hidden": 1.0,
+    "mixture": 0.8181250095367432
+   },
+   "mixture": {
+    "coverage": 0.0,
+    "selective_risk": NaN,
+    "failure_without_abstention": 0.5
+   }
+  },
+  "memory+context": {
+   "certificate": {
+    "calibration_accepted": 0,
+    "calibration_coverage": 0.0,
+    "calibration_failure_rate": NaN,
+    "n_calibration": 400,
+    "grid": 15,
+    "certificate": false,
+    "failure_rate_without_abstention": 0.2750000059604645
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.25,
+     "sentinel_alarm": null
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.8125,
+     "sentinel_alarm": null
+    },
+    "hidden": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.9375,
+     "sentinel_alarm": null
+    }
+   },
+   "failure_auroc": {
+    "known": 0.6875,
+    "visible": 0.9743589758872986,
+    "hidden": 0.8666666746139526,
+    "mixture": 0.8793749809265137
+   },
+   "mixture": {
+    "coverage": 0.0,
+    "selective_risk": NaN,
+    "failure_without_abstention": 0.5
+   }
+  },
+  "composite+context": {
+   "certificate": {
+    "calibration_accepted": 0,
+    "calibration_coverage": 0.0,
+    "calibration_failure_rate": NaN,
+    "n_calibration": 400,
+    "grid": 13,
+    "certificate": false,
+    "failure_rate_without_abstention": 0.2750000059604645
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.25,
+     "sentinel_alarm": 0.1041666641831398
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.8125,
+     "sentinel_alarm": 0.6875
+    },
+    "hidden": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.9375,
+     "sentinel_alarm": 0.9375
+    }
+   },
+   "failure_auroc": {
+    "known": 0.6689814925193787,
+    "visible": 0.9743589758872986,
+    "hidden": 1.0,
+    "mixture": 0.8493750095367432
+   },
+   "mixture": {
+    "coverage": 0.0,
+    "selective_risk": NaN,
+    "failure_without_abstention": 0.5
+   }
+  },
+  "colony": {
+   "certificate": {
+    "calibration_accepted": 0,
+    "calibration_coverage": 0.0,
+    "calibration_failure_rate": NaN,
+    "n_calibration": 400,
+    "grid": 15,
+    "certificate": false
+   },
+   "per_population": {
+    "known": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.7708333134651184
+    },
+    "visible": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 0.9375
+    },
+    "hidden": {
+     "coverage": 0.0,
+     "selective_risk": NaN,
+     "failure_without_abstention": 1.0
+    }
+   }
+  }
+ },
+ "seconds": 196.0,
+ "provenance": {
+  "version": "0.11.1",
+  "commit": "871baaff2d97d4d5638b2ab0a0c34f4f0f079827",
+  "unconfirmed_changes": true,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "8474ee259af3d11b97c15b77a63af3746c5a11c4f529ba6fe10acd86545804a7",
+   "confirmed": false
+  },
+  "torch": "2.15.0+cpu",
+  "python": "3.12.7",
+  "device": "auto",
+  "gpu": null,
+  "cpu_threads": 8,
+  "environment": {
+   "EHO_EPOCH_SELECTION": "last",
+   "EHO_RESULTS": "runs/v0.11.1",
+   "EHO_AGENTS": "10",
+   "EHO_THREADS": "8",
+   "EHO_PREDICTOR": "fno",
+   "EHO_RATE": "constant"
+  },
+  "date_utc": "2026-12-04T01:37:45+00:00"
+ }
+}

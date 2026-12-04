@@ -2,7 +2,7 @@
 
 **Personalized digital twins from a few measurements, that know when not to trust themselves.**
 
-Repository: https://github.com/Danpc11/eho · Version 0.11.0 (3 December 2026)
+Repository: https://github.com/Danpc11/eho · Version 0.11.1 (3 December 2026)
 
 > **Status.** Everything has been tested only on synthetic data, with 1 to 10 seeds and with the preregistration
 > unconfirmed: **no result is citable yet.** What is missing and in what order: `docs/AUDIT_v0.10.md`.
@@ -142,14 +142,17 @@ Synthetic, 10 agents, 10 seeds per domain (`RESULTS.md`, v0.10.4):
   protect, and that is what the composite rule is for: in blood it lowers the risk of a mixed population
   from 0.07 to 0.01 (pilot).
 - In the PDE domains almost nothing can be certified with the proposed tolerance. With FNO as the base
-  predictor (`model.predictor: fno`), Burgers drops from 33 % to 13 % failures and certifies for the first
-  time (7 % coverage, pilot); advection-diffusion does not improve with FNO or with Transolver.
+  predictor (`model.predictor: fno`), Burgers drops from 36 % to 15-17 % failures and, choosing each agent's
+  epoch on its out-of-bag episodes (`training.epoch_selection: oob`), certifies in 5 of 10 seeds (7.5 % failures
+  among the accepted patients). Advection-diffusion does not improve with FNO or Transolver; its first output
+  (tol 0.044) is the one that breaks under a shift.
 
 ## Reproducing the experiments
 
 ```bash
 PYTHONPATH=. python3 experiments/exp_twin_bayes.py blood 0         # one run (≈17 min with 4 threads)
 PYTHONPATH=. python3 experiments/exp_composite_rule.py blood 100   # composite rule (pilot seeds)
+EHO_PREDICTOR=fno EHO_EPOCH_SELECTION=oob PYTHONPATH=. python3 experiments/exp_composite_rule.py burgers1d 0 40
 python3 experiments/grid.py --gpus 0,1,2,3 --threads 4 --experiments twin_bayes --seeds 0-9
 python3 analysis/stats.py --dir runs/v0.10.4
 ```

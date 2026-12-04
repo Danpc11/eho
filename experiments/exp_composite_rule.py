@@ -44,6 +44,7 @@ RATE = os.environ.get("EHO_RATE", "constant")
 ETQ = "cos" if RATE == "cosine" else ""
 N_AGENTS = int(os.environ.get("EHO_AGENTS", "10"))
 PREDICTOR = os.environ.get("EHO_PREDICTOR", "eho")      # v0.10.4: base predictor (eho | fno | transolver | ...)
+EPOCH_SELECTION = os.environ.get("EHO_EPOCH_SELECTION", "last")   # v0.11.1: last | oob (operator agents only)
 N_CAL, N_CAL_CEN, K = 400, 300, 2
 # population SD of each output (the one that sets the tolerance; see configs/preregistration.yaml)
 DE = {"blood": [0.197, 0.062], "burgers1d": [0.693, 1.207], "advdiff1d": [0.177, 0.703]}
@@ -84,7 +85,7 @@ def main():
            "colony": {"n_agents": N_AGENTS, "protocols": [K], "calibration": "ltt", "risk": pre["risk"],
                        "delta": pre["delta"], "absolute_tolerance": pre["absolute_tolerance"]},
            "model": {"predictor": PREDICTOR},
-           "training": {"epochs": epochs, "seed": seed, "rate": RATE}}
+           "training": {"epochs": epochs, "seed": seed, "rate": RATE, "epoch_selection": EPOCH_SELECTION}}
     g = Twin.from_config(cfg).train(verbose=False)
     g.fit_bayesian_memory(r=4)
     known, visible, hidden = build_sets(g, name, seed, n_ep=48)
@@ -94,6 +95,8 @@ def main():
     tol = torch.tensor(pre["absolute_tolerance"])
     sd_pop = torch.tensor(DE[name])
     res = {"domain": name, "seed": seed, "epochs": epochs, "agents": N_AGENTS, "k": K, "predictor": PREDICTOR,
+           "epoch_selection": EPOCH_SELECTION,
+           "best_epochs": [getattr(a, "hive_info", {}).get("best_epoch") for a in g.agents],
            "absolute_tolerance": pre["absolute_tolerance"], "risk": pre["risk"], "delta": pre["delta"],
            "preregistration_confirmed": pre["confirmed"], "preregistration_fingerprint": pre["fingerprint"],
            "population": {p: int(ds["episode"].unique().numel()) for p, ds in pops.items()}}
@@ -140,6 +143,11 @@ def main():
             res["memory_failure_by_tolerance"] = {
                 p: {str(c): float(((errs[p] / (c * sd_pop)).mean(-1) > 1).float().mean()) for c in (0.125, 0.25, 0.5)}
                 for p in pops}
+            # v0.11.1: which output breaks the tolerance? (per output j: P(err_j > tol_j) and median err_j / tol_j)
+            res["memory_failure_by_output"] = {
+                p: {"p_exceeds": [float(x) for x in (errs[p] / tol > 1).float().mean(0)],
+                    "median_ratio": [float(x) for x in (errs[p] / tol).median(0).values]}
+                for p in pops}
     # colony (v0.9), same protocol: one query per patient with K context
     col = {}
     for p, ds in pops.items():
@@ -156,11 +164,12 @@ def main():
     res["decisions"] = decisions
     res["seconds"] = round(time.time() - t0, 1)
     res["provenance"] = provenance()
-    suffix = "" if PREDICTOR == "eho" else f"_{PREDICTOR}"
+    suffix = ("" if PREDICTOR == "eho" else f"_{PREDICTOR}") + ("_oob" if EPOCH_SELECTION == "oob" else "")
     out = f"{RES}/composite_{name}{ETQ}{suffix}_s{seed}.json"
     json.dump(res, open(out, "w"), ensure_ascii=False, indent=1)
     print(f"{name} s{seed} ({res['seconds']} s) -> {out}")
     print("memory failure by tolerance (multiple of the SD):", res["memory_failure_by_tolerance"])
+    print("memory failure by output:", res["memory_failure_by_output"])
     for n, d in decisions.items():
         print(n, {p: {k: (round(v, 3) if isinstance(v, float) else v) for k, v in x.items()} for p, x in d["per_population"].items()},
               "certificate:", (d["certificate"] or {}).get("certificate"))

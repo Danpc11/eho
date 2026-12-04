@@ -94,6 +94,8 @@ class ConfigTraining(SpanishAliases):
     rate: str = "constant"            # v0.9: constant | cosine (learning-rate decay)
     seed: int = 0
     device: str = "auto"          # auto | cpu | cuda | cuda:1 ...
+    epoch_selection: str = "last"      # v0.11.1: last | oob (operator agents: epoch with the lowest loss on
+                                       # their out-of-bag episodes, the ones bootstrap left out; needs bootstrap < 1)
 
 
 @dataclass

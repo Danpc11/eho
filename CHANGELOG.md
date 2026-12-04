@@ -4,6 +4,13 @@ Version history of the repository, from the most recent to the oldest. Each entr
 in the code; the numbers and their interpretation are in `RESULTS.md`, and what is missing in
 `docs/AUDIT_v0.10.md`. Dates are in 2026.
 
+## v0.11.1 (3 December 2026): epoch selection on out-of-bag episodes
+- `training.epoch_selection: last | oob` (default `last`, as before). With `oob`, each operator agent (`model.predictor` other than `eho`) keeps the epoch with the lowest loss on its out-of-bag episodes, the ones its bootstrap left out (needs `colony.bootstrap < 1`). The chosen epoch is saved in `hive_info["best_epoch"]`.
+- `fit_operator(..., val=...)` records `val_loss` per epoch and restores the best state; new helper `operator_loss`.
+- `experiments/exp_composite_rule.py`: `EHO_EPOCH_SELECTION`; it saves the chosen epochs and the per-output failures of the memory (`memory_failure_by_output`: P(err_j > tol_j) and median err_j / tol_j). The suffix `_oob` is added to the file name.
+- Full runs (10 seeds, Burgers and advection-diffusion, EHO / FNO / FNO + OOB) in `RESULTS.md`.
+- 3 new tests in `tests/test_epoch_selection.py`.
+
 ## v0.11.0 (3 December 2026): English translation
 - The whole repository is translated from Spanish to English: code, API, CLI, config keys, documentation and file names.
 - The Spanish names remain as aliases (modules, classes, functions/methods, config keys and values, CLI commands and options, environment variables): saved models and old configs still load.

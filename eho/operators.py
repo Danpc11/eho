@@ -219,9 +219,10 @@ def n_parameters(m) -> int:
     return sum(p.numel() for p in m.parameters())
 
 
-def fit_operator(model, train, epochs=20, lr=2e-3, episodes_per_batch=4, schedule="constant", log=None):
+def fit_operator(model, train, epochs=20, lr=2e-3, episodes_per_batch=4, schedule="constant", log=None, val=None):
     """Same optimizer, batches, gradient clipping and loss as `fit_central` (without memory or ecology)."""
     log = log if log is not None else {}
+    best, best_state = float("inf"), None          # v0.11.1: with val, keep the epoch with the lowest val loss
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(epochs, 1), eta_min=lr * 0.05) \
         if schedule == "cosine" else None
@@ -245,6 +246,28 @@ def fit_operator(model, train, epochs=20, lr=2e-3, episodes_per_batch=4, schedul
         if sched is not None:
             sched.step()
         log.setdefault("loss", []).append(tot / max(n, 1))
+        if val is not None:
+            v = operator_loss(model, val)
+            log.setdefault("val_loss", []).append(v)
+            if v < best:
+                best, best_state = v, {k: t.detach().clone() for k, t in model.state_dict().items()}
+                log["best_epoch"] = len(log["loss"])
+    if best_state is not None:
+        model.load_state_dict(best_state)
     log["seconds"] = time.perf_counter() - t0
     model.eval()
     return log
+
+
+@torch.no_grad()
+def operator_loss(model, ds, episodes_per_batch=8) -> float:
+    """Mean training loss of `model` on `ds` (no gradient), sample-weighted."""
+    model.eval()
+    tot, n = 0.0, 0
+    for b in episode_batches(ds, episodes_per_batch, shuffle=False):
+        b = to_device(b, model.device)
+        out = model(b)
+        loss = sample_losses(out["fields"], out["scalars"], b)
+        tot += float(loss.sum())
+        n += loss.numel()
+    return tot / max(n, 1)
