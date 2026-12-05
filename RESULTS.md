@@ -1,3 +1,51 @@
+# CONFIRMATORY v0.12: glucose response to meals (4 December 2026)
+
+Preregistered analysis: `configs/preregistration.yaml` (confirmed 4 December 2026) and its glucose addendum
+`configs/preregistration_glucose.yaml` (confirmed the same day; tolerances 1.23 mmol/L for the 2-h glucose and
+1.00 mmol/L x h for the 0-2 h iAUC; risk 0.10, δ = 0.10). Confirmatory seeds 1000-1009, never used before,
+run with `EHO_DEFINITIVE=1` from a clean commit (`provenance` in each file). Simulator: Dalla Man 2007 meal
+model; training regimes healthy and t2d; H1 is measured on the unseen regime (prediabetes); test population
+for H2-H3: known (healthy, t2d), visible shift (meals of 150-250 g) and hidden shift (insulin_deficient).
+Files: `results/confirmatory/{system,twin_bayes,composite}_glucose_s100*.json`.
+
+## H1, adaptation (exp_system_over_predictor): scalar error with k = 2 measurements, 95 % CI over seeds
+Preregistered test: Bayesian memory with k = 2 vs tuned fine-tuning with k = 2, non-inferiority margin 10 % of
+the reference error, paired t interval. An upper limit below 0 also means the memory is better.
+
+| Base predictor | No measurements | Bayesian memory, k = 2 | vs tuned fine-tuning k = 2 (Δ, upper limit) | vs base (Δ, upper limit) |
+|---|---|---|---|---|
+| EHO | 1.28 | 0.46 [0.36, 0.60] | -0.78, -0.71: **non-inferior (better)** | -0.82, -0.74: better |
+| EHO, no core | 1.37 | 0.50 [0.38, 0.64] | -0.86, -0.69: **non-inferior (better)** | -0.88, -0.70: better |
+| FNO | 3.03 | 0.74 [0.51, 1.06] | -1.67, -0.50: **non-inferior (better)** | -2.29, -1.22: better |
+| Transolver | 3.42 | 0.66 [0.50, 0.85] | -2.13, -0.29: **non-inferior (better)** | -2.76, -1.09: better |
+| DeepONet | 1.49 | 0.31 [0.27, 0.36] | -0.46, +0.15: not shown | -1.18, -0.61: better |
+
+H1 holds for 4 of 5 base predictors; with DeepONet the memory is better on average but the interval is too
+wide to show non-inferiority. 95 % coverage of the memory's interval with k = 2: 0.83-0.97.
+
+## H2, certified abstention on known patients
+| | Seeds that certify | Coverage (known) | Risk among accepted: mean (worst seed) |
+|---|---|---|---|
+| Memory (exp_twin_bayes) | 9/10 | 0.80 | 0.015 (0.029) |
+| Memory + disagreement (exp_twin_bayes) | 10/10 | 0.90 | - |
+| Colony v0.9 (exp_twin_bayes) | 4/10 | 0.23 | 0.055 (0.146) |
+| Memory (exp_composite_rule) | 10/10 | 0.84 | 0.011 |
+| Colony v0.9 (exp_composite_rule) | 7/10 | 0.24 | 0.066 |
+
+H2 holds: in no seed does the memory's observed risk exceed 0.10, and it covers 3.5 times more patients than
+the colony. Caveat: the memory misses the tolerance on only 2.5 % of known patients without abstaining, so the
+in-distribution certificate is not demanding.
+
+## H3, out of distribution
+- **Composite rule** (exp_composite_rule, mixed population 48 known + 16 visible + 16 hidden per seed): risk among
+  the accepted 0.147 with the certificate alone, 0.030 with the composite rule and 0.043 with the
+  "+ context" signal, keeping 66-76 % coverage of the mixture. Failure AUROC on the mixture: 0.60 (memory) vs
+  0.86-0.92 (composite, + context). **Holds.**
+- **Sentinel** (exp_twin_bayes, α = 0.1): alarms on 99 % of patients with very large meals (visible) but only on
+  32 % of patients with failing beta cells (hidden), with 12 % false alarms on known patients; the v0.8
+  sentinel gives 65 %, 34 % and 10 %. **Hidden shift: not better than v0.8.** Most hidden patients are not a
+  danger, though: the memory adapts to them (6 % fail without abstention).
+
 # Exploratory v0.12: real patients (CGMacros) and the glucose simulator (4 December 2026)
 
 Outside the confirmatory analysis. The glucose domain (Dalla Man 2007 meal model, `eho/domains/glucose.py`)
