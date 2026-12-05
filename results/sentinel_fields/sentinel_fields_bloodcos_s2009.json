@@ -1,0 +1,87 @@
+{
+ "domain": "blood",
+ "seed": 2009,
+ "epochs": 20,
+ "agents": 10,
+ "k": 2,
+ "alpha": 0.1,
+ "calibration_patients": 300,
+ "exploratory": true,
+ "alarm_rate": {
+  "bayes_scalars": {
+   "known": 0.07500000298023224,
+   "visible": 1.0,
+   "hidden": 1.0
+  },
+  "bayes_fields": {
+   "known": 0.02500000037252903,
+   "visible": 1.0,
+   "hidden": 1.0
+  },
+  "bayes_scalars+fields": {
+   "known": 0.07500000298023224,
+   "visible": 1.0,
+   "hidden": 1.0
+  },
+  "bayes_latent": {
+   "known": 0.05000000074505806,
+   "visible": 0.824999988079071,
+   "hidden": 0.574999988079071
+  },
+  "bayes_all": {
+   "known": 0.02500000037252903,
+   "visible": 1.0,
+   "hidden": 1.0
+  },
+  "sentinel_v08": {
+   "known": 0.20000000298023224,
+   "visible": 0.2750000059604645,
+   "hidden": 0.4000000059604645
+  }
+ },
+ "auroc_vs_known": {
+  "bayes_scalars": {
+   "visible": 0.99625,
+   "hidden": 0.9875
+  },
+  "bayes_fields": {
+   "visible": 1.0,
+   "hidden": 0.999375
+  },
+  "bayes_scalars+fields": {
+   "visible": 1.0,
+   "hidden": 0.99875
+  },
+  "bayes_latent": {
+   "visible": 0.92625,
+   "hidden": 0.765
+  },
+  "bayes_all": {
+   "visible": 0.9874999999999999,
+   "hidden": 0.9874999999999999
+  }
+ },
+ "seconds": 517.4,
+ "provenance": {
+  "version": "0.12.0",
+  "commit": "3947d3493010ed222b608441a2440a294fa66f9e",
+  "unconfirmed_changes": false,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.14.1+cu130",
+  "python": "3.12.16",
+  "device": "cuda:1",
+  "gpu": "NVIDIA RTX A4000",
+  "cpu_threads": 2,
+  "environment": {
+   "EHO_RESULTS": "runs/sentinel",
+   "EHO_DEVICE": "cuda:1",
+   "EHO_RATE": "cosine",
+   "EHO_THREADS": "2"
+  },
+  "date_utc": "2026-12-05T02:38:07+00:00"
+ }
+}
