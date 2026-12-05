@@ -33,7 +33,7 @@ from .foraging import StoppingRule
 from .active import SimulationValue
 from ._compat import SpanishAliases, public_api
 
-VERSION = "0.11.1"
+VERSION = "0.12.0"
 
 
 def _device(name: str):

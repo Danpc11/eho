@@ -1,50 +1,68 @@
-# CONFIRMATORY v0.12: glucose response to meals (4 December 2026)
+# CONFIRMATORY v0.12: the preregistered analysis in the four domains (4 December 2026)
 
-Preregistered analysis: `configs/preregistration.yaml` (confirmed 4 December 2026) and its glucose addendum
+Preregistration: `configs/preregistration.yaml` (confirmed 4 December 2026) and the glucose addendum
 `configs/preregistration_glucose.yaml` (confirmed the same day; tolerances 1.23 mmol/L for the 2-h glucose and
-1.00 mmol/L x h for the 0-2 h iAUC; risk 0.10, δ = 0.10). Confirmatory seeds 1000-1009, never used before,
-run with `EHO_DEFINITIVE=1` from a clean commit (`provenance` in each file). Simulator: Dalla Man 2007 meal
-model; training regimes healthy and t2d; H1 is measured on the unseen regime (prediabetes); test population
-for H2-H3: known (healthy, t2d), visible shift (meals of 150-250 g) and hidden shift (insulin_deficient).
-Files: `results/confirmatory/{system,twin_bayes,composite}_glucose_s100*.json`.
+1.00 mmol/L x h for the 0-2 h iAUC). Risk 0.10, δ = 0.10, k = 2, confirmatory seeds 1000-1009 (never used
+before), every run with `EHO_DEFINITIVE=1` from a clean commit (`provenance` block in each file). 120 runs:
+3 experiments x 4 domains x 10 seeds, files in `results/confirmatory/`. Means over the 10 seeds.
 
-## H1, adaptation (exp_system_over_predictor): scalar error with k = 2 measurements, 95 % CI over seeds
-Preregistered test: Bayesian memory with k = 2 vs tuned fine-tuning with k = 2, non-inferiority margin 10 % of
-the reference error, paired t interval. An upper limit below 0 also means the memory is better.
+Which experiment measures what:
+- H1: `exp_system_over_predictor` (memory vs tuned fine-tuning with the same base predictor, on an unseen regime).
+- H2 and the composite rule of H3: `exp_composite_rule`, the only one that uses the **preregistered absolute
+  tolerances**. (`exp_twin_bayes` calibrates its certificates with the default relative tolerance, 1.0 on the
+  colony scale; its abstention numbers are therefore not the preregistered metric and are not used for H2.)
+- Sentinel of H3: `exp_twin_bayes`, part C (does not depend on the tolerance).
 
-| Base predictor | No measurements | Bayesian memory, k = 2 | vs tuned fine-tuning k = 2 (Δ, upper limit) | vs base (Δ, upper limit) |
+## H1: adaptation with k = 2 (scalar error; Δ and upper limit of the paired 95 % interval, margin 10 %)
+| Domain | EHO | EHO, no core | FNO | Transolver | DeepONet |
+|---|---|---|---|---|---|
+| Glucose | better (-0.78, -0.71) | better (-0.86, -0.69) | better (-1.67, -0.50) | better (-2.13, -0.29) | not shown (-0.46, +0.15) |
+| Blood | better | better | not applicable (no regular mesh) | better | non-inferior (upper limit +0.003 < margin 0.007) |
+| Burgers | better | better | better | better | better |
+| Adv.-diff. | better | better | better | better | better |
+
+"Better": non-inferior with an upper limit below 0. **H1 holds in 18 of 19 domain x predictor pairs**; the
+exception (glucose with DeepONet) is better on average but its interval is too wide. Against the base predictor
+without adaptation the memory is better in 19 of 19.
+
+## H2: certified abstention on known patients (exp_composite_rule, memory signal)
+| Domain | Fail without abstention | Seeds that certify: memory / colony v0.9 | Coverage: memory / colony | Risk among accepted: memory / colony |
 |---|---|---|---|---|
-| EHO | 1.28 | 0.46 [0.36, 0.60] | -0.78, -0.71: **non-inferior (better)** | -0.82, -0.74: better |
-| EHO, no core | 1.37 | 0.50 [0.38, 0.64] | -0.86, -0.69: **non-inferior (better)** | -0.88, -0.70: better |
-| FNO | 3.03 | 0.74 [0.51, 1.06] | -1.67, -0.50: **non-inferior (better)** | -2.29, -1.22: better |
-| Transolver | 3.42 | 0.66 [0.50, 0.85] | -2.13, -0.29: **non-inferior (better)** | -2.76, -1.09: better |
-| DeepONet | 1.49 | 0.31 [0.27, 0.36] | -0.46, +0.15: not shown | -1.18, -0.61: better |
+| Glucose | 0.025 | 10/10 / 7/10 | **0.84** / 0.24 | 0.011 / 0.066 |
+| Blood | 0.000 | 10/10 / 3/10 | **0.93** / 0.13 | 0.000 / 0.061 |
+| Burgers | 0.346 | 0/10 / 0/10 | 0 / 0 | - |
+| Adv.-diff. | 0.373 | 0/10 / 0/10 | 0 / 0 | - |
 
-H1 holds for 4 of 5 base predictors; with DeepONet the memory is better on average but the interval is too
-wide to show non-inferiority. 95 % coverage of the memory's interval with k = 2: 0.83-0.97.
+**H2 holds in the two physiological domains**: the risk among accepted predictions never exceeds 0.10 and the
+memory covers 3.5-7 times more patients than the colony. **In the PDE domains nothing is certified** with the
+EHO base: it misses the tolerance on 35-37 % of known patients, far above the requested 10 % (the limit
+anticipated in v0.11.1; with FNO + OOB Burgers certified in 5/10 exploratory seeds). Caveat: in glucose and blood
+the memory almost never fails in distribution, so those certificates are not demanding.
 
-## H2, certified abstention on known patients
-| | Seeds that certify | Coverage (known) | Risk among accepted: mean (worst seed) |
-|---|---|---|---|
-| Memory (exp_twin_bayes) | 9/10 | 0.80 | 0.015 (0.029) |
-| Memory + disagreement (exp_twin_bayes) | 10/10 | 0.90 | - |
-| Colony v0.9 (exp_twin_bayes) | 4/10 | 0.23 | 0.055 (0.146) |
-| Memory (exp_composite_rule) | 10/10 | 0.84 | 0.011 |
-| Colony v0.9 (exp_composite_rule) | 7/10 | 0.24 | 0.066 |
+## H3: out of distribution
+Composite rule (exp_composite_rule; mixture of 48 known + 16 visible + 16 hidden patients per seed):
+| Domain | Risk among accepted: certificate alone | composite rule | "+ context" signal | Coverage of the mixture (composite) | Failure AUROC on the mixture: memory / composite |
+|---|---|---|---|---|---|
+| Glucose | 0.147 | **0.030** | 0.043 | 0.66 | 0.60 / 0.86 |
+| Blood | 0.101 | **0.011** | 0.016 | 0.54 | 0.60 / 0.80 |
+| Burgers, adv.-diff. | nothing accepted | - | - | - | 0.67 / 0.67; 0.61 / 0.68 |
 
-H2 holds: in no seed does the memory's observed risk exceed 0.10, and it covers 3.5 times more patients than
-the colony. Caveat: the memory misses the tolerance on only 2.5 % of known patients without abstaining, so the
-in-distribution certificate is not demanding.
+Sentinel, α = 0.1 (exp_twin_bayes, 40 patients per population and seed): alarm rate.
+| Domain | Bayesian sentinel: known / visible / hidden | v0.8 sentinel: known / visible / hidden |
+|---|---|---|
+| Glucose | 0.12 / 0.99 / 0.32 | 0.10 / 0.65 / 0.34 |
+| Blood | 0.10 / 0.95 / **0.99** | 0.09 / 0.16 / 0.36 |
+| Burgers | 0.10 / 0.83 / 0.53 | 0.10 / 0.95 / 0.44 |
+| Adv.-diff. | 0.11 / 0.76 / 0.83 | 0.10 / 0.97 / 1.00 |
 
-## H3, out of distribution
-- **Composite rule** (exp_composite_rule, mixed population 48 known + 16 visible + 16 hidden per seed): risk among
-  the accepted 0.147 with the certificate alone, 0.030 with the composite rule and 0.043 with the
-  "+ context" signal, keeping 66-76 % coverage of the mixture. Failure AUROC on the mixture: 0.60 (memory) vs
-  0.86-0.92 (composite, + context). **Holds.**
-- **Sentinel** (exp_twin_bayes, α = 0.1): alarms on 99 % of patients with very large meals (visible) but only on
-  32 % of patients with failing beta cells (hidden), with 12 % false alarms on known patients; the v0.8
-  sentinel gives 65 %, 34 % and 10 %. **Hidden shift: not better than v0.8.** Most hidden patients are not a
-  danger, though: the memory adapts to them (6 % fail without abstention).
+**The composite rule holds** where there is something to accept: it lowers the risk among the accepted on a
+shifted population from 0.10-0.15 to 0.01-0.03. **The sentinel alone is mixed**: it keeps its false alarms at the
+nominal 10 % everywhere and is much better than v0.8 in blood (hidden shift 0.99 vs 0.36) and on visible
+shifts in the physiological domains, but not on the hidden shift of glucose (0.32 vs 0.34) nor in the PDEs.
+
+## Summary for the paper
+H1 holds (18/19). H2 holds in glucose and blood and fails in the PDEs, where the base predictor is too
+inaccurate. H3: the composite rule holds; the sentinel by itself does not beat the v0.8 one on every shift.
 
 # Exploratory v0.12: real patients (CGMacros) and the glucose simulator (4 December 2026)
 

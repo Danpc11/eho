@@ -1,0 +1,239 @@
+{
+ "domain": "blood",
+ "seed": 1000,
+ "epochs": 20,
+ "rate": "cosine",
+ "tolerance": [
+  0.05000000074505806,
+  0.029999999329447746
+ ],
+ "bases": {
+  "eho": {
+   "memory_fit_seconds": 20.3,
+   "fields_temperature": 0.1186656802892685,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.03540109843015671,
+     "fields_L2rel": 0.060737159103155136,
+     "coverage_95": 0.9937499761581421,
+     "seconds_per_patient": 0.01085562314838171
+    },
+    "k=2": {
+     "scalars_MAE": 0.009336692281067371,
+     "fields_L2rel": 0.04463537037372589,
+     "coverage_95": 0.9975000023841858,
+     "seconds_per_patient": 0.01961666769348085
+    },
+    "k=5": {
+     "scalars_MAE": 0.007936063222587109,
+     "fields_L2rel": 0.04211759567260742,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.019796136301010847
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.06073716270426909,
+     "scalars_MAE": 0.03540109877164165
+    },
+    "k=2": {
+     "fields_L2rel": 0.06060022383928299,
+     "scalars_MAE": 0.03372727103531361
+    },
+    "k=5": {
+     "fields_L2rel": 0.05970190529312406,
+     "scalars_MAE": 0.031982786527701784
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.004999999888241291,
+    "failure_auroc": 0.7135678391959799,
+    "failure_in_safest_half": 0.0
+   },
+   "own_adaptation": "EHO memory"
+  },
+  "eho_no_core": {
+   "memory_fit_seconds": 17.9,
+   "fields_temperature": 0.11558099836111069,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.03319625183939934,
+     "fields_L2rel": 0.08201561123132706,
+     "coverage_95": 0.9833333492279053,
+     "seconds_per_patient": 0.004724996071308852
+    },
+    "k=2": {
+     "scalars_MAE": 0.008771782740950584,
+     "fields_L2rel": 0.055170245468616486,
+     "coverage_95": 0.9950000047683716,
+     "seconds_per_patient": 0.008286350220441819
+    },
+    "k=5": {
+     "scalars_MAE": 0.007232237607240677,
+     "fields_L2rel": 0.05267872288823128,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.009380511986091734
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.08201561619838078,
+     "scalars_MAE": 0.03319624870394667
+    },
+    "k=2": {
+     "fields_L2rel": 0.08128801167011261,
+     "scalars_MAE": 0.01892102222889662
+    },
+    "k=5": {
+     "fields_L2rel": 0.08078191727399826,
+     "scalars_MAE": 0.018102269805967807
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.0,
+    "failure_auroc": NaN,
+    "failure_in_safest_half": 0.0
+   },
+   "own_adaptation": "EHO memory"
+  },
+  "fno": {
+   "not_applicable": "FNO requires a uniform 1D mesh; domain 'blood' is a point cloud"
+  },
+  "transolver": {
+   "memory_fit_seconds": 18.0,
+   "fields_temperature": 0.0790519192814827,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.036726195365190506,
+     "fields_L2rel": 0.052185434848070145,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.006195290340110659
+    },
+    "k=2": {
+     "scalars_MAE": 0.005515434313565493,
+     "fields_L2rel": 0.03365977108478546,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.008964322134852409
+    },
+    "k=5": {
+     "scalars_MAE": 0.005193276330828667,
+     "fields_L2rel": 0.030511029064655304,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.01037419056519866
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.05218543546895186,
+     "scalars_MAE": 0.03672619629651308
+    },
+    "k=2": {
+     "fields_L2rel": 0.06978757679462433,
+     "scalars_MAE": 0.028939361423254012,
+     "seconds_per_episode": 0.2451397621072829,
+     "hyperparameters": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    },
+    "k=5": {
+     "fields_L2rel": 0.04851054676941463,
+     "scalars_MAE": 0.00797107004161392,
+     "seconds_per_episode": 0.27469195439480243,
+     "hyperparameters": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.0,
+    "failure_auroc": NaN,
+    "failure_in_safest_half": 0.0
+   },
+   "own_adaptation": "tuned fine-tuning"
+  },
+  "deeponet": {
+   "memory_fit_seconds": 19.3,
+   "fields_temperature": 0.16179664433002472,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.03478085622191429,
+     "fields_L2rel": 0.09233381599187851,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.002688514953479171
+    },
+    "k=2": {
+     "scalars_MAE": 0.004877780564129353,
+     "fields_L2rel": 0.02743629924952984,
+     "coverage_95": 0.9975000023841858,
+     "seconds_per_patient": 0.003992498572915793
+    },
+    "k=5": {
+     "scalars_MAE": 0.0043395389802753925,
+     "fields_L2rel": 0.026095042005181313,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.004028323153033852
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.09233381325999895,
+     "scalars_MAE": 0.03478085780516267
+    },
+    "k=2": {
+     "fields_L2rel": 0.09478370100259781,
+     "scalars_MAE": 0.019777341317385434,
+     "seconds_per_episode": 0.02725027808919549,
+     "hyperparameters": {
+      "steps": 10,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    },
+    "k=5": {
+     "fields_L2rel": 0.08873392300946371,
+     "scalars_MAE": 0.007552731090358325,
+     "seconds_per_episode": 0.08517557163722814,
+     "hyperparameters": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.0,
+    "failure_auroc": NaN,
+    "failure_in_safest_half": 0.0
+   },
+   "own_adaptation": "tuned fine-tuning"
+  }
+ },
+ "seconds": 145.1,
+ "provenance": {
+  "version": "0.11.1",
+  "commit": "512d80f208d3979c6d9a2d502f94b6dcf9d8bb58",
+  "unconfirmed_changes": false,
+  "definitive": true,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.14.1+cu130",
+  "python": "3.12.16",
+  "device": "cuda:0",
+  "gpu": "NVIDIA RTX A4000",
+  "cpu_threads": 4,
+  "environment": {
+   "EHO_RESULTS": "runs/confirmatory",
+   "EHO_DEVICE": "cuda:0",
+   "EHO_RATE": "cosine",
+   "EHO_THREADS": "4",
+   "EHO_DEFINITIVE": "1"
+  },
+  "date_utc": "2026-12-05T00:12:39+00:00"
+ }
+}

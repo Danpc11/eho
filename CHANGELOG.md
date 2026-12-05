@@ -4,6 +4,16 @@ Version history of the repository, from the most recent to the oldest. Each entr
 in the code; the numbers and their interpretation are in `RESULTS.md`, and what is missing in
 `docs/AUDIT_v0.10.md`. Dates are in 2026.
 
+## v0.12.0 (4 December 2026): glucose as the main clinical case, and the confirmatory analysis
+- `eho/domains/glucose.py`: the Dalla Man 2007 meal model of the glucose-insulin system (equations and the normal and T2D parameter sets as in BioModels BIOMD0000000379). Each episode is a patient, each sample a meal (carbohydrates and speed); outputs are clinical: glucose 2 h after the meal, 0-2 h incremental AUC and the 0-4 h CGM curve. Regimes healthy, prediabetes, t2d; hidden shift insulin_deficient; visible shift: very large meals.
+- `configs/preregistration_glucose.yaml`: preregistration addendum for the new domain (same rule for the tolerance), confirmed on 4 December 2026. `for_domain` reads addenda; the fingerprint covers both files.
+- Real patients: `scripts/prepare_cgmacros.py` (CGMacros, PhysioNet; the data stay outside the repository) and `experiments/exp_real_cgmacros.py` (exploratory: cross-validation by participant; memory vs population mean, patient mean, base and tuned fine-tuning; out-of-distribution test).
+- `experiments/grid.py`: `composite` experiment (H3).
+- Confirmatory campaign: 120 runs (3 experiments x 4 domains x seeds 1000-1009) with `EHO_DEFINITIVE=1`; results in `results/confirmatory/` and `RESULTS.md`.
+- Found while analysing: `exp_twin_bayes` calibrates its certificates with the default relative tolerance, not the preregistered one; H2 is taken from `exp_composite_rule`.
+- `docs/PAPER.md`: objective, story, evidence and structure of the paper.
+- 3 new tests in `tests/test_glucose.py`.
+
 ## Preregistration confirmed (4 December 2026)
 - `configs/preregistration.yaml` is confirmed by the author (`confirmed: true`); fingerprint `70e19ed8…`. Tolerances, risk, δ, test population and calibration sizes as proposed in v0.10.4.
 - Confirmatory seeds are new (1000-1009): 0-9 and 100-102 were already used in exploratory runs.

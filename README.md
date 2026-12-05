@@ -2,7 +2,7 @@
 
 **Personalized digital twins from a few measurements, that know when not to trust themselves.**
 
-Repository: https://github.com/Danpc11/eho · Version 0.11.1 (3 December 2026)
+Repository: https://github.com/Danpc11/eho · Version 0.12.0 (4 December 2026)
 
 > **Status.** Everything has been tested only on synthetic data, with 1 to 10 seeds and with the preregistration
 > unconfirmed: **no result is citable yet.** What is missing and in what order: `docs/AUDIT_v0.10.md`.
@@ -31,10 +31,12 @@ It works on top of **any base predictor** that exposes its internal features: th
 
 ## What it is for
 
-The motivating case is **hemorheology**: predicting how a patient's blood flows (apparent viscosity in
-vessels of different diameters, cell-free layer) from a few laboratory measurements, when the mechanics
-of their red blood cells (stiffness, aggregation) cannot be measured directly and changes with disease
-(healthy, prediabetes, type 2 diabetes).
+The main clinical case (v0.12) is the **glucose response to meals in type 2 diabetes**: predicting a
+patient's glucose 2 h after a meal, the 0-2 h incremental area and the whole continuous-glucose-monitoring
+curve, from two of their earlier meals, when their physiology (insulin sensitivity, beta-cell response,
+gastric emptying) cannot be measured directly. Simulator: the Dalla Man 2007 meal model (`glucose` domain);
+real patients: CGMacros (PhysioNet). The second physiological case is **hemorheology** (apparent viscosity
+and cell-free layer, `blood` domain); two PDEs (Burgers, advection-diffusion) test generality.
 
 It applies equally to any problem with this shape:
 
@@ -120,7 +122,7 @@ The `states` values are still returned in Spanish: `"out_of_distribution"` = out
 ### A domain of your own
 
 ```bash
-python -m eho new-domain glucose     # creates my_domains/glucose.py and configs/glucose.yaml
+python -m eho new-domain my_disease  # creates my_domains/my_disease.py and configs/my_disease.yaml
 ```
 
 A domain is a class with `generate(n_episodes, per_episode, regime, seed)`. With existing data (DPD,
@@ -129,23 +131,24 @@ configuration (`training_data`, `validation_data`, `calibration_data`).
 
 ## What the data show so far
 
-Synthetic, 10 agents, 10 seeds per domain (`RESULTS.md`, v0.10.4):
+**Confirmatory** (preregistered hypotheses and tolerances, seeds 1000-1009, `RESULTS.md`, v0.12):
 
-| | Blood | Burgers | Advection-diffusion |
-|---|---|---|---|
-| Scalar error with 2 measurements: base → colony → **memory with fields** | 1.00 → 0.72 → **0.15** | 1.83 → 0.87 → **0.67** | 1.53 → 0.76 → **0.71** |
-| Certified coverage on known patients: colony → memory | 0.12 → **0.97** | 0.05 → **0.42** | 0 → 0.03 |
-| Hidden-shift detection (α = 0.1): sentinel v0.8 → Bayesian | 0.40 → **0.98** | 0.50 → 0.60 | **1.00** → 0.81 |
+| | Glucose | Blood | Burgers | Advection-diffusion |
+|---|---|---|---|---|
+| H1: memory with 2 measurements vs tuned fine-tuning (5 base predictors) | better in 4/5 | better or non-inferior in 4/4 | better in 5/5 | better in 5/5 |
+| H2: certified coverage on known patients, memory vs colony v0.9 (risk ≤ 0.10) | **0.84** vs 0.24 | **0.93** vs 0.13 | 0 vs 0 | 0 vs 0 |
+| H3: risk among accepted in a shifted population, certificate alone → composite rule | 0.15 → **0.03** | 0.10 → **0.01** | nothing accepted | nothing accepted |
+| H3: hidden-shift detection (α = 0.1), sentinel v0.8 → Bayesian | 0.34 → 0.32 | 0.36 → **0.99** | 0.44 → 0.53 | **1.00** → 0.83 |
 
-- The memory with observed fields is the best prediction on known patients in all three domains.
-- Its certificate is valid and covers much more than the colony's; out of distribution it does not
-  protect, and that is what the composite rule is for: in blood it lowers the risk of a mixed population
-  from 0.07 to 0.01 (pilot).
-- In the PDE domains almost nothing can be certified with the proposed tolerance. With FNO as the base
-  predictor (`model.predictor: fno`), Burgers drops from 36 % to 15-17 % failures and, choosing each agent's
-  epoch on its out-of-bag episodes (`training.epoch_selection: oob`), certifies in 5 of 10 seeds (7.5 % failures
-  among the accepted patients). Advection-diffusion does not improve with FNO or Transolver; its first output
-  (tol 0.044) is the one that breaks under a shift.
+- The memory adapts better than fine-tuning on any base predictor (18 of 19 cases).
+- Its certificate holds and covers far more patients than the colony's in the two physiological domains; in the
+  PDEs the base predictor fails on 35 % of patients and nothing can be certified (with FNO and epoch selection,
+  Burgers certified in 5 of 10 exploratory seeds).
+- Out of distribution, the composite rule is what protects; the sentinel alone is not better than the old
+  one on every shift.
+- **Real patients** (CGMacros, 45 adults, exploratory): with two meals the memory predicts the 2-h glucose with
+  1.64 mmol/L of error, better than the population mean (2.06), the patient's own mean (1.81) and fine-tuning,
+  with a 95 % interval that covers 92-93 % of meals. Not enough participants to calibrate a certificate.
 
 ## Reproducing the experiments
 
@@ -173,7 +176,7 @@ python3 analysis/stats.py --dir runs/v0.10.4
 | Learn-then-Test, colony | `eho/colony.py` |
 | Sentinel v0.8, agent fingerprint | `eho/sentinel.py` |
 | Base predictors: EHO (slicing, Hopfield, ecology) and FNO, DeepONet, Transolver, MLP | `eho/central.py`, `eho/hopfield.py`, `eho/ecology.py`, `eho/operators.py` |
-| Domains (blood, Burgers, advection-diffusion, PDEBench, from file) | `eho/domains/` |
+| Domains (glucose, blood, Burgers, advection-diffusion, PDEBench, from file) | `eho/domains/` |
 | Configuration, preregistration, provenance, safe saving | `eho/config.py`, `eho/preregistration.py`, `eho/provenance.py`, `eho/persistence.py` |
 | Active learning and stopping rule | `eho/active.py`, `eho/foraging.py` |
 | Microvascular network, thermodynamics, blood panel, inverse inference | `eho/network.py`, `eho/thermo.py`, `eho/panel.py`, `eho/inference.py` |
@@ -182,7 +185,9 @@ python3 analysis/stats.py --dir runs/v0.10.4
 
 ## Limitations
 
-- **Synthetic data only.** No real data yet (DPD simulations, published tables, PhysioNet).
+- **Real data are few.** 45 participants (CGMacros) show adaptation and calibrated uncertainty, but are too few
+  to calibrate a certificate or to show out-of-distribution detection; the speed of real meals is approximated
+  from their composition. Everything else is simulated.
 - The memory is linear-Gaussian on learned features: its uncertainty is optimistic out of distribution
   (hence the sentinel and the composite rule).
 - The abstention guarantee holds only for patients like those used for calibration, with the calibrated protocol.
@@ -195,6 +200,7 @@ python3 analysis/stats.py --dir runs/v0.10.4
 
 | File | Contents |
 |---|---|
+| `docs/PAPER.md` | The story of the paper: objective, hypotheses, evidence and structure |
 | `docs/THEORY.md` | The math of the system and what is proven, measured or open |
 | `CHANGELOG.md` | What changed in each version, since v0.1 |
 | `RESULTS.md` | All results tables, from the most recent to the oldest |

@@ -1,0 +1,292 @@
+{
+ "domain": "advdiff1d",
+ "seed": 1005,
+ "epochs": 20,
+ "rate": "constant",
+ "tolerance": [
+  0.04399999976158142,
+  0.18000000715255737
+ ],
+ "bases": {
+  "eho": {
+   "memory_fit_seconds": 18.8,
+   "fields_temperature": 0.13968196511268616,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.12848877906799316,
+     "fields_L2rel": 0.6885395646095276,
+     "coverage_95": 0.9958333373069763,
+     "seconds_per_patient": 0.010340465744957329
+    },
+    "k=2": {
+     "scalars_MAE": 0.10978849232196808,
+     "fields_L2rel": 0.5255127549171448,
+     "coverage_95": 0.949999988079071,
+     "seconds_per_patient": 0.01888678944669664
+    },
+    "k=5": {
+     "scalars_MAE": 0.10888326913118362,
+     "fields_L2rel": 0.5070568919181824,
+     "coverage_95": 0.9285714030265808,
+     "seconds_per_patient": 0.01925483117811382
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.6885395606358846,
+     "scalars_MAE": 0.12848877509435017
+    },
+    "k=2": {
+     "fields_L2rel": 0.6406319272518158,
+     "scalars_MAE": 0.11699179738759995
+    },
+    "k=5": {
+     "fields_L2rel": 0.6381825957979474,
+     "scalars_MAE": 0.1111583085996764
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.45500001311302185,
+    "failure_auroc": 0.4984373424740397,
+    "failure_in_safest_half": 0.44999998807907104
+   },
+   "own_adaptation": "EHO memory"
+  },
+  "eho_no_core": {
+   "memory_fit_seconds": 19.1,
+   "fields_temperature": 0.1884310096502304,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.11786527931690216,
+     "fields_L2rel": 0.8054521083831787,
+     "coverage_95": 0.9937499761581421,
+     "seconds_per_patient": 0.004303529299795628
+    },
+    "k=2": {
+     "scalars_MAE": 0.11295004934072495,
+     "fields_L2rel": 0.5856493711471558,
+     "coverage_95": 0.9375,
+     "seconds_per_patient": 0.007738511264324188
+    },
+    "k=5": {
+     "scalars_MAE": 0.10631991922855377,
+     "fields_L2rel": 0.5740892291069031,
+     "coverage_95": 0.9464285969734192,
+     "seconds_per_patient": 0.008052437007427216
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.8054521044095357,
+     "scalars_MAE": 0.11786527832349142
+    },
+    "k=2": {
+     "fields_L2rel": 0.7825296592712402,
+     "scalars_MAE": 0.11596320241689682
+    },
+    "k=5": {
+     "fields_L2rel": 0.7805699212210518,
+     "scalars_MAE": 0.11345030856984002
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.5350000262260437,
+    "failure_auroc": 0.6288815194452819,
+    "failure_in_safest_half": 0.44999998807907104
+   },
+   "own_adaptation": "EHO memory"
+  },
+  "fno": {
+   "memory_fit_seconds": 18.8,
+   "fields_temperature": 0.12695813179016113,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.10647180676460266,
+     "fields_L2rel": 0.5134035348892212,
+     "coverage_95": 0.9854166507720947,
+     "seconds_per_patient": 0.005381503188982606
+    },
+    "k=2": {
+     "scalars_MAE": 0.08856840431690216,
+     "fields_L2rel": 0.4737222194671631,
+     "coverage_95": 0.9175000190734863,
+     "seconds_per_patient": 0.009320782404392958
+    },
+    "k=5": {
+     "scalars_MAE": 0.0851491168141365,
+     "fields_L2rel": 0.44709330797195435,
+     "coverage_95": 0.8999999761581421,
+     "seconds_per_patient": 0.009156864136457443
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.5134035070737203,
+     "scalars_MAE": 0.10647181098659833
+    },
+    "k=2": {
+     "fields_L2rel": 0.39465336561203,
+     "scalars_MAE": 0.13064777791500093,
+     "seconds_per_episode": 0.06926579587161541,
+     "hyperparameters": {
+      "steps": 10,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    },
+    "k=5": {
+     "fields_L2rel": 0.32893115282058716,
+     "scalars_MAE": 0.09624113738536835,
+     "seconds_per_episode": 0.21658640480600297,
+     "hyperparameters": {
+      "steps": 30,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.33500000834465027,
+    "failure_auroc": 0.6219279542138929,
+    "failure_in_safest_half": 0.25999999046325684
+   },
+   "own_adaptation": "tuned fine-tuning"
+  },
+  "transolver": {
+   "memory_fit_seconds": 19.2,
+   "fields_temperature": 0.14072205126285553,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.16295664012432098,
+     "fields_L2rel": 0.6032626628875732,
+     "coverage_95": 1.0,
+     "seconds_per_patient": 0.006112467125058174
+    },
+    "k=2": {
+     "scalars_MAE": 0.09628703445196152,
+     "fields_L2rel": 0.49228745698928833,
+     "coverage_95": 0.8824999928474426,
+     "seconds_per_patient": 0.00992570910602808
+    },
+    "k=5": {
+     "scalars_MAE": 0.07778039574623108,
+     "fields_L2rel": 0.4788528382778168,
+     "coverage_95": 0.9357143044471741,
+     "seconds_per_patient": 0.009813179448246955
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.6032626708348592,
+     "scalars_MAE": 0.1629566252231598
+    },
+    "k=2": {
+     "fields_L2rel": 0.5954718267917634,
+     "scalars_MAE": 0.17487527668476105,
+     "seconds_per_episode": 0.08692962084896863,
+     "hyperparameters": {
+      "steps": 10,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    },
+    "k=5": {
+     "fields_L2rel": 0.5659567305019924,
+     "scalars_MAE": 0.14029716082981655,
+     "seconds_per_episode": 0.09956090063787996,
+     "hyperparameters": {
+      "steps": 10,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.3700000047683716,
+    "failure_auroc": 0.6861861861861862,
+    "failure_in_safest_half": 0.23999999463558197
+   },
+   "own_adaptation": "tuned fine-tuning"
+  },
+  "deeponet": {
+   "memory_fit_seconds": 19.2,
+   "fields_temperature": 0.09544637054204941,
+   "bayes": {
+    "k=0": {
+     "scalars_MAE": 0.14756157994270325,
+     "fields_L2rel": 0.6256428360939026,
+     "coverage_95": 0.9979166388511658,
+     "seconds_per_patient": 0.002000079397112131
+    },
+    "k=2": {
+     "scalars_MAE": 0.125193789601326,
+     "fields_L2rel": 0.5472568273544312,
+     "coverage_95": 0.8849999904632568,
+     "seconds_per_patient": 0.003401830233633518
+    },
+    "k=5": {
+     "scalars_MAE": 0.11431524902582169,
+     "fields_L2rel": 0.5237507224082947,
+     "coverage_95": 0.8714285492897034,
+     "seconds_per_patient": 0.003373527666553855
+    }
+   },
+   "own": {
+    "k=0": {
+     "fields_L2rel": 0.6256428678830465,
+     "scalars_MAE": 0.14756158043940862
+    },
+    "k=2": {
+     "fields_L2rel": 0.6014871191978455,
+     "scalars_MAE": 0.1442946121096611,
+     "seconds_per_episode": 0.025376479607075453,
+     "hyperparameters": {
+      "steps": 10,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    },
+    "k=5": {
+     "fields_L2rel": 0.576439242703574,
+     "scalars_MAE": 0.13004723617008754,
+     "seconds_per_episode": 0.026077800057828428,
+     "hyperparameters": {
+      "steps": 10,
+      "lr": 0.001,
+      "mode": "everything"
+     }
+    }
+   },
+   "abstention_k=2": {
+    "failure_rate": 0.4749999940395355,
+    "failure_auroc": 0.6203508771929824,
+    "failure_in_safest_half": 0.38999998569488525
+   },
+   "own_adaptation": "tuned fine-tuning"
+  }
+ },
+ "seconds": 183.6,
+ "provenance": {
+  "version": "0.11.1",
+  "commit": "512d80f208d3979c6d9a2d502f94b6dcf9d8bb58",
+  "unconfirmed_changes": false,
+  "definitive": true,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.14.1+cu130",
+  "python": "3.12.16",
+  "device": "cuda:1",
+  "gpu": "NVIDIA RTX A4000",
+  "cpu_threads": 4,
+  "environment": {
+   "EHO_RESULTS": "runs/confirmatory",
+   "EHO_DEVICE": "cuda:1",
+   "EHO_RATE": "constant",
+   "EHO_THREADS": "4",
+   "EHO_DEFINITIVE": "1"
+  },
+  "date_utc": "2026-12-05T00:29:01+00:00"
+ }
+}
