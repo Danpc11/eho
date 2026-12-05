@@ -317,41 +317,89 @@ class BayesCertificate(SpanishAliases):
 
 
 # ---------------------------------------------------------------------------------------------- sentinel
+SENTINEL_SCORES = ("scalars", "fields", "scalars+fields", "latent", "all")
+
+
 class BayesSentinel(SpanishAliases):
     """Is this patient compatible with what is known? Conformal p-value of the mean standardized
-    surprise of their measurements, with k of them as context (k = 0: base prediction only)."""
+    surprise of their measurements, with k of them as context (k = 0: base prediction only).
 
-    def __init__(self, k: int = 2, alpha: float = 0.05, use_fields: bool = True):
-        self.k, self.alpha, self.use_fields = int(k), alpha, use_fields
+    score (v0.12.1): what the surprise is computed on, for the measurements outside the context.
+      "scalars"         the global outputs only (as up to v0.12.0);
+      "fields"          the measured fields (e.g. the CGM curve), per token, under the field predictive;
+      "scalars+fields"  the mean of the two;
+      "latent"          how unusual the patient's inferred state is: m' (I - Σ)^-1 m / r, where (m, Σ) is the
+                        posterior from the k context measurements. Under the prior z ~ N(0, I) the posterior mean has
+                        covariance I - Σ, so this is a χ²_r / r. It sees a shift that the memory ABSORBS by adapting
+                        to the patient (small residuals, but an atypical z);
+      "all"             two tests in one: the residuals (scalars, plus fields if any) and latent, each with its own
+                        conformal p-value, combined with Bonferroni (p = min(1, 2 min_j p_j)), so the false-alarm
+                        rate stays at most α. Their raw scores are on different scales and are not averaged.
+    A shift that changes the SHAPE of the response (e.g. a late glucose peak that does not come back) can leave
+    the scalars almost unchanged and show only in the fields. The conformal guarantee holds for any score: the
+    tokens of a curve are correlated, which only changes the power, not the false-alarm rate."""
+
+    def __init__(self, k: int = 2, alpha: float = 0.05, use_fields: bool = True, score: str = "scalars"):
+        if score not in SENTINEL_SCORES:
+            raise ValueError(f"unknown sentinel score: {score} (use {SENTINEL_SCORES})")
+        self.k, self.alpha, self.use_fields, self.score = int(k), alpha, use_fields, score
         self.cal_ep, self.fingerprint = None, None
 
     @torch.no_grad()
     def scores(self, mb, agents, ds, seed: int = 0):
-        """Mean surprise per patient (NaN if there are no measurements outside the context) and their episodes."""
+        """Surprise per patient (NaN if there are no measurements outside the context) and their episodes.
+        [n] for every score except "all", which gives [n, 2] (residuals, latent)."""
         R = features(mb, agents, ds)
         eps = ds["episode"].unique()
-        z = torch.full((eps.numel(),), float("nan"))
+        z = torch.full((eps.numel(), 2) if self.score == "all" else (eps.numel(),), float("nan"))
         parts = {int(ds["episode"][c[0] if c.numel() else q[0]]): (c, q) for c, q in _split(ds, self.k, seed, None)}
         for i, e in enumerate(eps.tolist()):
             if e not in parts:
                 continue
             ctx, q = parts[e]
             m, S = posterior_de(mb, R, ds["scalars"], ctx, ds.get("fields"), self.use_fields)
-            mean, var = mb.predictive(R["J"][q], m, S)
-            res = (ds["scalars"][q].float() - R["mu"][q]) / mb.y_scale - mean
-            z[i] = (res ** 2 / var).mean()
+            parts_z, lat = [], None
+            if self.score in ("scalars", "scalars+fields", "all"):
+                mean, var = mb.predictive(R["J"][q], m, S)
+                res = (ds["scalars"][q].float() - R["mu"][q]) / mb.y_scale - mean
+                parts_z.append((res ** 2 / var).mean())
+            if self.score in ("fields", "scalars+fields") or (self.score == "all" and "Jf" in R):
+                mf, vf = mb.predictive_fields(R["Jf"][q], m, S)
+                rf = (ds["fields"][q].float() - R["muf"][q]) / mb.f_scale - mf
+                parts_z.append((rf ** 2 / vf.clamp(min=1e-12)).mean())
+            if self.score in ("latent", "all"):
+                C = torch.eye(m.numel(), dtype=S.dtype) - S                     # covariance of m under the prior
+                ev, U = torch.linalg.eigh(0.5 * (C + C.T))
+                keep = ev > 1e-6                                              # directions the context informs
+                proj = U[:, keep].T @ m
+                lat = (proj ** 2 / ev[keep]).sum() / max(int(keep.sum()), 1)
+                if self.score == "latent":
+                    parts_z.append(lat)
+            if self.score == "all":
+                z[i, 0], z[i, 1] = torch.stack(parts_z).mean(), lat
+            else:
+                z[i] = torch.stack(parts_z).mean()
         return z, eps
 
     def fit(self, mb, agents, calib, seed: int = 0):
+        if self.score in ("fields", "scalars+fields") and not (isinstance(mb, BayesianFieldMemory) and calib.get("fields") is not None):
+            raise ValueError(f"sentinel score '{self.score}' needs a field memory and measured fields")
+        if self.score in ("latent", "all") and self.k < 1:
+            raise ValueError(f"sentinel score '{self.score}' needs k >= 1 context measurements")
         z, _ = self.scores(mb, agents, calib, seed)
-        self.cal_ep = z[~torch.isnan(z)].sort().values
-        if self.cal_ep.numel() < 1.0 / self.alpha - 1:
-            raise ValueError(f"sentinel: {self.cal_ep.numel()} calibration patients are not enough for α = {self.alpha}")
+        ok = ~torch.isnan(z) if z.dim() == 1 else ~torch.isnan(z).any(-1)
+        self.cal_ep = z[ok].sort(dim=0).values                      # [n] or [n, 2], each column sorted
+        need = 1.0 / self.alpha - 1 if z.dim() == 1 else 2.0 / self.alpha - 1   # Bonferroni needs twice as many
+        if self.cal_ep.shape[0] < need:
+            raise ValueError(f"sentinel: {self.cal_ep.shape[0]} calibration patients are not enough for α = {self.alpha}")
         self.fingerprint = system_fingerprint(agents, mb, self.description())
         return self
 
     def description(self):
-        return {"k": self.k, "alpha": self.alpha, "use_fields": self.use_fields}
+        d = {"k": self.k, "alpha": self.alpha, "use_fields": self.use_fields}
+        if self.score != "scalars":                  # unchanged for the default: older fingerprints stay valid
+            d["score"] = self.score
+        return d
 
     def legacy_description(self):
         return {"k": self.k, "alpha": self.alpha, "usar_campos": self.use_fields}
@@ -360,10 +408,17 @@ class BayesSentinel(SpanishAliases):
         if self.fingerprint is None or self.fingerprint != system_fingerprint(agents, mb, self.description()):
             raise RuntimeError("Bayesian sentinel: agents or memory changed since calibration; recalibrate")
         z, eps = self.scores(mb, agents, ds, seed)
-        n = self.cal_ep.numel()
-        ge = n - torch.searchsorted(self.cal_ep, torch.nan_to_num(z, nan=0.0), right=False)
-        p = (ge.float() + 1.0) / (n + 1.0)
-        return torch.where(torch.isnan(z), torch.full_like(p, float("nan")), p), eps
+
+        def conformal(cal, x):
+            n = cal.numel()
+            ge = n - torch.searchsorted(cal.contiguous(), torch.nan_to_num(x, nan=0.0).contiguous(), right=False)
+            return (ge.float() + 1.0) / (n + 1.0)
+        if z.dim() == 1:
+            p, bad = conformal(self.cal_ep, z), torch.isnan(z)
+        else:                                                         # "all": Bonferroni over the two tests
+            pj = torch.stack([conformal(self.cal_ep[:, j], z[:, j]) for j in range(z.shape[1])], -1)
+            p, bad = (z.shape[1] * pj.min(-1).values).clamp(max=1.0), torch.isnan(z).any(-1)
+        return torch.where(bad, torch.full_like(p, float("nan")), p), eps
 
     def states(self, mb, agents, ds, seed: int = 0):
         p, eps = self.pvalues(mb, agents, ds, seed)
@@ -378,7 +433,7 @@ class BayesSentinel(SpanishAliases):
     def from_state(cls, e):
         import json
         d = translate_json(e["desc_json"])
-        c = cls(d["k"], d["alpha"], d["use_fields"])
+        c = cls(d["k"], d["alpha"], d["use_fields"], d.get("score", "scalars"))
         c.cal_ep, c.fingerprint = e["cal_ep"], e["fingerprint"] or None
         return c
 
