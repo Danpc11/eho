@@ -159,10 +159,11 @@ def cmd_memory(a):
     g = _twin(a.model, a.device, getattr(a, "allow_pickle", False))
     g.fit_bayesian_memory(r=a.rank, steps=a.steps)
     info = g.calibrate_bayes(signal=a.signal, composite=not a.simple, alpha_sentinel=a.alpha)
-    g.calibrate_bayes_sentinel(alpha=a.alpha)
+    g.calibrate_bayes_sentinel(alpha=a.alpha, score=a.sentinel_score)
     mode = "deployment" if a.deployment else "resume"
     path = g.save(a.output or a.model, mode=mode)
     print(json.dumps({"memory": type(g.mem_bayes).__name__, "signal": a.signal, "composite": not a.simple,
+                      "sentinel_score": a.sentinel_score,
                       "certificates": {str(k): {c: v.get(c) for c in ("certificate", "calibration_coverage",
                                                                     "failure_rate_without_abstention")}
                                        for k, v in info.items()},
@@ -229,6 +230,9 @@ def main(argv=None):
                            choices=["bayes", "bayes+ensemble", "bayes+context", "bayes+ensemble+context"])
             s.add_argument("--simple", action="store_true", help="certificate without the sentinel gate")
             s.add_argument("--alpha", type=float, default=0.1, help="sentinel false alarms")
+            s.add_argument("--sentinel-score", default="scalars",
+                           choices=["scalars", "fields", "scalars+fields", "latent", "all"],
+                           help="what the patient sentinel tests (v0.12.1; 'all' = residuals and latent state)")
             s.add_argument("--deployment", action="store_true", help="save for inference only")
         if name == "monitor":
             s.add_argument("data")

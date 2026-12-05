@@ -15,7 +15,7 @@ def to_device(batch: dict, device) -> dict:
     return {k: (v.to(device, non_blocking=True) if torch.is_tensor(v) else v) for k, v in batch.items()}
 
 
-__version__ = "0.12.0"
+__version__ = "0.12.1"
 
 from ._compat import copy_old_env as _copy_old_env
 _copy_old_env()                     # EHO_HILOS, EHO_AGENTES, ... (names up to v0.10.4)

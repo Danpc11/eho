@@ -52,3 +52,14 @@ def test_bad_score_and_latent_without_context_fail(setup):
         BayesSentinel(2, 0.1, score="nope")
     with pytest.raises(ValueError, match="k >= 1"):
         BayesSentinel(0, 0.1, score="latent").fit(g._mb(), g.agents, calib)
+
+
+def test_twin_exposes_the_score_and_it_survives_a_safe_save(setup, tmp_path):
+    g, calib, test = setup
+    g.calibrate_bayes_sentinel(calib=calib, k=2, alpha=0.1, score="all")
+    assert g.bayes_sentinel.score == "all"
+    before = g.monitor_bayes(test)["p_value"]
+    g.save(tmp_path / "m.eho", mode="deployment")
+    h = Twin.load(tmp_path / "m.eho")
+    assert h.bayes_sentinel.score == "all"
+    assert torch.allclose(h.monitor_bayes(test)["p_value"], before, equal_nan=True)

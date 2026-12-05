@@ -2,7 +2,7 @@
 
 **Personalized digital twins from a few measurements, that know when not to trust themselves.**
 
-Repository: https://github.com/Danpc11/eho · Version 0.12.0 (4 December 2026)
+Repository: https://github.com/Danpc11/eho · Version 0.12.1 (4 December 2026)
 
 > **Status.** Everything has been tested only on synthetic data, with 1 to 10 seeds and with the preregistration
 > unconfirmed: **no result is citable yet.** What is missing and in what order: `docs/AUDIT_v0.10.md`.
@@ -145,7 +145,8 @@ configuration (`training_data`, `validation_data`, `calibration_data`).
   PDEs the base predictor fails on 35 % of patients and nothing can be certified (with FNO and epoch selection,
   Burgers certified in 5 of 10 exploratory seeds).
 - Out of distribution, the composite rule is what protects; the sentinel alone is not better than the old
-  one on every shift.
+  one on every shift. With `score="all"` (residuals plus the patient's inferred state, v0.12.1, exploratory) it
+  detects the hidden shift of glucose in 58 % of patients instead of 29 %, with false alarms ≤ 10 %.
 - **Real patients** (CGMacros, 45 adults, exploratory): with two meals the memory predicts the 2-h glucose with
   1.64 mmol/L of error, better than the population mean (2.06), the patient's own mean (1.81) and fine-tuning,
   with a 95 % interval that covers 92-93 % of meals. Not enough participants to calibrate a certificate.

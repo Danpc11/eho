@@ -4,6 +4,13 @@ Version history of the repository, from the most recent to the oldest. Each entr
 in the code; the numbers and their interpretation are in `RESULTS.md`, and what is missing in
 `docs/AUDIT_v0.10.md`. Dates are in 2026.
 
+## v0.12.1 (4 December 2026): corrections after the confirmatory analysis
+- `BayesSentinel(score=...)` (gpib-07): `scalars` (default, unchanged, same fingerprints), `fields`, `scalars+fields`, `latent` (how atypical the patient's inferred state is, χ²_r / r under the prior) and `all` (residual and latent conformal tests, Bonferroni). Exposed in `Twin.calibrate_bayes_sentinel(score=...)` and `python -m eho memory --sentinel-score`; saved in both formats. `experiments/exp_sentinel_fields.py`.
+- `exp_twin_bayes` calibrates its certificates with the preregistered absolute tolerance, risk and δ.
+- Exploratory runs on new seeds (2000-2009): exp_twin_bayes corrected, FNO + OOB in the PDEs, sentinel scores (`RESULTS.md`).
+- Stale line about the glucose addendum in `RESULTS.md` corrected.
+- 5 new tests (`tests/test_sentinel_scores.py`).
+
 ## v0.12.0 (4 December 2026): glucose as the main clinical case, and the confirmatory analysis
 - `eho/domains/glucose.py`: the Dalla Man 2007 meal model of the glucose-insulin system (equations and the normal and T2D parameter sets as in BioModels BIOMD0000000379). Each episode is a patient, each sample a meal (carbohydrates and speed); outputs are clinical: glucose 2 h after the meal, 0-2 h incremental AUC and the 0-4 h CGM curve. Regimes healthy, prediabetes, t2d; hidden shift insulin_deficient; visible shift: very large meals.
 - `configs/preregistration_glucose.yaml`: preregistration addendum for the new domain (same rule for the tolerance), confirmed on 4 December 2026. `for_domain` reads addenda; the fingerprint covers both files.

@@ -33,7 +33,7 @@ from .foraging import StoppingRule
 from .active import SimulationValue
 from ._compat import SpanishAliases, public_api
 
-VERSION = "0.12.0"
+VERSION = "0.12.1"
 
 
 def _device(name: str):
@@ -422,16 +422,19 @@ class Twin(SpanishAliases):
         return {k: v.info for k, v in self.cert_bayes.items()}
 
     def calibrate_bayes_sentinel(self, calib=None, k: int | None = None, alpha: float = 0.05,
-                                 use_fields: bool = True, seed: int | None = None):
+                                 use_fields: bool = True, seed: int | None = None, score: str = "scalars"):
         """Sentinel on the Bayesian memory (v0.10.4): per-patient conformal p-value of the
-        standardized surprise under the posterior predictive. calib: patients from the known domain."""
+        standardized surprise under the posterior predictive. calib: patients from the known domain.
+        score (v0.12.1): "scalars" (default, as before), "fields", "scalars+fields", "latent" or "all"
+        (residuals and latent state, Bonferroni); see BayesSentinel. "all" detected hidden shifts better
+        in the exploratory runs, at the cost of visible shifts in the PDE domains (RESULTS.md)."""
         from .bayes_system import BayesSentinel
         mb = self._mb()
         calib = calib if calib is not None else self.calibration_data()
         self.audit_splits(calib)
         k = self.cfg.colony.k_context if k is None else k
         s = self.cfg.training.seed if seed is None else seed
-        self.bayes_sentinel = BayesSentinel(k, alpha, use_fields).fit(mb, self.agents, calib, seed=s)
+        self.bayes_sentinel = BayesSentinel(k, alpha, use_fields, score).fit(mb, self.agents, calib, seed=s)
         return self.bayes_sentinel
 
     def monitor_bayes(self, ds, seed: int = 0):

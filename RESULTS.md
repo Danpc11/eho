@@ -1,3 +1,70 @@
+# Exploratory v0.12.1: corrections after the confirmatory analysis (4 December 2026)
+
+Post hoc, on new seeds (2000-2009); they do not replace the confirmatory numbers above. Files in
+`results/v0.12.1/` and `results/sentinel_fields/`.
+
+## A. exp_twin_bayes with the preregistered tolerance
+The confirmatory exp_twin_bayes calibrated its certificates with the default relative tolerance. Rerun with the
+preregistered absolute tolerance, risk and δ (EHO base, 10 agents, k = 2, 40 known patients per seed):
+
+| Domain | Seeds that certify: memory / colony | Coverage (known): memory / colony | Failures among accepted (all seeds): memory / colony | Fail without abstention (memory) |
+|---|---|---|---|---|
+| Glucose | 10/10 / 8/10 | 0.92 / 0.26 | 1 of 369 / 4 of 107 | 0.008 |
+| Blood | 10/10 / 4/10 | 0.92 / 0.22 | 0 of 369 / 4 of 87 | 0.000 |
+| Burgers | 0/10 / 0/10 | 0 / 0 | - | 0.375 |
+| Adv.-diff. | 0/10 / 0/10 | 0 / 0 | - | 0.340 |
+
+Same conclusion as H2 from exp_composite_rule: the memory's certificate holds and covers most known patients in
+the physiological domains; in the PDEs the EHO base fails too often for any certificate.
+
+## B. FNO with out-of-bag epoch selection as the base predictor in the PDEs
+exp_composite_rule, `EHO_PREDICTOR=fno EHO_EPOCH_SELECTION=oob`, 40 epochs, seeds 2000-2009:
+
+| Domain | Fail without abstention (known) | Seeds that certify (composite + context) | Accepted known patients | Failures among them |
+|---|---|---|---|---|
+| Burgers | 0.19 | 4/10 | 81 | 11 (13.6 %) |
+| Adv.-diff. | 0.29 | 1/10 | 8 | 2 |
+
+With seeds 0-9 (v0.11.1) Burgers gave 5/10 and 7 failures in 93 accepted; pooling the 20 seeds, 18 of 174
+(10.3 %). FNO + OOB lowers the base failure rate (0.35 → 0.19 in Burgers) and lets a certificate appear in some
+seeds, but the observed risk sits at the requested limit and the coverage is small (~17 %). Advection-diffusion
+still does not certify. **It does not lift the limit**: certification needs a base predictor whose failure rate
+is close to the requested risk.
+
+## C. Bayesian sentinel scores (by gpib-07; files in `results/sentinel_fields/`)
+
+Post hoc, after the confirmatory analysis (seeds 1000-1009, which this does not replace). Question: the
+confirmatory Bayesian sentinel missed the hidden shift of glucose (alarm rate 0.32). Diagnosis: the memory
+ABSORBS that shift by adapting to the two context meals, so the residuals of the other measurements stay small.
+`BayesSentinel(score=...)`: `scalars` (default, as before), `fields`, `scalars+fields`, `latent` (m'(I - Σ)^-1 m / r,
+how atypical the inferred patient state is; χ²_r / r under the prior) and `all` (residual and latent tests,
+each with its conformal p-value, Bonferroni). `experiments/exp_sentinel_fields.py`, protocol of part C of
+exp_twin_bayes (10 agents, 300 calibration patients, α = 0.1, 40 patients per population).
+
+Seeds 2000-2004 were used to look at the scores; `all` was redefined after them (it first averaged raw scores,
+which let the residuals dominate). Seeds 2005-2009 evaluate the final version. Alarm rate at α = 0.1,
+known / visible / hidden, means of 5 seeds, seeds 2005-2009:
+
+| Domain | scalars (default) | latent | all (Bonferroni) | v0.8 sentinel |
+|---|---|---|---|---|
+| Glucose | 0.09 / 1.00 / 0.29 | 0.12 / 0.22 / 0.74 | 0.07 / 0.99 / **0.58** | 0.09 / 0.63 / 0.42 |
+| Blood | 0.12 / 0.92 / 0.99 | 0.09 / 0.91 / 0.56 | 0.08 / 1.00 / 0.99 | 0.14 / 0.16 / 0.35 |
+| Burgers | 0.09 / 0.82 / 0.49 | 0.11 / 0.45 / 0.59 | 0.06 / 0.64 / **0.88** | 0.09 / 1.00 / 0.31 |
+| Adv.-diff. | 0.10 / 0.77 / 0.82 | 0.08 / 0.55 / 0.99 | 0.07 / 0.63 / **1.00** | 0.13 / 0.98 / 1.00 |
+
+AUROC (visible / hidden vs known), seeds 2005-2009: glucose scalars 0.99 / 0.74, all 0.99 / 0.89; blood
+0.97 / 0.99 and 0.99 / 0.99; Burgers 0.95 / 0.77 and 0.82 / 0.96; adv.-diff. 0.90 / 0.95 and 0.78 / 1.00.
+Seeds 2000-2004 give the same picture for the single scores (latent, glucose hidden: 0.63, AUROC 0.90).
+
+Reading:
+- False alarms stay at or below the nominal 10 % with every score in every domain (0.06-0.12).
+- `all` detects the hidden shift better than the default in every domain (glucose 0.29 -> 0.58, Burgers
+  0.49 -> 0.88, adv.-diff. 0.82 -> 1.00, blood 0.99 -> 0.99) and keeps the visible shift in the physiological
+  domains (0.99-1.00).
+- The price: on the visible shift of the PDEs it drops (Burgers 0.82 -> 0.64, adv.-diff. 0.77 -> 0.63), where the
+  v0.8 sentinel stays better (0.98-1.00). No single score wins everywhere.
+- Not tuned further on purpose: each post hoc change would need new seeds again.
+
 # CONFIRMATORY v0.12: the preregistered analysis in the four domains (4 December 2026)
 
 Preregistration: `configs/preregistration.yaml` (confirmed 4 December 2026) and the glucose addendum
