@@ -33,6 +33,7 @@ from eho.domains import concat
 from eho.domains.base import subset
 from eho.sentinel import Sentinel
 from exp_novelty import SETUP, build_sets
+from eho.preregistration import for_domain
 
 RATE = os.environ.get("EHO_RATE", "constant")
 ETQ = "cos" if RATE == "cosine" else ""
@@ -60,9 +61,12 @@ def main():
     name, seed = sys.argv[1], int(sys.argv[2])
     epochs = int(sys.argv[3]) if len(sys.argv) > 3 else 20
     t0 = time.time()
+    pre = for_domain(name)
     cfg = {"name": f"gemelo_bayes_{name}", "domain": {**SETUP[name]["domain"], "calibration_episodes": N_CAL},
            # v0.10.4: the colony also with an LTT certificate (by default it is calibrated by coverage, with no guarantee)
-           "colony": {"n_agents": N_AGENTS, "protocols": [0, 2, 5], "calibration": "ltt"},
+           # v0.12.1: the preregistered absolute tolerance, risk and δ (before: the default relative tolerance)
+           "colony": {"n_agents": N_AGENTS, "protocols": [0, 2, 5], "calibration": "ltt", "risk": pre["risk"],
+                      "delta": pre["delta"], "absolute_tolerance": pre["absolute_tolerance"]},
            "training": {"epochs": epochs, "seed": seed, "rate": RATE}}
     g = Twin.from_config(cfg).train(verbose=False)
     g.fit_bayesian_memory(r=4)
@@ -71,7 +75,8 @@ def main():
     kc = g.cfg.colony.k_context
     res = {"domain": name, "seed": seed, "epochs": epochs, "k_context": kc, "agents": N_AGENTS,
            "sentinel_calibration_patients": N_CAL_SENTINEL,
-           "certificate_calibration_patients": N_CAL}
+           "certificate_calibration_patients": N_CAL, "absolute_tolerance": pre["absolute_tolerance"],
+           "preregistration_fingerprint": pre["fingerprint"], "preregistration_confirmed": pre["confirmed"]}
 
     # ---------------------------------------------------------------- A. prediction
     A = {}

@@ -68,7 +68,7 @@ inaccurate. H3: the composite rule holds; the sentinel by itself does not beat t
 
 Outside the confirmatory analysis. The glucose domain (Dalla Man 2007 meal model, `eho/domains/glucose.py`)
 and its preregistration addendum (`configs/preregistration_glucose.yaml`, tolerances 1.23 mmol/L for the 2-h
-glucose and 1.00 mmol/L x h for the 0-2 h iAUC) were written before these runs; the addendum is not confirmed yet.
+glucose and 1.00 mmol/L x h for the 0-2 h iAUC) were written before these runs; the addendum was confirmed afterwards, the same day, without changing the tolerance.
 
 ## Glucose simulator: composite rule pilot (seeds 100-102)
 Same experiment as for the other domains (`exp_composite_rule.py`, EHO base, 10 agents, k = 2, 400 calibration
