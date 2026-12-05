@@ -332,7 +332,9 @@ class BayesSentinel(SpanishAliases):
                         posterior from the k context measurements. Under the prior z ~ N(0, I) the posterior mean has
                         covariance I - Σ, so this is a χ²_r / r. It sees a shift that the memory ABSORBS by adapting
                         to the patient (small residuals, but an atypical z);
-      "all"             the mean of scalars, fields (if any) and latent.
+      "all"             two tests in one: the residuals (scalars, plus fields if any) and latent, each with its own
+                        conformal p-value, combined with Bonferroni (p = min(1, 2 min_j p_j)), so the false-alarm
+                        rate stays at most α. Their raw scores are on different scales and are not averaged.
     A shift that changes the SHAPE of the response (e.g. a late glucose peak that does not come back) can leave
     the scalars almost unchanged and show only in the fields. The conformal guarantee holds for any score: the
     tokens of a curve are correlated, which only changes the power, not the false-alarm rate."""
@@ -345,17 +347,18 @@ class BayesSentinel(SpanishAliases):
 
     @torch.no_grad()
     def scores(self, mb, agents, ds, seed: int = 0):
-        """Mean surprise per patient (NaN if there are no measurements outside the context) and their episodes."""
+        """Surprise per patient (NaN if there are no measurements outside the context) and their episodes.
+        [n] for every score except "all", which gives [n, 2] (residuals, latent)."""
         R = features(mb, agents, ds)
         eps = ds["episode"].unique()
-        z = torch.full((eps.numel(),), float("nan"))
+        z = torch.full((eps.numel(), 2) if self.score == "all" else (eps.numel(),), float("nan"))
         parts = {int(ds["episode"][c[0] if c.numel() else q[0]]): (c, q) for c, q in _split(ds, self.k, seed, None)}
         for i, e in enumerate(eps.tolist()):
             if e not in parts:
                 continue
             ctx, q = parts[e]
             m, S = posterior_de(mb, R, ds["scalars"], ctx, ds.get("fields"), self.use_fields)
-            parts_z = []
+            parts_z, lat = [], None
             if self.score in ("scalars", "scalars+fields", "all"):
                 mean, var = mb.predictive(R["J"][q], m, S)
                 res = (ds["scalars"][q].float() - R["mu"][q]) / mb.y_scale - mean
@@ -369,8 +372,13 @@ class BayesSentinel(SpanishAliases):
                 ev, U = torch.linalg.eigh(0.5 * (C + C.T))
                 keep = ev > 1e-6                                              # directions the context informs
                 proj = U[:, keep].T @ m
-                parts_z.append((proj ** 2 / ev[keep]).sum() / max(int(keep.sum()), 1))
-            z[i] = torch.stack(parts_z).mean()
+                lat = (proj ** 2 / ev[keep]).sum() / max(int(keep.sum()), 1)
+                if self.score == "latent":
+                    parts_z.append(lat)
+            if self.score == "all":
+                z[i, 0], z[i, 1] = torch.stack(parts_z).mean(), lat
+            else:
+                z[i] = torch.stack(parts_z).mean()
         return z, eps
 
     def fit(self, mb, agents, calib, seed: int = 0):
@@ -379,9 +387,11 @@ class BayesSentinel(SpanishAliases):
         if self.score in ("latent", "all") and self.k < 1:
             raise ValueError(f"sentinel score '{self.score}' needs k >= 1 context measurements")
         z, _ = self.scores(mb, agents, calib, seed)
-        self.cal_ep = z[~torch.isnan(z)].sort().values
-        if self.cal_ep.numel() < 1.0 / self.alpha - 1:
-            raise ValueError(f"sentinel: {self.cal_ep.numel()} calibration patients are not enough for α = {self.alpha}")
+        ok = ~torch.isnan(z) if z.dim() == 1 else ~torch.isnan(z).any(-1)
+        self.cal_ep = z[ok].sort(dim=0).values                      # [n] or [n, 2], each column sorted
+        need = 1.0 / self.alpha - 1 if z.dim() == 1 else 2.0 / self.alpha - 1   # Bonferroni needs twice as many
+        if self.cal_ep.shape[0] < need:
+            raise ValueError(f"sentinel: {self.cal_ep.shape[0]} calibration patients are not enough for α = {self.alpha}")
         self.fingerprint = system_fingerprint(agents, mb, self.description())
         return self
 
@@ -398,10 +408,17 @@ class BayesSentinel(SpanishAliases):
         if self.fingerprint is None or self.fingerprint != system_fingerprint(agents, mb, self.description()):
             raise RuntimeError("Bayesian sentinel: agents or memory changed since calibration; recalibrate")
         z, eps = self.scores(mb, agents, ds, seed)
-        n = self.cal_ep.numel()
-        ge = n - torch.searchsorted(self.cal_ep, torch.nan_to_num(z, nan=0.0), right=False)
-        p = (ge.float() + 1.0) / (n + 1.0)
-        return torch.where(torch.isnan(z), torch.full_like(p, float("nan")), p), eps
+
+        def conformal(cal, x):
+            n = cal.numel()
+            ge = n - torch.searchsorted(cal.contiguous(), torch.nan_to_num(x, nan=0.0).contiguous(), right=False)
+            return (ge.float() + 1.0) / (n + 1.0)
+        if z.dim() == 1:
+            p, bad = conformal(self.cal_ep, z), torch.isnan(z)
+        else:                                                         # "all": Bonferroni over the two tests
+            pj = torch.stack([conformal(self.cal_ep[:, j], z[:, j]) for j in range(z.shape[1])], -1)
+            p, bad = (z.shape[1] * pj.min(-1).values).clamp(max=1.0), torch.isnan(z).any(-1)
+        return torch.where(bad, torch.full_like(p, float("nan")), p), eps
 
     def states(self, mb, agents, ds, seed: int = 0):
         p, eps = self.pvalues(mb, agents, ds, seed)

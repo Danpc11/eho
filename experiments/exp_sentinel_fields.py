@@ -66,6 +66,8 @@ def main():
         z = {p: cen.scores(mb, g.agents, ds, seed)[0] for p, ds in pops.items()}
         pv = {p: cen.pvalues(mb, g.agents, ds, seed)[0] for p, ds in pops.items()}
         res["alarm_rate"][f"bayes_{score}"] = {p: float((v[~torch.isnan(v)] <= ALPHA).float().mean()) for p, v in pv.items()}
+        if score == "all":                    # two tests: rank by the combined p-value (smaller = more surprising)
+            z = {p: -v for p, v in pv.items()}
         res["auroc_vs_known"][f"bayes_{score}"] = {p: auroc(z["known"][~torch.isnan(z["known"])], z[p][~torch.isnan(z[p])])
                                                    for p in ("visible", "hidden")}
     v08 = Sentinel(g.agents, g.scale, k=None, alpha=ALPHA).fit(calib, seed=seed)

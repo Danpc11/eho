@@ -33,13 +33,17 @@ def test_every_score_gives_valid_pvalues_and_default_is_unchanged(setup):
         assert r.score == score and torch.equal(r.pvalues(mb, g.agents, test, seed=0)[0], p)
 
 
-def test_latent_score_matches_its_formula_and_all_is_the_mean(setup):
+def test_latent_score_and_all_is_a_bonferroni_of_residuals_and_latent(setup):
     g, calib, test = setup
     mb = g._mb()
     z = {sc: BayesSentinel(2, 0.1, score=sc).scores(mb, g.agents, test, seed=0)[0]
-         for sc in ("scalars", "fields", "latent", "all")}
+         for sc in ("scalars+fields", "latent", "all")}
     assert (z["latent"] >= 0).all() and torch.isfinite(z["latent"]).all()
-    assert torch.allclose(z["all"], (z["scalars"] + z["fields"] + z["latent"]) / 3, atol=1e-5)
+    assert z["all"].shape == (6, 2)
+    assert torch.allclose(z["all"][:, 0], z["scalars+fields"]) and torch.allclose(z["all"][:, 1], z["latent"])
+    s = {sc: BayesSentinel(2, 0.1, score=sc).fit(mb, g.agents, calib, seed=0) for sc in ("scalars+fields", "latent", "all")}
+    p = {sc: s[sc].pvalues(mb, g.agents, test, seed=0)[0] for sc in s}
+    assert torch.allclose(p["all"], (2 * torch.minimum(p["scalars+fields"], p["latent"])).clamp(max=1.0))
 
 
 def test_bad_score_and_latent_without_context_fail(setup):
