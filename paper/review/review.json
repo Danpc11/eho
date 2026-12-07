@@ -1,0 +1,35 @@
+{
+  "hook_verdict": {
+    "would_send_for_review": "no",
+    "fig1_is": "A grouped bar chart of certified coverage on known patients in four simulated domains (memory vs an ensemble baseline), two of which show nothing.",
+    "why": "Figure 1 is a result about one component (the certificate) on simulators, shown as bars against an internal baseline, with half the panel empty. An editor at Nature Computational Science sees neither the method nor a patient. The idea that sells the paper (one posterior over a patient state does three jobs: adapt, certify, flag) is not drawn anywhere, and the real-patient result, the most arresting asset, sits last.",
+    "fig1_should_be": "A concept figure: (a) schematic of the layer on top of any frozen surrogate: two measurements of a patient -> closed-form posterior over z -> personalized prediction with uncertainty -> LTT certificate (accept/abstain) and context sentinel (flag); (b) one real CGMacros participant: population prediction vs memory after two meals, with the 95% band, against the observed CGM curve and the clinical tolerance; (c) the three questions the paper answers, mapped to H1-H3."
+  },
+  "arc": [
+    {"fig": "Figure 1 (new)", "role": "hook", "one_line": "The layer: one posterior over a patient state adapts, certifies and flags; shown on a real patient's glucose curve."},
+    {"fig": "Figure 2 (new)", "role": "mechanism", "one_line": "Adaptation from two measurements works on top of five different predictors in four domains (paired differences vs tuned fine-tuning with 95% CIs, margin drawn) and improves with k."},
+    {"fig": "Figure 1", "role": "evidence", "one_line": "Certified abstention: coverage at controlled risk on known patients, plus a panel showing that certifiability is governed by the base predictor's failure rate relative to the requested risk."},
+    {"fig": "Figure 2", "role": "evidence", "one_line": "Out of distribution: the composite rule restores the risk on a shifted population; sentinel alarm rates on known, visible and hidden shifts."},
+    {"fig": "Figure 3", "role": "application", "one_line": "Real patients: two meals beat the patient's own mean and fine-tuning, with calibrated intervals; what still prevents certification on real data."}
+  ],
+  "figure_moves": [
+    {"what": "Sentinel alarm rates (Table 4)", "from_fig": "Table 4", "to_fig": "Figure 2", "why": "H3 has two halves; the figure should show both, including the honest miss on glucose hidden shift."},
+    {"what": "H1 result (Table 1)", "from_fig": "Table 1", "to_fig": "Figure 2 (new)", "why": "H1 is the first claim and has no figure; a forest plot of paired differences is the natural display for a non-inferiority test."},
+    {"what": "Real-data error table (Table 5)", "from_fig": "Table 5", "to_fig": "Figure 3", "why": "The figure already shows it; keep the full table as Extended Data."},
+    {"what": "FNO+OOB exploratory result on Burgers", "from_fig": "text (exploratory section)", "to_fig": "Figure 1", "why": "It is the second point needed to show that certifiability tracks base failure rate; mark it clearly as exploratory."}
+  ],
+  "missing_panels": [
+    {"target_fig": "Figure 1 (new)", "what_to_show": "One held-out real participant: observed 0-4 h CGM curve after a meal, population prediction, memory prediction after two context meals with 95% band, tolerance band at 2 h.", "analysis_needed": "Rerun exp_real_cgmacros for one fold and seed, saving per-meal predicted curves and intervals for held-out participants; choose the participant by a rule fixed beforehand (e.g. median improvement).", "data_hint": "T2D/data/derived/cgmacros/*.pt (local only; figure shows derived predictions, not raw data)"},
+    {"target_fig": "Figure 2 (new)", "what_to_show": "Forest plot: memory minus tuned fine-tuning at k=2, mean and paired 95% CI per domain x predictor, with the non-inferiority margin.", "analysis_needed": "Paired differences over seeds 1000-1009 from bases.*.bayes['k=2'] and bases.*.own['k=2'].", "data_hint": "results/confirmatory/system_*_s10*.json"},
+    {"target_fig": "Figure 2 (new)", "what_to_show": "Error vs k (0, 2, 5) for memory and fine-tuning, one line per domain (glucose highlighted).", "analysis_needed": "Means over seeds from the same files.", "data_hint": "results/confirmatory/system_*_s10*.json"},
+    {"target_fig": "Figure 1", "what_to_show": "Base failure rate on known patients (x) vs certified coverage (y), points per domain x predictor (EHO confirmatory; FNO and FNO+OOB exploratory), with the requested risk 0.10 marked.", "analysis_needed": "Collect failure rate without abstention and coverage per run.", "data_hint": "results/confirmatory/composite_*; results/v0.12.1/; results/composite_*_fno*_s*.json"},
+    {"target_fig": "Figure 2", "what_to_show": "Alarm rate on known / visible / hidden patients per domain, Bayesian sentinel vs earlier sentinel, nominal 0.10 drawn.", "analysis_needed": "Means over seeds of part C of exp_twin_bayes.", "data_hint": "results/confirmatory/twin_bayes_*_s10*.json"},
+    {"target_fig": "Figure 3", "what_to_show": "Calibration of the memory's 95% interval on real meals (empirical coverage vs k) and per-seed paired differences vs patient mean.", "analysis_needed": "coverage_95 and per-seed MAE from the real-data files.", "data_hint": "results/real_cgmacros_s*.json"}
+  ],
+  "kill_list": [
+    {"what": "Tables 1-5 as main display items", "why": "Nature Computational Science allows about six display items; the tables duplicate figures.", "demote_to": "supplement"},
+    {"what": "'+context' column of the H3 table", "why": "A third signal that the story does not need in the main text.", "demote_to": "supplement"},
+    {"what": "Version labels in legends ('Colony (v0.9)', 'v0.8 sentinel', 'EHO')", "why": "Internal history; readers need 'ensemble-vote baseline' and 'ensemble sentinel'.", "demote_to": "caption"}
+  ],
+  "boldest_defensible_fig1": "A closed-form layer turns any trained physiological surrogate into a patient-specific predictor from two measurements, and certifies, under a preregistered guarantee, which of its predictions can be trusted."
+}

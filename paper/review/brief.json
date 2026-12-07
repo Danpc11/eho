@@ -1,0 +1,11 @@
+{
+  "pitch": "Two of a patient's own measurements are enough to personalize any trained physiological surrogate and to certify which of its predictions can be used, with a guaranteed error rate among those accepted, while flagging patients outside the training population.",
+  "vision": "A modeller can wrap an existing surrogate (neural operator, transformer or ensemble) in a closed-form layer that adapts it to a new patient from the first one or two CGM-logged meals and abstains, with a certificate, when the prediction cannot be trusted, including when the base model itself is too inaccurate.",
+  "audience": "Computational scientists building surrogate models and digital twins of physiology; ML-for-health researchers interested in uncertainty and risk control.",
+  "most_arresting_asset": "Figure 3 (real CGMacros patients: with two meals the Bayesian memory beats the patient's own mean and fine-tuning)",
+  "figures": [
+    {"key": "Figure 1", "claim": "On known patients the memory's certificate keeps the risk among accepted predictions below 0.10 while accepting 84% (glucose) and 93% (blood) of patients, 3.5-7 times more than an ensemble baseline; in the PDEs, where the base predictor fails on a third of patients, nothing is certified."},
+    {"key": "Figure 2", "claim": "On a population with shifted patients the certificate alone accepts too many failures (0.15, 0.10); requiring the context sentinel as well brings the risk back to 0.03 and 0.01."},
+    {"key": "Figure 3", "claim": "On 45 real participants, two meals given as context let the memory predict the 2-h postprandial glucose better than the population mean, the patient's own mean and tuned fine-tuning."}
+  ]
+}
