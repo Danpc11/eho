@@ -6,4 +6,4 @@
   (`python3 paper/figures.py` from the repository root). No number in the figures is typed by hand.
 
 The story, objective and structure are in `docs/PAPER.md`; every number in the text is in `RESULTS.md`.
-Still to do before submission: authors and DOI of the CGMacros reference, affiliations, licence.
+Still to do before submission: affiliations, licence. References were checked against Crossref and DataCite (7 Dec 2026); ISO 15197 has no registry record.

@@ -10,6 +10,7 @@
 
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\tr}{^{\top}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
 
 \title{Personalizing a surrogate model from two measurements,\\ and knowing when not to trust it}
 \author{Daniel P\'erez\thanks{Draft generated from the repository \texttt{github.com/Danpc11/eho}, version 0.12.1.
@@ -183,7 +184,7 @@ the empirical law of Pries et al.\ \cite{pries1992} as ground truth.
 \paragraph{Two PDEs.} Viscous Burgers and advection--diffusion in one dimension, as tests of generality and of the
 limits of the method.
 
-\paragraph{Real patients.} CGMacros \cite{cgmacros,physionet}: 45 participants (15 without diabetes, 16 with
+\paragraph{Real patients.} CGMacros \cite{das2025,cgmacros,physionet}: 45 participants (15 without diabetes, 16 with
 prediabetes, 14 with T2D) with CGM and logged meals; 941 meals with a clean 240-min window. The absorption
 speed of real meals is approximated from their macronutrient composition. These data were used locally under
 the PhysioNet licence and are not redistributed.
@@ -438,51 +439,59 @@ cohort large enough to calibrate a certificate at a clinical tolerance.
 \bibitem{ltt2021}
 A.~N. Angelopoulos, S.~Bates, E.~J. Cand\`es, M.~I. Jordan, L.~Lei.
 Learn then Test: calibrating predictive algorithms to achieve risk control.
-arXiv:2110.01052, 2021.
+arXiv:2110.01052, 2021. \doi{10.48550/arXiv.2110.01052}.
 
 \bibitem{vovk2005}
 V.~Vovk, A.~Gammerman, G.~Shafer.
-\emph{Algorithmic Learning in a Random World}. Springer, 2005.
+\emph{Algorithmic Learning in a Random World}. Springer, 2005. \doi{10.1007/b106715}.
 
 \bibitem{dallaman2007}
 C.~Dalla Man, R.~A. Rizza, C.~Cobelli.
 Meal simulation model of the glucose-insulin system.
-\emph{IEEE Transactions on Biomedical Engineering}, 54(10):1740--1749, 2007.
+\emph{IEEE Transactions on Biomedical Engineering}, 54(10):1740--1749, 2007. \doi{10.1109/TBME.2007.893506}.
 
 \bibitem{fno2021}
 Z.~Li, N.~Kovachki, K.~Azizzadenesheli, B.~Liu, K.~Bhattacharya, A.~Stuart, A.~Anandkumar.
 Fourier neural operator for parametric partial differential equations. \emph{ICLR}, 2021.
+arXiv:2010.08895.
 
 \bibitem{deeponet2021}
 L.~Lu, P.~Jin, G.~Pang, Z.~Zhang, G.~E. Karniadakis.
 Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators.
-\emph{Nature Machine Intelligence}, 3:218--229, 2021.
+\emph{Nature Machine Intelligence}, 3:218--229, 2021. \doi{10.1038/s42256-021-00302-5}.
 
 \bibitem{transolver2024}
 H.~Wu, H.~Luo, H.~Wang, J.~Wang, M.~Long.
 Transolver: a fast transformer solver for PDEs on general geometries. \emph{ICML}, 2024.
+arXiv:2402.02366.
 
 \bibitem{garnelo2018}
 M.~Garnelo, J.~Schwarz, D.~Rosenbaum, F.~Viola, D.~J. Rezende, S.~M.~A. Eslami, Y.~W. Teh.
-Neural processes. ICML Workshop on Theoretical Foundations and Applications of Deep Generative Models, 2018.
+Neural processes. ICML Workshop on Theoretical Foundations and Applications of Deep Generative Models, 2018. arXiv:1807.01622.
 
 \bibitem{birge1932}
 R.~T. Birge.
-The calculation of errors by the method of least squares. \emph{Physical Review}, 40:207--227, 1932.
+The calculation of errors by the method of least squares. \emph{Physical Review}, 40:207--227, 1932. \doi{10.1103/PhysRev.40.207}.
 
 \bibitem{pries1992}
 A.~R. Pries, D.~Neuhaus, P.~Gaehtgens.
 Blood viscosity in tube flow: dependence on diameter and hematocrit.
-\emph{American Journal of Physiology}, 263(6):H1770--H1778, 1992.
+\emph{American Journal of Physiology}, 263(6):H1770--H1778, 1992. \doi{10.1152/ajpheart.1992.263.6.H1770}.
 
 \bibitem{cgmacros}
-CGMacros: a scientific dataset for personalized nutrition and diet monitoring (version 1.0.0). PhysioNet.
-% TODO: complete authors and DOI from the PhysioNet page before submission.
+R.~Gutierrez-Osuna, D.~Kerr, B.~Mortazavi, A.~Das.
+CGMacros: a scientific dataset for personalized nutrition and diet monitoring (version 1.0.0). PhysioNet, 2025.
+\doi{10.13026/3z8q-x658}.
+
+\bibitem{das2025}
+A.~Das, D.~Kerr, N.~Glantz, W.~Bevier, R.~Santiago, R.~Gutierrez-Osuna, B.~J. Mortazavi.
+CGMacros: a pilot scientific dataset for personalized nutrition and diet monitoring.
+\emph{Scientific Data}, 12:1557, 2025. \doi{10.1038/s41597-025-05851-7}.
 
 \bibitem{physionet}
 A.~L. Goldberger et al.
 PhysioBank, PhysioToolkit, and PhysioNet: components of a new research resource for complex physiologic
-signals. \emph{Circulation}, 101(23):e215--e220, 2000.
+signals. \emph{Circulation}, 101(23):e215--e220, 2000. \doi{10.1161/01.CIR.101.23.e215}.
 
 \bibitem{iso15197}
 ISO 15197:2013. In vitro diagnostic test systems --- Requirements for blood-glucose monitoring systems for
