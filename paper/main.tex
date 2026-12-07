@@ -205,7 +205,8 @@ hiddenly shifted patients per seed, with the certificate alone and with the comp
 context sentinel). Points, 10 confirmatory seeds; bars, medians. \textbf{b}, Alarm rate of the Bayesian sentinel
 and of an earlier ensemble-disagreement sentinel at $\alpha_c=0.10$ (dashed) on known patients (Kn., open bars:
 false alarms), visibly shifted (Vis.) and hiddenly shifted (Hid.) patients; means over 10 seeds, 40 patients per
-population and seed, 300 calibration patients.}
+population and seed; the Bayesian sentinel is calibrated on 300 patients, the earlier sentinel on 200 of them
+(it holds out the other 100 to set its reference).}
 \label{fig:shift}
 \end{figure}
 
@@ -225,14 +226,16 @@ covered 92--93\% of real 2-h glucose values and 91--92\% of iAUC values (Fig.~\r
 
 The model also predicts, before anything is measured, how much a context should help. Under its assumptions the
 expected reduction in squared error is $\Delta(x^*,C)=\operatorname{tr}[J^*(I-\Sigma_C)J^{*\top}]$ (Methods). Taking
-every pair of a participant's first five meals as context, $\Delta$ tracked the realized reduction across
-participants (Spearman correlation 0.35 and 0.19 for the two bases) but not between pairs of meals of the same
-participant (0.02 and 0.08), and it overstated the realized reduction two- to fourfold. On real meals, therefore,
+every pair of a participant's first five meals as context, $\Delta$ tracked the realized reduction when pooled over
+participants and pairs (Spearman correlation 0.35 and 0.19 for the two bases), which mostly reflects differences
+between participants, but not between pairs of meals of the same participant (mean within-participant correlation
+0.02 and 0.08), and it overstated the realized reduction two- to fourfold. On real meals, therefore,
 the memory's own estimate says which patients will benefit, not which meals to measure, and it is optimistic.
 
 Three limits are clear. The error remained above the preregistered tolerance (1.67 versus 1.23~mmol/L), so a
 certificate would accept few real predictions, and 45 participants are too few to calibrate one. Trained without
-the participants with T2D, the context sentinel did not tell them apart (area under the curve 0.48 and 0.38),
+the participants with T2D, the memory did not tell them apart by the surprise of their first two meals under its
+predictive distribution (area under the curve 0.48 and 0.38),
 because their responses overlap those of prediabetes and fasting glucose is already an input. And treating the 2-h
 glucose and iAUC as summaries of the measured curve, rather than as additional observations (Methods), did not
 help: it raised the error (1.77 and 2.20~mmol/L with two meals) without improving coverage.
@@ -338,7 +341,11 @@ $m$ the number accepted; thresholds are scanned from the strictest and testing s
 (fixed-sequence testing, which controls the family-wise error without correction\cite{ltt2021}). The certified
 threshold is the last rejected one; if none is, the system abstains on everything. When several numbers of
 measurements are certified, $\delta$ is split among them. The certificate is bound to a hash of the predictor and
-the memory, and refuses to accept if either changes.
+the memory, and refuses to accept if either changes. The guarantee covers only the event it was calibrated for. In an
+exploratory check on simulated glucose ($k=2$, three seeds, 400 test patients each), certificates for the mean
+error, the worse of the two outputs and the 2-h glucose alone all certified, with coverage 0.91--0.98 and a risk
+of at most 0.044 under any of the three events. With the curve-only observation model the choice mattered: a
+2-h certificate accepted 72--92\% of patients, but 16--26\% of those missed the worse-output event.
 
 \subsection*{Context sentinel and composite rule}
 With only the $k$ context measurements, each is predicted from the posterior of the other $k-1$ and
@@ -354,7 +361,8 @@ Learn-then-Test remains valid; the grid is restricted to thresholds that no alar
 sentinel of Fig.~\ref{fig:shift}b uses held-out measurements of the patient, with the score averaged over them under
 the posterior predictive; the earlier sentinel uses the leave-one-measurement-out error of the ensemble normalized by
 the spread of its members. The exploratory state test uses $m_k\tr(I-\Sigma_k)^{-1}m_k/r$, which is
-$\chi^2_r/r$-distributed under the prior, with its own conformal $p$-value, combined with the residual test by a
+$\chi^2_r/r$-distributed under the prior without tempering (approximately so with $\tau<1$; the conformal $p$-value
+does not depend on it), with its own conformal $p$-value, combined with the residual test by a
 Bonferroni correction.
 
 \subsection*{Base predictors}
@@ -362,11 +370,18 @@ The default base is an ensemble of ten predictors trained on bootstrap resamples
 epochs (EHO, an ensemble with an associative, modern Hopfield\cite{ramsauer2021} memory layer; ``no core'' removes
 that layer). We also used a Fourier neural operator\cite{fno2021,lu2022}, Transolver\cite{transolver2024}, DeepONet\cite{deeponet2021} and, on real data, a
 pointwise multilayer perceptron. The memory sees only the frozen features of each. Tuned fine-tuning adapts the base
-predictor on the patient's measurements with gradient steps, choosing the number of steps, the learning rate and the
-parameters to tune on validation patients. For the two ensemble predictors, the H1 reference was instead their own
+predictor on the patient's measurements with gradient steps on all its parameters, choosing the number of steps (10 or
+30) and the learning rate ($10^{-3}$ or $3\times10^{-3}$) on separate validation patients of the same regime. For the two ensemble predictors, the H1 reference was instead their own
 in-context adaptation (the readout of their associative layer given the patient's measurements). The preregistration
 named tuned fine-tuning as the reference for every predictor, so for these 8 of 19 pairs this is a deviation, which
 we report as such; restricted to the 11 pairs with tuned fine-tuning, H1 held in 10.
+
+Three further deviations from the preregistration concern H2 and H3 and are reported here. The certificate's
+threshold grid was set on a reference set of 12 patients (6 per training regime), not the preregistered 40. H2 was
+analysed with the posterior-uncertainty signal in every domain, with the other signals as secondary analyses, instead
+of the signal with the highest failure AUROC on the reference set. And the preregistered H3 metric, the AUROC of the
+sentinel on hidden shift at the false-alarm rate of a CUSUM detector, was not computed; we report instead the alarm
+rates of the two sentinels at the same nominal level (Fig.~\ref{fig:shift}b).
 
 \subsection*{Simulated domains}
 \emph{Glucose.} We implemented the meal model of Dalla Man, Rizza and Cobelli\cite{dallaman2007} with its published
@@ -414,7 +429,7 @@ All simulated data are generated by the code. CGMacros is available from PhysioN
 for every figure and table are in the repository.
 
 \section*{Code availability}
-Code, preregistration and result files: \url{https://github.com/Danpc11/eho} (version 0.12.1), under the PolyForm
+Code, preregistration and result files: \url{https://github.com/Danpc11/eho} (version 0.12.2), under the PolyForm
 Noncommercial License 1.0.0. An archived release with a DOI will be deposited before publication.
 
 \section*{Acknowledgements}

@@ -226,13 +226,13 @@ def system():
         V = lambda b, a, k, c: {s: per_seed[s]["bases"][b][a][f"k={k}"][c] for s in seeds}
         ic = lambda d: fmt(*ic_bootstrap(list(d.values())))
         print(f"\n### Bayesian memory over each predictor — {dom} ({len(seeds)} seeds)\n")
-        print("| Base predictor | Scalars: no measurements | own k=5 | Bayesian k=2 | Bayesian k=5 | "
+        print("| Base predictor | Scalars: no measurements | own k=2 | Bayesian k=2 | own k=5 | Bayesian k=5 | "
               "Fields: no measurements | own k=5 | Bayesian k=5 | 95 % coverage (k=2) |")
-        print("| --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+        print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
         for b in bases:
             e, f = "scalars_MAE", "fields_L2rel"
-            print(f"| {NAMES_LB.get(b, b)} | {ic(V(b, 'bayes', 0, e))} | {ic(V(b, 'own', 5, e))} | "
-                  f"{ic(V(b, 'bayes', 2, e))} | {ic(V(b, 'bayes', 5, e))} | {ic(V(b, 'bayes', 0, f))} | "
+            print(f"| {NAMES_LB.get(b, b)} | {ic(V(b, 'bayes', 0, e))} | {ic(V(b, 'own', 2, e))} | "
+                  f"{ic(V(b, 'bayes', 2, e))} | {ic(V(b, 'own', 5, e))} | {ic(V(b, 'bayes', 5, e))} | {ic(V(b, 'bayes', 0, f))} | "
                   f"{ic(V(b, 'own', 5, f))} | {ic(V(b, 'bayes', 5, f))} | "
                   f"{np.mean(list(V(b, 'bayes', 2, 'coverage_95').values())):.2f} |")
         print("\nOwn: memory readout in the EHO; tuned fine-tuning in the others.\n")
@@ -243,8 +243,9 @@ def system():
             print(f"| {NAMES_LB.get(b, b)} | {np.mean(A('failure_rate')):.3f} | {fmt(*ic_bootstrap([x for x in A('failure_auroc') if x == x]), d=2)} | "
                   f"{np.mean(A('failure_in_safest_half')):.3f} |")
         print()
-        for b in bases:
-            print(f"- {NAMES_LB.get(b, b)}, Bayesian vs own, scalars k = 5: "
+        for b in bases:        # v0.12.2: H1 is preregistered at k = 2 (it was tested at k = 5 here)
+            print(f"- {NAMES_LB.get(b, b)}, Bayesian vs own, scalars k = 2 (H1): "
+                  f"{phrase_ni(V(b, 'bayes', 2, 'scalars_MAE'), V(b, 'own', 2, 'scalars_MAE'))}; k = 5 (secondary): "
                   f"{phrase_ni(V(b, 'bayes', 5, 'scalars_MAE'), V(b, 'own', 5, 'scalars_MAE'))}")
 
 

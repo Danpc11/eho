@@ -432,6 +432,12 @@ field metric divided by each patient's standard deviation, which can be almost z
 
 Certificates issued: memory 6/10, colony 1/10
 
+*Caveat (repo review, v0.12.2):* in part B the memory rows and the colony row are not measured on the same footing.
+The memory rows use one query per patient from `per_patient` and judge failure with the memory certificate's
+`fail_scale`; the colony row uses `evaluate_collective`, with its own context/query split and the colony's scale and
+tolerance. The coverages and risks are therefore indicative, not a paired comparison. The paper does not use this
+table; the H2 comparison is `exp_composite_rule`.
+
 | alarm rate (α = 0.1) | known | visible | hidden |
 |---|---|---|---|
 | Bayesian sentinel | 0.09 ± 0.04 | 0.80 ± 0.04 | 0.60 ± 0.07 |

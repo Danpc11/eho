@@ -226,12 +226,14 @@ class ColonyPredictor(SpanishAliases):
             pred0, _, sup0 = self._run(preds, ctx_err)
             fs = getattr(self, "fail_scale", None)
             fs = self.scale if fs is None else fs              # v0.10: absolute tolerance if it was set
-            fail0 = ((pred0 - y).abs() / fs).mean(-1) > tolerance
+            e0 = ((pred0 - y).abs() / fs).mean(-1)
+            fail0 = (e0 > tolerance) | ~torch.isfinite(e0)     # v0.12.2: a non-finite error is a failure
             preds, y, ctx_err = calib
             pred, _, support = self._run(preds, ctx_err)
             err = ((pred - y).abs() / fs).mean(-1)
             grid = ltt_grid(sup0, support.numel(), risk, delta, reference_fail=fail0)
-            self.threshold, self.ltt_info = ltt_threshold(support, err > tolerance, risk, delta, grid=grid)
+            self.threshold, self.ltt_info = ltt_threshold(support, (err > tolerance) | ~torch.isfinite(err),
+                                                          risk, delta, grid=grid)
             self.method, self.risk, self.delta, self.tolerance = "ltt", risk, delta, tolerance
             return self
         self.method = "coverage"

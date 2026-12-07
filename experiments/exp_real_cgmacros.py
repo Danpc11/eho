@@ -163,6 +163,8 @@ def adaptation(ds, dom, base, epochs, seed):
         hyper[f"fold{i}"] = {f"k={k}": h for k, h in best.items()}
         for e in te["episode"].unique():
             ix = chrono(te, e)
+            if ix.numel() <= Q0:                 # v0.12.2: no query meal left after the first Q0 (none in CGMacros)
+                continue
             p = subset(te, ix)
             qi = torch.arange(Q0, ix.numel())
             q = subset(p, qi)

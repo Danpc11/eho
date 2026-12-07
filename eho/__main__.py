@@ -138,7 +138,7 @@ def cmd_predict(a):
         return
     r = g.predict(_load_pt(a.query), _load_pt(a.context) if a.context else None)
     if a.output:
-        torch.save(r, a.output)
+        torch.save({k: v for k, v in r.items() if torch.is_tensor(v)}, a.output)   # v0.12.2: readable with weights_only=True
     print(json.dumps({"samples": int(r["accepted"].numel()),
                       "accepted_by_colony": int(r["accepted"].sum()),
                       "scalars": r["scalars"][: a.show].tolist(),

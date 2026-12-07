@@ -294,10 +294,11 @@ class BayesCertificate(SpanishAliases):
         a0, f0 = self._protocol(mb, agents, reference, seed)
         a, f = self._protocol(mb, agents, calib, seed + 1)
         grid = ltt_grid(a0, a.numel(), self.risk, self.delta, reference_fail=f0)
-        if self.sentinel is not None:
-            # composite rule: no threshold may admit a patient with an alarm. It is a fixed transformation
-            # of the grid (decided before seeing the calibration), so the sequence remains valid
-            grid = sorted({max(float(x), ALARM_SUPPORT / 2) for x in grid}, reverse=True)
+        # composite rule: no threshold may admit a patient with an alarm. v0.12.2: applied always, because a
+        # non-finite uncertainty is also mapped to ALARM_SUPPORT and a reference patient with one could put
+        # -1e9 into the grid. It is a fixed transformation of the grid (decided before seeing the
+        # calibration), so the sequence remains valid; with finite supports it changes nothing
+        grid = sorted({max(float(x), ALARM_SUPPORT / 2) for x in grid}, reverse=True)
         self.threshold, self.info = ltt_threshold(a, f, self.risk, self.delta, grid=grid)
         self.info["failure_rate_without_abstention"] = float(f.float().mean())
         # v0.12.2: the protocol the guarantee covers includes whether measured fields informed the posterior
@@ -331,7 +332,7 @@ class BayesCertificate(SpanishAliases):
         """Bool per query. False if there is no certificate or if agents or memory changed. With the composite
         rule, p_sentinel is the context sentinel's p-value for this patient. pred (v0.12.2): the predicted
         scalars; a query whose prediction is not finite is never accepted."""
-        ok = self.support(std, p_sentinel) >= self.threshold
+        ok = (self.support(std, p_sentinel) >= self.threshold) & torch.isfinite(std).all(-1)
         if pred is not None:
             ok = ok & torch.isfinite(pred).all(-1)
         current = self.info.get("certificate", False) and self.fingerprint == system_fingerprint(agents, mb, self.description())
@@ -370,7 +371,8 @@ class BayesSentinel(SpanishAliases):
       "scalars+fields"  the mean of the two;
       "latent"          how unusual the patient's inferred state is: m' (I - Σ)^-1 m / r, where (m, Σ) is the
                         posterior from the k context measurements. Under the prior z ~ N(0, I) the posterior mean has
-                        covariance I - Σ, so this is a χ²_r / r. It sees a shift that the memory ABSORBS by adapting
+                        covariance I - Σ, so this is a χ²_r / r (exactly for the scalar memory; with fields the posterior is tempered, τ < 1, and
+                        it is only approximately so; the conformal p-value does not rely on it). It sees a shift that the memory ABSORBS by adapting
                         to the patient (small residuals, but an atypical z);
       "all"             two tests in one: the residuals (scalars, plus fields if any) and latent, each with its own
                         conformal p-value, combined with Bonferroni (p = min(1, 2 min_j p_j)), so the false-alarm

@@ -116,7 +116,7 @@ def main():
             for ctx, q in one_per_patient(ds, K, 7 + seed):
                 r = g.predict_bayes(q, ctx)
                 err = ((r["scalars"] - q["scalars"].float()).abs())[0]
-                o.append(bool(r["accepted"][0])); f.append(bool((err / tol).mean() > 1)); e.append(err)
+                o.append(bool(r["accepted"][0])); f.append(not bool((err / tol).mean() <= 1)); e.append(err)   # NaN = failure
                 pc = r.get("p_context_sentinel")
                 a.append(pc is not None and pc <= 0.1)
                 ap.append(float(cert.support(r["std"], pc)[0]))
@@ -155,7 +155,7 @@ def main():
         for ctx, q in one_per_patient(ds, K, 7 + seed):
             r = g.predict(q, ctx)
             o.append(bool(r["accepted"][0]))
-            f.append(bool(((r["scalars"] - q["scalars"].float()).abs()[0] / tol).mean() > 1))
+            f.append(not bool(((r["scalars"] - q["scalars"].float()).abs()[0] / tol).mean() <= 1))   # NaN = failure
         o, f = torch.tensor(o), torch.tensor(f)
         col[p] = {"coverage": float(o.float().mean()),
                   "selective_risk": float(f[o].float().mean()) if o.any() else float("nan"),

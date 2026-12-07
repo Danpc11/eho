@@ -417,7 +417,20 @@ class Twin(SpanishAliases):
         reference = reference if reference is not None else self.validation
         if reference is None:
             raise RuntimeError("calibrate_bayes needs a reference (the validation is not in a deployment model)")
+        split_file = (composite and calib is None and calib_sentinel is None and bool(self.cfg.domain.calibration_data))
         calib = calib if calib is not None else self.calibration_data()
+        if split_file:
+            # v0.12.2: with calibration data from a FILE, calibration_data(round_no=...) returns the same patients,
+            # so the sentinel and the certificate cannot each get their own group. The file is split once, by a
+            # fixed seed and by patient, into two disjoint halves (sentinel / certificate). Pass calib and
+            # calib_sentinel explicitly to choose otherwise.
+            from .domains.base import subset
+            eps = calib["episode"].unique()
+            perm = eps[torch.randperm(eps.numel(), generator=torch.Generator().manual_seed(12345))]
+            half = perm[: eps.numel() // 2]
+            in_half = torch.isin(calib["episode"], half)
+            calib_sentinel = subset(calib, torch.nonzero(in_half).flatten())
+            calib = subset(calib, torch.nonzero(~in_half).flatten())
         self.audit_splits(calib, reference)
         self._assert_not_memory_data(calib, "certificate calibration")
         self._assert_not_memory_data(reference, "certificate reference")
@@ -845,8 +858,8 @@ class Twin(SpanishAliases):
         pred, ok, _, info = self._certify(P, CE, k)                 # same path as predict()
         err = (pred - Y).abs().mean(-1)
         fs = getattr(info["predictor"], "fail_scale", None)
-        fails = ((pred - Y).abs() / fs).mean(-1) > 1.0 if fs is not None else \
-            ((pred - Y).abs() / info["predictor"].scale).mean(-1) > c.tolerance
+        e_n = ((pred - Y).abs() / fs).mean(-1) if fs is not None else ((pred - Y).abs() / info["predictor"].scale).mean(-1)
+        fails = (e_n > (1.0 if fs is not None else c.tolerance)) | ~torch.isfinite(e_n)   # v0.12.2: NaN = failure
         return {"MAE_agents": float((P - Y).abs().mean()), "MAE_ensemble": float((P.mean(0) - Y).abs().mean()),
                 "MAE_colony": float(err.mean()),
                 "MAE_accepted": float(err[ok].mean()) if ok.any() else float("nan"),

@@ -118,7 +118,9 @@ class BilingualDict(dict):
 
 
 def _wrap_result(r):
-    if type(r) is dict:
+    # v0.12.2: datasets (they have "episode") are returned as plain dicts, so that torch.save / torch.load with
+    # weights_only=True (the default since torch 2.6) round-trips them
+    if type(r) is dict and "episode" not in r:
         return BilingualDict(r)
     return r
 

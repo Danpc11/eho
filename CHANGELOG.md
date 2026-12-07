@@ -33,7 +33,7 @@ Theory review (`docs/THEORY.md`):
   summaries add no information; a separate scalar reading does). `fit_bayes_field_memory(observation=...)`,
   `Twin.fit_bayesian_memory(observation=...)`, saved in both formats. Decisive test in `tests/test_v0122_theory.py`.
 - §3 certified event: `BayesCertificate(failure="mean"|"max"|j)`, `Twin.calibrate_bayes(failure=...)` (default
-  "mean", preregistered, same fingerprints). `experiments/exp_failure_rule.py` (exploratory, seeds 3001-3005).
+  "mean", preregistered, same fingerprints). `experiments/exp_failure_rule.py` (exploratory, seeds 3001-3005; 3001-3003 reported in `RESULTS.md`).
 - §4 the LTT theorem is stated with its protocol (i.i.d. patients, calibration independent of fitting, context and
   query rules, observation model, event).
 - §5 the conditional false-alarm rate of the sentinel is Beta(ℓ, n + 1 − ℓ) (the parameters were swapped).
@@ -41,6 +41,21 @@ Theory review (`docs/THEORY.md`):
   is not guaranteed.
 - Paper: real-data section, Fig. 5 and Extended Data Table 3 redone with the corrected protocol; Methods state Δ, the
   observation model and the certified event.
+
+Repository review (after the two reviews above):
+- `BayesCertificate`: the threshold grid is always clamped above the alarm value, and `accept` also requires a finite
+  uncertainty, so an alarm can never pass as a calibrated threshold.
+- `Twin.calibrate_bayes` with a calibration file splits it by patient (seed 12345) into the sentinel half and the
+  certificate half, as with generated data (before, both used the same patients).
+- NaN errors count as failures in `colony.py` (LTT and fallback) and in `exp_composite_rule.py` metrics.
+- `_compat`: datasets are returned as plain dicts (the bilingual wrapper broke `torch.save(weights_only)`); the CLI
+  `predict -o` saves only tensors.
+- `analysis/stats.py`: the non-inferiority line tests H1 at k = 2, as preregistered (k = 5 reported as secondary);
+  18 of 19 predictor–domain pairs non-inferior on `results/confirmatory`.
+- `exp_real_cgmacros.py`: participants with no meal after the context window are skipped.
+- The χ²_r/r null of the latent score holds exactly only without tempering (docstring and paper qualified).
+- Paper: three preregistration deviations made explicit (reference set of 12, H2 signal, H3 metric); figure and
+  caption counts corrected. `RESULTS.md` notes that part B of `exp_twin_bayes` is not a paired comparison.
 
 ## v0.12.1 (4 December 2026): corrections after the confirmatory analysis
 - `BayesSentinel(score=...)` (gpib-07): `scalars` (default, unchanged, same fingerprints), `fields`, `scalars+fields`, `latent` (how atypical the patient's inferred state is, χ²_r / r under the prior) and `all` (residual and latent conformal tests, Bonferroni). Exposed in `Twin.calibrate_bayes_sentinel(score=...)` and `python -m eho memory --sentinel-score`; saved in both formats. `experiments/exp_sentinel_fields.py`.
