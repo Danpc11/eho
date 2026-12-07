@@ -5,360 +5,488 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{caption}
+\usepackage[labelfont=bf,labelsep=period,font=small]{caption}
+\usepackage[numbers,super,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
+\usepackage{setspace}
+\onehalfspacing
 
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\tr}{^{\top}}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\renewcommand{\figurename}{Fig.}
 
-\title{Personalizing a surrogate model from two measurements,\\ and knowing when not to trust it}
+\title{\textbf{Personalizing a surrogate model from two measurements, and knowing when not to trust it}}
 \author{Daniel P\'erez-Calixto$^{1,*}$ \qquad Hugo Tovar$^{1}$\\[4pt]
 \small $^{1}$Instituto Nacional de Medicina Gen\'omica (INMEGEN), Mexico City, Mexico\\
 \small $^{*}$Corresponding author: \href{mailto:dperez@inmegen.gob.mx}{dperez@inmegen.gob.mx}}
-\date{Draft, December 2026\\[2pt]\small Code, preregistration and results: \url{https://github.com/Danpc11/eho} (v0.12.1).}
+\date{Draft for Nature Computational Science, December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Surrogate models of physiology predict the average patient well, but clinical use needs a prediction for one
-patient, made from very few of that patient's measurements, together with a way of knowing when it must not be
-used. We propose a layer that is added to any trained predictor and turns it into a patient-specific model with
-certified abstention. A low-rank Bayesian memory adapts the prediction to a patient from $k=2$ of their
-measurements, in closed form, without retraining and with its uncertainty; a Learn-then-Test certificate
-guarantees that, among the predictions it accepts, the fraction that misses a clinical tolerance stays below a
-chosen risk; and a conformal sentinel checks, from the same measurements, whether the patient lies outside the
-training population. We test the layer on the glucose response to meals in type~2 diabetes (a physiological meal
-simulator and continuous-glucose-monitoring data from 45 real participants), on blood rheology and on two
-partial differential equations, with hypotheses, tolerances and seeds preregistered before the confirmatory runs.
-With two measurements the memory predicts at least as well as tuned fine-tuning in 18 of 19 domain--predictor
-pairs and better than the unadapted predictor in all 19. In the two physiological simulators the certificate
-holds (risk among accepted predictions 0.011 and 0.000 for a requested 0.10) while accepting 84\% and 93\% of
-known patients, 3.5 to 7 times more than an ensemble baseline. On a population that includes shifted patients,
-requiring both the sentinel and the certificate lowers the risk among accepted predictions from 0.15 to 0.03
-(glucose) and from 0.10 to 0.01 (blood). On real patients, two meals reduce the error of the 2-h postprandial
-glucose below that of the patient's own mean and of fine-tuning. The layer also reports when a base predictor
-is too inaccurate for any certificate: in both PDEs, where the base predictor misses the tolerance on a third of
-known patients, nothing is certified.
+\noindent Surrogate models of physiology predict the average patient, yet clinical use needs predictions for one
+patient from few measurements, and to know when not to trust them. We introduce a closed-form layer that turns
+any trained surrogate into a patient-specific predictor with certified abstention. A low-rank Bayesian memory
+adapts predictions from two measurements without retraining; a Learn-then-Test certificate bounds the error rate
+of accepted predictions; and a conformal sentinel flags patients outside the training population. In
+preregistered experiments on postprandial glucose, blood rheology and two PDEs, the layer matched or beat
+the predictor's own adaptation in 18 of 19 predictor--domain pairs. It certified 84--93\% of patients at risk 0.10, against
+13--24\% for an ensemble baseline, and cut the risk on shifted populations from 0.10--0.15 to 0.01--0.03. On 45
+real participants wearing glucose monitors, two meals improved 2-h glucose prediction over each patient's own
+mean. Inaccurate base models were never certified.
 \end{abstract}
 
 %=====================================================================
-\section{Introduction}
+% Main text (no heading for the introduction, Nature style)
+\bigskip
+\noindent Computational models of physiology are built for populations. A model of the glucose--insulin system
+reproduces the average response to a meal of people with and without type~2 diabetes (T2D)\cite{dallaman2007},
+and neural surrogates of such models, from neural operators\cite{fno2021,deeponet2021} to transformers on
+meshes\cite{transolver2024}, now make these predictions in milliseconds. The question asked in the clinic is
+different: what will \emph{this} patient's glucose be two hours after \emph{this} meal? Answering it requires
+three things at once. The model must adapt to a patient from the one or two measurements that are available; its
+predictions must come with a guarantee on how often the ones that are used are wrong; and it must notice when a
+patient is unlike any it was trained on, because every guarantee of that kind assumes the opposite.
 
-Mechanistic and learned surrogate models of physiology are fitted to populations. A model of the glucose
-response to a meal, for example, reproduces the average postprandial curve of people with or without type~2
-diabetes (T2D) \cite{dallaman2007}. The clinic, however, asks about \emph{this} patient: what will their glucose be
-two hours after this meal? Answering it raises three problems that are usually treated apart.
+These problems are usually solved separately. Re-fitting a mechanistic model or fine-tuning a neural surrogate
+on two points is unstable and returns a point estimate. Meta-learning and neural processes\cite{garnelo2018}
+adapt from few examples but require training the whole model for that purpose. Conformal prediction and
+distribution-free risk control\cite{vovk2005,ltt2021} give finite-sample guarantees, but only on top of a signal
+that ranks predictions by reliability, and only for patients exchangeable with the calibration set. An adapted
+model can, moreover, absorb an abnormal physiology into its estimate and look confident.
 
-\paragraph{Adaptation with very few measurements.} A patient contributes a handful of observations, often one
-or two. Re-fitting a mechanistic model or fine-tuning a neural surrogate on two points is unstable, and both
-return a point estimate without saying how much the two points constrain it.
-
-\paragraph{Guarantees on what is used.} A prediction is useful only if it is accurate to a clinically
-meaningful tolerance. Calibrated uncertainty is not enough: what matters is the error rate among the
-predictions that are actually acted upon. Distribution-free risk control \cite{ltt2021,vovk2005} can give such a
-guarantee, but it needs a signal that ranks predictions by reliability.
-
-\paragraph{Patients unlike the training population.} Every guarantee of this kind assumes that the new patient
-is exchangeable with the calibration patients. A patient with an unusual physiology, or with inputs outside the
-training range, breaks the assumption silently, and an adapted model can absorb the shift into its estimate and
-look confident.
-
-\paragraph{Contribution.} We propose a single layer, added on top of any trained predictor, that addresses the
-three problems with one object: the posterior over a low-dimensional patient state.
-\begin{enumerate}
-  \item A \textbf{low-rank Bayesian memory} $y=\mu(x)+J(x)z+\varepsilon$ whose posterior over the patient state
-        $z$ is closed-form. Personalizing needs no gradient step, and it returns a predictive covariance
-        (Section~\ref{sec:memory}).
-  \item A \textbf{Learn-then-Test certificate} \cite{ltt2021} on that posterior uncertainty: with probability
-        $1-\delta$, the fraction of accepted predictions that miss the tolerance does not exceed the requested
-        risk (Section~\ref{sec:ltt}).
-  \item A \textbf{conformal sentinel} computed from the patient's own context measurements, and a
-        \textbf{composite rule} that accepts a prediction only if the sentinel raises no alarm and the
-        certificate accepts it, without losing the guarantee (Section~\ref{sec:sentinel}).
-\end{enumerate}
-The base predictor is interchangeable: we use an ensemble predictor of our own (EHO), a Fourier neural operator
-\cite{fno2021}, Transolver \cite{transolver2024}, DeepONet \cite{deeponet2021} and a pointwise MLP. The claims
-are about the layer. All hypotheses, tolerances and seeds were preregistered before the confirmatory runs
-(Section~\ref{sec:design}); post hoc analyses are reported as exploratory.
+Here we show that a single object, the posterior over a low-dimensional patient state, solves the three problems
+on top of any trained predictor (Fig.~\ref{fig:concept}a). Its mean personalizes the prediction in closed form
+and without retraining; its covariance is the signal that a Learn-then-Test certificate\cite{ltt2021} uses to
+decide which predictions to accept at a chosen risk; and the consistency of the patient's own measurements under
+it is the score of a conformal sentinel that flags patients outside the training population. We test the layer
+on the glucose response to meals, on blood rheology and on two partial differential equations (PDEs), with five
+different base predictors, under hypotheses, tolerances and seeds preregistered before the confirmatory runs, and
+on continuous glucose monitoring (CGM) data from 45 real participants. We also report where it fails: the layer
+cannot certify a base predictor that misses the clinical tolerance far more often than the requested risk, and
+it says so.
 
 %=====================================================================
-\section{Method}
-\label{sec:method}
+\section*{Results}
 
-\subsection{Setting}
-A patient $p$ is described by unknown parameters. A condition $x$ (for glucose, a meal: its carbohydrate
-content, how fast it is absorbed, and the patient's fasting glucose and body weight) produces $D$ scalar outputs
-$y(x)\in\R^D$ and, optionally, a field $f(x)\in\R^{N}$ on a mesh (the glucose curve). A trained predictor gives
-the population prediction $\mu(x)$ and features $h(x)$. At prediction time we observe $k$ context measurements
-$(x_i,y_i,f_i)_{i\le k}$ of the patient and want $y(x^*)$ at a new condition.
+\subsection*{A layer that adapts, certifies and flags from one posterior}
+The layer assumes that what distinguishes one patient from another can be summarized by a latent state
+$z\in\R^r$ with $r=4$, acting linearly on the frozen features of the trained predictor:
+$y(x)=\mu(x)+J(x)z+\varepsilon$, where $\mu(x)$ is the population prediction at condition $x$ (a meal) and the
+sensitivity matrix $J(x)$ is produced by a small network (Methods). Given $k$ measurements of a patient, the
+posterior over $z$ is Gaussian and closed-form, so personalizing a prediction costs a few matrix products and
+returns a predictive variance. The same posterior drives two decisions (Fig.~\ref{fig:concept}a). A prediction is
+accepted only if its uncertainty, relative to the clinical tolerance, is below a threshold chosen by Learn-then-Test
+so that the fraction of accepted predictions that miss the tolerance stays below the requested risk $\alpha$ with
+probability $1-\delta$. And a prediction is accepted only if the context sentinel, which checks whether each of
+the patient's measurements is predicted well from the others, raises no alarm. Because the sentinel is calibrated
+on a separate group of patients and then frozen, combining it with the certificate preserves the guarantee
+(Methods).
 
-A prediction \emph{fails} if its error, divided by a per-output tolerance $t_j$ and averaged over outputs,
-exceeds one:
-\begin{equation}
-\mathrm{fail}(\hat y,y)=\mathbf 1\Big[\tfrac1D\textstyle\sum_j |\hat y_j-y_j|/t_j>1\Big].
-\label{eq:fail}
-\end{equation}
+Fig.~\ref{fig:concept}b shows the layer on a simulated patient with T2D who was not used for training, chosen by a
+rule fixed in advance (the median gain among such patients). The population prediction is nearly flat; after two
+meals of the same patient, the memory's prediction of a third meal reproduces the rise of the observed curve, and
+its 95\% band contains it over the whole 4~h.
 
-\subsection{Low-rank Bayesian memory}
-\label{sec:memory}
-What distinguishes one patient from another is summarized by a latent state $z_p\in\R^r$ with small $r$ (3--4):
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig1.pdf}
+\caption{\textbf{One posterior over a patient state adapts the prediction, certifies it and flags unfamiliar
+patients.} \textbf{a}, The layer sits on top of any trained predictor, which is not modified. Two measurements of
+a patient give a closed-form posterior over a low-dimensional patient state $z$; its mean personalizes the
+prediction, its covariance feeds a Learn-then-Test certificate that accepts or abstains at a requested risk, and
+the consistency of the two measurements under it is the score of a conformal sentinel. A prediction is used only
+if both pass. \textbf{b}, A simulated patient with T2D not seen in training (Dalla Man meal
+model\cite{dallaman2007}; exploratory seed 3000): 0--4-h glucose after a new meal, observed (black), predicted for
+the population (grey dashed) and by the memory after two other meals of the same patient (blue; band, 95\%
+predictive interval); dotted, the two context meals; vertical line, 2~h. The patient is the one with the median
+gain in 2-h glucose error among three simulated patients with T2D, a rule fixed before the curves were drawn.}
+\label{fig:concept}
+\end{figure}
+
+\subsection*{Two measurements adapt any base predictor}
+We first asked whether the memory adapts a predictor to a patient from a regime not seen in training (for glucose,
+prediabetes) at least as well as the predictor's own way of adapting to the same two measurements. For the neural
+operators and DeepONet this was fine-tuning, with the number of steps, the learning rate and the set of tuned
+parameters chosen on validation patients; for the two ensemble predictors it was their built-in in-context readout
+(Methods). The preregistered criterion was non-inferiority with a margin of 10\% of the reference error (one-sided
+95\% upper limit of the paired difference over ten seeds). It held in 18 of 19 domain--predictor pairs, and in 17
+of them the memory was strictly better (Fig.~\ref{fig:adapt}a; Extended Data Table~\ref{tab:h1}). Against
+fine-tuning alone it held in 10 of 11 pairs. The exception, glucose with DeepONet, was better on average but too
+variable across seeds. Against the unadapted predictor the memory was better in all 19. Most of the gain comes from
+the first two measurements (Fig.~\ref{fig:adapt}b): with a Transolver base, two glucose measurements reduce the
+error to about a fifth of the unadapted error, against four-fifths for fine-tuning.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig2.pdf}
+\caption{\textbf{Two measurements adapt every base predictor.} \textbf{a}, Difference in error between the
+Bayesian memory and the predictor's own adaptation (tuned fine-tuning; for the two ensemble predictors, marked *,
+their built-in in-context readout), both with $k=2$ measurements of a patient from an unseen regime, as a percentage
+of the reference error; mean over 10 confirmatory seeds and 90\% confidence
+interval (its upper end is the preregistered one-sided 95\% limit). Dashed line, non-inferiority margin. Filled,
+upper limit below zero; open blue, below the margin; grey, neither. FNO is not applicable to blood (irregular
+inputs). ``Ensemble (EHO)'' is the ensemble predictor used as the default base; ``no core'' removes its
+associative layer. \textbf{b}, Error of the memory and of tuned fine-tuning of a Transolver base with $k=0$, 2 and 5
+measurements, relative to the unadapted Transolver (100\%); means over 10 seeds.}
+\label{fig:adapt}
+\end{figure}
+
+\subsection*{Certified abstention covers most patients at a controlled risk}
+On patients from the training population, the certificate requested a risk of 0.10 with $\delta=0.10$. In both
+physiological simulators it was granted in 10 of 10 seeds and accepted 84\% of glucose patients (95\% confidence
+interval 70--98\%) and 93\% of blood patients (88--98\%), against 24\% and 13\% for an ensemble-vote baseline
+that abstains when the members of the ensemble disagree (Fig.~\ref{fig:certify}a). The observed risk among
+accepted predictions was 0.011 and 0.000, below the requested level in every seed (Fig.~\ref{fig:certify}b).
+These certificates are not demanding: in distribution, the adapted predictions missed the tolerance in only
+2.5\% (glucose) and 0\% (blood) of patients.
+
+In both PDEs nothing was certified, by the memory or by the baseline. The ensemble base predictor missed the
+tolerance in 35--37\% of patients, and no ranking of its predictions can then guarantee a risk of 0.10 with the
+available calibration set. Fig.~\ref{fig:certify}c shows that this is a property of the base predictor and not of
+the domain. Across all runs, certificates appear only where the failure rate of the base predictor is near or
+below the requested risk. In exploratory runs, a Fourier neural operator with out-of-bag epoch selection lowered
+the failure rate in Burgers from 0.35 to 0.19 and was certified in 4 of 10 seeds, with 11 failures among 81
+accepted predictions; advection--diffusion stayed uncertifiable.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig3.pdf}
+\caption{\textbf{The certificate covers most known patients at a controlled risk, when the base predictor allows
+it.} \textbf{a}, Fraction of known patients whose prediction is accepted by the certificate (requested risk
+$\alpha=0.10$, $\delta=0.10$, $k=2$), for the Bayesian memory and for ensemble-vote abstention. Points, seeds
+(10 confirmatory seeds, 48 test patients each, 400 calibration patients); bars, medians. \textbf{b}, Fraction of
+accepted predictions that miss the tolerance; n.d., nothing accepted. \textbf{c}, Certified coverage of the memory
+against the failure rate of the base predictor without abstention, per seed: filled, confirmatory runs with the
+ensemble base in the four domains; open, exploratory runs with an FNO (squares) and with an FNO whose training epoch
+was chosen on out-of-bag episodes (triangles) in Burgers and advection--diffusion. Dashed line, requested risk.}
+\label{fig:certify}
+\end{figure}
+
+\subsection*{The sentinel restores the guarantee on shifted patients}
+The certificate holds only for patients like the calibration patients. To test what happens otherwise, each seed
+mixed 48 known patients with 16 whose inputs lay outside the training range (visible shift; for glucose, meals of
+150--250~g of carbohydrate) and 16 with an altered physiology and ordinary inputs (hidden shift; for glucose,
+insulin secretion reduced to 20\%). On this population the certificate alone accepted too many failures: 14.7\%
+of accepted predictions in glucose and 10.1\% in blood (Fig.~\ref{fig:shift}a). Requiring the context sentinel as
+well reduced them to 3.0\% (95\% CI 0--6\%) and 1.1\% (0--2\%), while still accepting 66\% and 54\% of the mixed
+population. In the PDEs nothing was accepted, so there was nothing to protect.
+
+The sentinel alone kept its false alarms near the nominal 10\% in every domain and detected visible shifts in the
+physiological domains in 95--99\% of patients (Fig.~\ref{fig:shift}b). It detected the hidden shift of blood in
+99\% of patients, against 36\% for an earlier sentinel based on ensemble disagreement, but only 32\% of the hidden
+shift of glucose. The reason is instructive. The memory \emph{absorbs} the insulin deficiency into the patient
+state when it adapts to the two context meals, so the residuals that the sentinel tests stay small; the shift is
+visible in the inferred state itself. In an exploratory analysis on fresh seeds, adding a conformal test on how
+atypical the inferred state is (Methods) raised detection of the glucose hidden shift to 58\% and of the PDE hidden
+shifts to 88--100\%, with false alarms of 6--8\%. This test was defined after the confirmatory analysis and remains
+a hypothesis.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig4.pdf}
+\caption{\textbf{Requiring the sentinel restores the risk on a population with shifted patients.} \textbf{a},
+Fraction of accepted predictions that miss the tolerance on a population of 48 known, 16 visibly shifted and 16
+hiddenly shifted patients per seed, with the certificate alone and with the composite rule (certificate and
+context sentinel). Points, 10 confirmatory seeds; bars, medians. \textbf{b}, Alarm rate of the Bayesian sentinel
+and of an earlier ensemble-disagreement sentinel at $\alpha_c=0.10$ (dashed) on known patients (Kn., open bars:
+false alarms), visibly shifted (Vis.) and hiddenly shifted (Hid.) patients; means over 10 seeds, 40 patients per
+population and seed, 300 calibration patients.}
+\label{fig:shift}
+\end{figure}
+
+\subsection*{Two meals personalize glucose prediction in real patients}
+Finally, we applied the layer to CGMacros\cite{das2025,cgmacros}, which pairs CGM with logged meals in 45 adults
+(15 without diabetes, 16 with prediabetes, 14 with T2D; 941 meals with a complete 4-h window). In 5-fold
+cross-validation by participant, each held-out participant contributed $k$ meals as context and the remaining
+meals were predicted. This analysis was exploratory. With two meals, the memory reduced the error of the 2-h
+glucose from 2.06~mmol/L (population mean) to 1.64~mmol/L (95\% CI over seeds 1.59--1.68), lower than the mean of
+the patient's own two meals (1.81~mmol/L), and it beat fine-tuning, which with two meals was worse than not adapting
+(Fig.~\ref{fig:real}a). The gain held in 10 of 10 seeds with both base predictors (Fig.~\ref{fig:real}b), and
+with two meals the memory was as accurate as the patient's own mean with five. Its 95\% predictive interval
+covered 92--93\% of real meals (Fig.~\ref{fig:real}c).
+
+Two limits are clear. The error remained above the preregistered tolerance (1.64 versus 1.23 mmol/L), so a
+certificate would accept few real predictions, and 45 participants are too few to calibrate one. And, trained
+without the participants with T2D, the context sentinel did not tell them apart (area under the curve 0.56 and
+0.48 for the two bases), because their responses overlap those of prediabetes and fasting glucose is already an
+input.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig5.pdf}
+\caption{\textbf{Two meals personalize glucose prediction in real patients (CGMacros, exploratory).}
+\textbf{a}, Mean absolute error over the two outputs (2-h glucose, mmol/L; 0--2-h incremental area under the
+curve, mmol/L$\cdot$h) as a function of the number $k$ of the participant's meals given as context, FNO base.
+Lines, means over 10 seeds; points, seeds. \textbf{b}, Paired difference at $k=2$ between the memory and the
+patient's own mean or tuned fine-tuning, per seed, for two base predictors; bars, medians. \textbf{c}, Fraction of
+real meals inside the memory's 95\% predictive interval. 45 participants, 941 meals, 5-fold cross-validation by
+participant.}
+\label{fig:real}
+\end{figure}
+
+%=====================================================================
+\section*{Discussion}
+Personalizing a model and deciding when to trust it are usually separate steps, solved with different tools.
+Here both follow from one posterior over a patient state. Its mean adapts the prediction; its covariance ranks
+predictions for a distribution-free certificate; and the consistency of the patient's own measurements under it
+flags patients the model does not cover. The layer is cheap, needs no retraining, works on top of five different
+predictors, and on real CGM data turns two logged meals into a better prediction of postprandial glucose than
+either the patient's own history or fine-tuning.
+
+The negative results are part of the contribution. A certificate can only be as good as the predictor under it.
+When the base predictor misses the tolerance on a third of patients, as in both PDEs, the right answer is to
+abstain on everything, and the layer gives it instead of a guarantee it cannot keep. A practical corollary is a
+budget: with a requested risk of 0.10 and $\delta=0.10$, at least 22 accepted calibration predictions without a
+single failure are needed, and many more as the base failure rate approaches the requested risk.
+
+Several limitations remain. In the physiological simulators the memory almost never fails in distribution, so
+those certificates test coverage more than risk control; a stricter tolerance would make them more informative.
+All guarantees are marginal and assume exchangeability with the calibration population and the calibrated
+protocol (random context measurements). The real-data analysis was exploratory, fell short of the clinical
+tolerance and approximated meal absorption from macronutrient composition. Finally, the sentinel misses shifts
+that the memory absorbs; a test on the inferred state is a promising remedy that needs its own confirmatory study.
+
+The next steps follow from these limits: a real cohort large enough to calibrate a certificate at a clinical
+tolerance, a base model accurate enough on real meals to make certification possible, and a preregistered test
+of the state-based sentinel. No clinical decision was evaluated here, and the layer is a research tool.
+
+%=====================================================================
+\section*{Methods}
+
+\subsection*{Low-rank Bayesian memory}
+For a patient $p$ with latent state $z_p\sim\mathcal N(0,I_r)$, scalar outputs and fields follow
 \begin{equation}
 y(x)=\mu(x)+J(x)z_p+\varepsilon,\quad \varepsilon\sim\mathcal N(0,R),\qquad
-f(x)_n=\mu_f(x)_n+J_f(x)_n z_p+\varepsilon_f,\qquad z_p\sim\mathcal N(0,I).
+f(x)_n=\mu_f(x)_n+J_f(x)_n z_p+\varepsilon_f,\quad \varepsilon_f\sim\mathcal N(0,\sigma_f^2),
 \end{equation}
-The sensitivity matrices $J(x)\in\R^{D\times r}$ and $J_f(x)_n$ are produced by a small network from the frozen
-features of the predictor. With context residuals $e_i=y_i-\mu(x_i)$ and $e^f_{in}=f_{in}-\mu_f(x_i)_n$, the
-posterior is Gaussian with
+with $R$ diagonal, everything expressed in residuals scaled by their standard deviation, and $J(x)\in\R^{D\times r}$,
+$J_f(x)_n\in\R^{F\times r}$ produced by a small network from the frozen features of the predictor. With context
+residuals $e_i=y_i-\mu(x_i)$ and $e^f_{in}=f_{in}-\mu_f(x_i)_n$,
 \begin{align}
 \Sigma_k&=\Big(I+\textstyle\sum_i J_i\tr R^{-1}J_i+\tau\sum_{i,n}J_{f,in}\tr J_{f,in}/\sigma_f^2\Big)^{-1},\\
 m_k&=\Sigma_k\Big(\textstyle\sum_i J_i\tr R^{-1}e_i+\tau\sum_{i,n}J_{f,in}\tr e^f_{in}/\sigma_f^2\Big),
 \end{align}
 and the predictive at $x^*$ is $\hat y(x^*)=\mu(x^*)+J^*m_k$ with covariance $J^*\Sigma_kJ^{*\top}+R$. The factor
-$\tau\in(0,1]$ tempers the field likelihood, because neighbouring points of a curve are not independent.
-$J$, $J_f$, $R$, $\sigma_f$ and $\tau$ are learned on the training episodes, without touching the predictor, by
-maximizing the predictive likelihood of each episode's queries given $k\in\{1,\dots,5\}$ random measurements of
-the same episode. The model is a linear-Gaussian neural process \cite{garnelo2018} on fixed features. Three
-properties are proven and tested: $\Sigma_k\preceq\Sigma_{k-1}$, the recursive update equals the batch formula,
-and with no context the base prediction is recovered exactly.
+$\tau\in(0,1]$ tempers the likelihood of the field, whose neighbouring points are not independent. $J$, $J_f$, $R$,
+$\sigma_f$ and $\tau$ are learned on the training episodes, with the predictor frozen, by maximizing the predictive
+likelihood of each episode's queries given $k\in\{1,\dots,5\}$ random measurements of the same episode (400 steps),
+so the model is a linear-Gaussian neural process\cite{garnelo2018} on fixed features. We use $r=4$. Three properties
+are proven and covered by unit tests: $\Sigma_k\preceq\Sigma_{k-1}$; the recursive update equals the batch formula
+regardless of order; and without context the base prediction is recovered exactly.
 
-\subsection{Certified abstention}
-\label{sec:ltt}
-For each prediction we form a confidence signal from the posterior predictive standard deviations $s_j(x^*)$,
+\subsection*{Failure, tolerances and the certificate}
+A prediction fails if $\frac1D\sum_j|\hat y_j-y_j|/t_j>1$. Tolerances follow one preregistered rule,
 \begin{equation}
-a(x^*)=-\frac1D\sum_j s_j(x^*)/t_j ,
+t_j=\max(0.25\,\mathrm{SD}_j,\ \text{measurement floor}_j),
 \end{equation}
-and accept it if $a(x^*)\ge\lambda$. The threshold is chosen by Learn-then-Test \cite{ltt2021}: on a grid
-$\lambda_1>\lambda_2>\dots$ fixed with data not used for calibration, we test $H_0:\ \mathrm{risk}(\lambda)>\alpha$ on
-$n$ calibration patients with the exact binomial $p$-value $P(\mathrm{Bin}(m,\alpha)\le\text{failures})$, $m$ the
-number accepted, scanning from the strictest threshold and stopping at the first that is not rejected. Then,
-for patients exchangeable with the calibration patients and under the calibrated protocol ($k$ random context
-measurements, one query),
-\begin{equation}
-P\big(\Pr(\mathrm{fail}\mid\text{accepted})\le\alpha\big)\ge1-\delta .
-\end{equation}
-If no threshold is rejected, the system abstains on everything. With zero failures at least
-$\lceil\log\delta/\log(1-\alpha)\rceil=22$ accepted calibration predictions are needed to certify when
-$\alpha=\delta=0.1$, so a base predictor that fails often cannot be certified with any signal.
+with $\mathrm{SD}_j$ the population standard deviation of output $j$ in the simulator. For glucose this gives 1.23~mmol/L for the 2-h glucose (above the $\pm15\%$
+accuracy floor of ISO~15197 (ref.~\citenum{iso15197}) at the 10th percentile of 2-h glucose) and
+1.00~mmol/L$\cdot$h for the iAUC; for blood, 0.05 and 0.03 (log relative apparent viscosity, relative
+cell-free layer thickness); for Burgers, 0.17 and 0.30; for advection--diffusion, 0.044 and 0.18.
 
-\subsection{Sentinel and composite rule}
-\label{sec:sentinel}
-The certificate says nothing about patients outside the calibration population. The \emph{context sentinel}
-uses only the $k$ measurements available at prediction time: each is predicted from the posterior of the other
-$k-1$, and the normalized squared residuals are averaged,
+The confidence signal is $a(x^*)=-\frac1D\sum_j s_j(x^*)/t_j$, with $s_j$ the predictive standard deviation; the
+``$+$context'' variant (Extended Data Table~\ref{tab:h2h3}) multiplies $s_j^2$ by the Birge ratio\cite{birge1932}
+$\max(1,z_C)$ defined below. A grid of thresholds $\lambda_1>\lambda_2>\dots$ is fixed on validation data. On $n=400$
+calibration patients (one query each, $k$ random context measurements), each threshold is tested for
+$H_0:\mathrm{risk}(\lambda)>\alpha$ with the exact binomial $p$-value $P(\mathrm{Bin}(m,\alpha)\le\text{failures})$,
+$m$ the number accepted; thresholds are scanned from the strictest and testing stops at the first non-rejection
+(fixed-sequence testing, which controls the family-wise error without correction\cite{ltt2021}). The certified
+threshold is the last rejected one; if none is, the system abstains on everything. When several numbers of
+measurements are certified, $\delta$ is split among them. The certificate is bound to a hash of the predictor and
+the memory, and refuses to accept if either changes.
+
+\subsection*{Context sentinel and composite rule}
+With only the $k$ context measurements, each is predicted from the posterior of the other $k-1$ and
 \begin{equation}
 z_C=\frac1k\sum_i\frac12\Big[\frac1D\sum_j\frac{r_{ij}^2}{v_{ij}}+\frac1{NF}\sum_n\frac{(r^f_{in})^2}{v^f_{in}}\Big],
 \end{equation}
-with $r$ the residuals and $v$ the predictive variances. A conformal $p$-value against $n_c$ known calibration
-patients, $p_C=(\#\{i:z_{C,i}\ge z_C\}+1)/(n_c+1)$, raises an alarm when $p_C\le\alpha_c$; if the patient is
-exchangeable with the calibration patients, the false-alarm rate is at most $\alpha_c$ \cite{vovk2005}.
+with $r$ residuals and $v$ predictive variances. Against $n_c$ known calibration patients the conformal $p$-value is
+$p_C=(\#\{i:z_{C,i}\ge z_C\}+1)/(n_c+1)$ and an alarm is raised when $p_C\le\alpha_c$, which under exchangeability
+bounds the false-alarm rate by $\alpha_c$ (ref.~\citenum{vovk2005}). The composite rule accepts a prediction only if
+$p_C>\alpha_c$ and $a(x^*)\ge\lambda$. Because the sentinel is calibrated on a third, disjoint group of patients and
+frozen, the gated signal ($a$ without alarm, $-10^9$ with one) is a fixed function of each patient and
+Learn-then-Test remains valid; the grid is restricted to thresholds that no alarmed patient can pass. The Bayesian
+sentinel of Fig.~\ref{fig:shift}b uses held-out measurements of the patient, with the score averaged over them under
+the posterior predictive; the earlier sentinel uses the leave-one-measurement-out error of the ensemble normalized by
+the spread of its members. The exploratory state test uses $m_k\tr(I-\Sigma_k)^{-1}m_k/r$, which is
+$\chi^2_r/r$-distributed under the prior, with its own conformal $p$-value, combined with the residual test by a
+Bonferroni correction.
 
-The \emph{composite rule} accepts only if $p_C>\alpha_c$ and $a(x^*)\ge\lambda$. Because the sentinel is
-calibrated on a third, disjoint group of patients and then frozen, the gated signal is a fixed function of each
-patient and Learn-then-Test applies to it unchanged. A related signal, ``$+$context'', inflates the predictive
-variances by $\max(1,z_C)$, the Birge ratio of a fit whose $\chi^2$ per degree of freedom exceeds one
-\cite{birge1932}.
+\subsection*{Base predictors}
+The default base is an ensemble of ten predictors trained on bootstrap resamples of the training episodes for 20
+epochs (EHO, an ensemble with an associative memory layer; ``no core'' removes that layer). We also used a Fourier
+neural operator\cite{fno2021}, Transolver\cite{transolver2024}, DeepONet\cite{deeponet2021} and, on real data, a
+pointwise multilayer perceptron. The memory sees only the frozen features of each. Tuned fine-tuning adapts the base
+predictor on the patient's measurements with gradient steps, choosing the number of steps, the learning rate and the
+parameters to tune on validation patients. For the two ensemble predictors, the H1 reference was instead their own
+in-context adaptation (the readout of their associative layer given the patient's measurements). The preregistration
+named tuned fine-tuning as the reference for every predictor, so for these 8 of 19 pairs this is a deviation, which
+we report as such; restricted to the 11 pairs with tuned fine-tuning, H1 held in 10.
 
-We also evaluate a sentinel computed on held-out measurements of the patient (the Bayesian sentinel, residuals
-of the remaining measurements under the posterior predictive) against an earlier ensemble-based sentinel of
-our own (v0.8: leave-one-measurement-out error normalized by the spread across ensemble members).
+\subsection*{Simulated domains}
+\emph{Glucose.} We implemented the meal model of Dalla Man, Rizza and Cobelli\cite{dallaman2007} with its published
+parameter sets for normal subjects and for T2D, log-normal between-patient variability, and a prediabetes regime at
+the geometric mean of the two; the steady state is computed analytically and the model is integrated with
+fourth-order Runge--Kutta (step 0.5~min). A patient is an episode and a meal a sample; inputs are carbohydrate amount,
+an absorption-speed factor, fasting glucose and body weight; outputs are the 2-h glucose and the 0--2-h iAUC, with the
+0--4-h curve at 5-min resolution as a field. Training regimes are normal and T2D; H1 is tested on prediabetes. The
+visible shift draws meals of 150--250~g of carbohydrate; the hidden shift multiplies the insulin-secretion
+parameters $K$ and $\beta$ by 0.2. \emph{Blood.} Apparent viscosity and cell-free-layer thickness in microvessels,
+with the empirical law of Pries et al.\cite{pries1992} as ground truth. \emph{PDEs.} One-dimensional viscous Burgers
+and advection--diffusion. In each domain the visible shift moves inputs outside the training range and the hidden
+shift changes parameters that are not inputs.
 
-%=====================================================================
-\section{Experimental design}
-\label{sec:design}
+\subsection*{Real data}
+CGMacros (version 1.0.0)\cite{cgmacros,das2025,physionet} was used locally under its PhysioNet licence. For each
+logged meal with a complete 240-min Dexcom window we computed the 2-h glucose and the 0--2-h iAUC and resampled the
+curve to the simulator's grid; missing macronutrients were taken as zero and the absorption speed was approximated
+from the meal's composition. Each experiment used 5-fold cross-validation by participant, seeds 0--9, with the FNO
+and pointwise MLP bases, comparing the population mean, the patient's own mean over the context meals, the base, tuned
+fine-tuning and the memory.
 
-\subsection{Cases}
-\paragraph{Glucose response to meals (main clinical case).} We implemented the meal simulation model of the
-glucose--insulin system of Dalla Man, Rizza and Cobelli \cite{dallaman2007}, with its published parameter sets for
-normal subjects and for T2D, between-patient variability, and a prediabetes regime at the geometric mean of the
-two. A patient is an episode; a meal is a sample, defined by its carbohydrates and an absorption speed factor.
-The outputs are what a continuous glucose monitor (CGM) records and what the clinic uses: the 2-h postprandial
-glucose and the incremental area under the curve from 0 to 2~h (iAUC), with the 0--4~h curve sampled every
-5~min as a field. Shifts: a \emph{visible} shift (meals of 150--250~g of carbohydrate, outside the training
-range) and a \emph{hidden} shift (insulin-deficient patients, with secretion parameters reduced to 20\%, and
-ordinary-looking inputs).
-
-\paragraph{Hemorheology in T2D.} Apparent viscosity and cell-free layer thickness of blood in microvessels, with
-the empirical law of Pries et al.\ \cite{pries1992} as ground truth.
-
-\paragraph{Two PDEs.} Viscous Burgers and advection--diffusion in one dimension, as tests of generality and of the
-limits of the method.
-
-\paragraph{Real patients.} CGMacros \cite{das2025,cgmacros,physionet}: 45 participants (15 without diabetes, 16 with
-prediabetes, 14 with T2D) with CGM and logged meals; 941 meals with a clean 240-min window. The absorption
-speed of real meals is approximated from their macronutrient composition. These data were used locally under
-the PhysioNet licence and are not redistributed.
-
-\subsection{Preregistration}
-The hypotheses, metrics, tolerances, risk, $\delta$ and seeds were fixed in
-\texttt{configs/preregistration.yaml} and confirmed on 4 December 2026, before any confirmatory run; the glucose
-domain has an addendum confirmed the same day (\texttt{configs/preregistration\_glucose.yaml}). Each result file
-records the SHA-256 fingerprint of both files and the clean commit it was produced from.
-\begin{description}
-  \item[H1 (adaptation).] With $k=2$ measurements, the memory predicts at least as well as tuned fine-tuning
-        of the same predictor (non-inferiority, margin 10\% of the reference error, paired 95\% $t$ interval
-        over seeds) and better than the base model.
-  \item[H2 (certified abstention).] On known patients, the risk among accepted predictions does not exceed
-        0.10 with probability $\ge 1-\delta$, $\delta=0.10$, and the certified coverage exceeds that of an
-        ensemble baseline (the ``colony'' of v0.9, a collective decision over ensemble members).
-  \item[H3 (out of distribution).] On a population with shifted patients, the composite rule lowers the risk
-        among accepted predictions compared with the certificate alone, and the sentinel detects hidden shift.
-\end{description}
-\paragraph{Tolerances.} One rule for every domain, fixed from the simulator and not from any result:
-$t_j=\max(0.25\,\mathrm{SD}_j,\ \text{measurement floor}_j)$, with $\mathrm{SD}_j$ the population standard
-deviation of output~$j$. An error of a quarter of the spread leaves less than about 6\% of the variance
-unexplained. For glucose this gives 1.23~mmol/L for the 2-h glucose (above the ISO~15197 accuracy floor of
-$\pm15\%$ \cite{iso15197}) and 1.00~mmol/L$\cdot$h for the iAUC.
-
-\paragraph{Protocol.} Ten confirmatory seeds (1000--1009), never used before; $k=2$; ten ensemble members; 400
-calibration patients for the certificate; a mixed test population of 48 known, 16 visibly shifted and 16
-hiddenly shifted patients per seed; sentinel at $\alpha_c=0.1$ calibrated on 300 known patients. H1 is tested on a
-regime not seen in training (prediabetes for glucose). In total 120 runs (3 experiments $\times$ 4 domains
-$\times$ 10 seeds).
+\subsection*{Preregistration and statistics}
+Hypotheses, metrics, tolerances, $\alpha=0.10$, $\delta=0.10$, $k=2$ and the confirmatory seeds (1000--1009, never
+used before) were fixed in \texttt{configs/preregistration.yaml}, confirmed on 4~December~2026 before any
+confirmatory run; the glucose domain has an addendum confirmed the same day, after pilot and real-data runs had been
+seen but with the tolerance set by the unchanged rule. Every result file records the hash of both files and the clean
+commit it was produced from. The confirmatory analysis comprised 120 runs (3 experiments, 4 domains, 10 seeds). H1
+used a paired $t$ test over seeds (one-sided 95\% upper limit, margin 10\% of the reference error). Intervals in the
+text are two-sided 95\% $t$ intervals over the 10 seeds. Analyses on seeds 0--9, 2000--2009 and 3000 are exploratory
+and are labelled as such. Experiments ran on CPUs and NVIDIA GPUs with PyTorch.
 
 %=====================================================================
-\section{Results}
+\section*{Data availability}
+All simulated data are generated by the code. CGMacros is available from PhysioNet under its licence
+(\doi{10.13026/3z8q-x658}); no participant-level data or derived files are redistributed. Aggregate result files
+for every figure and table are in the repository.
 
-\subsection{H1: two measurements are enough to adapt}
-Table~\ref{tab:h1} compares the memory with tuned fine-tuning of the same base predictor, both with $k=2$.
-H1 holds in 18 of 19 domain--predictor pairs. The exception, glucose with DeepONet, is better on average but its
-interval is too wide (upper limit $+0.15$). The memory is better than the unadapted predictor in 19 of 19.
+\section*{Code availability}
+Code, preregistration and result files: \url{https://github.com/Danpc11/eho} (version 0.12.1), under the PolyForm
+Noncommercial License 1.0.0. An archived release with a DOI will be deposited before publication.
 
-\begin{table}[t]
+\section*{Acknowledgements}
+[To be completed.]
+
+\section*{Author contributions}
+[To be completed.]
+
+\section*{Competing interests}
+The authors declare no competing interests.
+
+%=====================================================================
+\begin{thebibliography}{99}
+\small
+
+\bibitem{dallaman2007}
+Dalla Man, C., Rizza, R. A. \& Cobelli, C. Meal simulation model of the glucose-insulin system.
+\emph{IEEE Trans. Biomed. Eng.} \textbf{54}, 1740--1749 (2007). \doi{10.1109/TBME.2007.893506}
+
+\bibitem{fno2021}
+Li, Z. et al. Fourier neural operator for parametric partial differential equations. In \emph{Proc. International
+Conference on Learning Representations} (2021). arXiv:2010.08895
+
+\bibitem{deeponet2021}
+Lu, L., Jin, P., Pang, G., Zhang, Z. \& Karniadakis, G. E. Learning nonlinear operators via DeepONet based on the
+universal approximation theorem of operators. \emph{Nat. Mach. Intell.} \textbf{3}, 218--229 (2021).
+\doi{10.1038/s42256-021-00302-5}
+
+\bibitem{transolver2024}
+Wu, H., Luo, H., Wang, H., Wang, J. \& Long, M. Transolver: a fast transformer solver for PDEs on general geometries.
+In \emph{Proc. International Conference on Machine Learning} (2024). arXiv:2402.02366
+
+\bibitem{garnelo2018}
+Garnelo, M. et al. Neural processes. Preprint at arXiv:1807.01622 (2018).
+
+\bibitem{vovk2005}
+Vovk, V., Gammerman, A. \& Shafer, G. \emph{Algorithmic Learning in a Random World} (Springer, 2005).
+\doi{10.1007/b106715}
+
+\bibitem{ltt2021}
+Angelopoulos, A. N., Bates, S., Cand\`es, E. J., Jordan, M. I. \& Lei, L. Learn then Test: calibrating predictive
+algorithms to achieve risk control. Preprint at arXiv:2110.01052 (2021).
+
+\bibitem{das2025}
+Das, A. et al. CGMacros: a pilot scientific dataset for personalized nutrition and diet monitoring.
+\emph{Sci. Data} \textbf{12}, 1557 (2025). \doi{10.1038/s41597-025-05851-7}
+
+\bibitem{cgmacros}
+Gutierrez-Osuna, R., Kerr, D., Mortazavi, B. \& Das, A. CGMacros: a scientific dataset for personalized nutrition and
+diet monitoring (version 1.0.0). \emph{PhysioNet} (2025). \doi{10.13026/3z8q-x658}
+
+\bibitem{iso15197}
+ISO 15197:2013. \emph{In vitro diagnostic test systems --- Requirements for blood-glucose monitoring systems for
+self-testing in managing diabetes mellitus} (International Organization for Standardization, 2013).
+
+\bibitem{birge1932}
+Birge, R. T. The calculation of errors by the method of least squares. \emph{Phys. Rev.} \textbf{40}, 207--227 (1932).
+\doi{10.1103/PhysRev.40.207}
+
+\bibitem{pries1992}
+Pries, A. R., Neuhaus, D. \& Gaehtgens, P. Blood viscosity in tube flow: dependence on diameter and hematocrit.
+\emph{Am. J. Physiol.} \textbf{263}, H1770--H1778 (1992). \doi{10.1152/ajpheart.1992.263.6.H1770}
+
+\bibitem{physionet}
+Goldberger, A. L. et al. PhysioBank, PhysioToolkit, and PhysioNet: components of a new research resource for complex
+physiologic signals. \emph{Circulation} \textbf{101}, e215--e220 (2000). \doi{10.1161/01.CIR.101.23.e215}
+
+\end{thebibliography}
+
+%=====================================================================
+\clearpage
+\section*{Extended Data}
+\renewcommand{\tablename}{Extended Data Table}
+
+\begin{table}[h]
 \centering
-\caption{H1, confirmatory (seeds 1000--1009). Memory vs.\ tuned fine-tuning, $k=2$, scalar error on an unseen
-regime. ``Better'': non-inferior with the upper limit of the paired 95\% interval below zero. For glucose, the
-mean difference and the upper limit are given in parentheses.}
+\caption{\textbf{Adaptation with $k=2$ (H1), confirmatory.} Memory versus the predictor's own adaptation (tuned
+fine-tuning; for the ensemble predictors, their in-context readout); scalar error on an unseen regime, 10 seeds. ``Better'': upper one-sided 95\% limit of the paired difference
+below zero; ``non-inferior'': below the margin (10\% of the reference error). For glucose, mean difference and upper
+limit in parentheses.}
 \label{tab:h1}
 \small
 \begin{tabular}{lccccc}
 \toprule
-Domain & EHO & EHO, no core & FNO & Transolver & DeepONet\\
+Domain & Ensemble (EHO) & Ensemble, no core & FNO & Transolver & DeepONet\\
 \midrule
 Glucose & better & better & better & better & not shown\\
         & ($-0.78$, $-0.71$) & ($-0.86$, $-0.69$) & ($-1.67$, $-0.50$) & ($-2.13$, $-0.29$) & ($-0.46$, $+0.15$)\\
-Blood & better & better & n/a$^a$ & better & non-inferior\\
+Blood & better & better & n/a & better & non-inferior\\
 Burgers & better & better & better & better & better\\
-Adv.-diff. & better & better & better & better & better\\
-\bottomrule
-\end{tabular}\\[2pt]
-\footnotesize $^a$ FNO needs a regular mesh.
-\end{table}
-
-\subsection{H2: certified abstention on known patients}
-Table~\ref{tab:h2} and Figure~\ref{fig:h2} show the certificate on known patients. In both physiological
-simulators it certifies in 10 of 10 seeds, the observed risk among accepted predictions stays well below the
-requested 0.10, and the memory accepts 84\% (glucose) and 93\% (blood) of known patients, against 24\% and 13\%
-for the ensemble baseline. H2 holds in these two domains. One caveat: there the memory almost never misses the
-tolerance on known patients (failure rate without abstention 0.025 and 0.000), so the certificates are not
-demanding.
-
-In both PDEs nothing is certified, by the memory or the baseline. The EHO base predictor misses the tolerance on
-35--37\% of known patients, far above the requested 10\%, and no ranking signal can produce a certificate from
-such a predictor. H2 fails there.
-
-\begin{table}[t]
-\centering
-\caption{H2, confirmatory. Known patients, means over 10 seeds; memory vs.\ ensemble baseline (colony).}
-\label{tab:h2}
-\small
-\begin{tabular}{lcccc}
-\toprule
-Domain & Fail without & Seeds that certify & Coverage & Risk among accepted\\
-       & abstention & memory / colony & memory / colony & memory / colony\\
-\midrule
-Glucose & 0.025 & 10/10 / 7/10 & \textbf{0.84} / 0.24 & 0.011 / 0.066\\
-Blood & 0.000 & 10/10 / 3/10 & \textbf{0.93} / 0.13 & 0.000 / 0.061\\
-Burgers & 0.346 & 0/10 / 0/10 & 0 / 0 & --\\
-Adv.-diff. & 0.373 & 0/10 / 0/10 & 0 / 0 & --\\
+Adv.--diff. & better & better & better & better & better\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{table}[h]
 \centering
-\includegraphics[width=0.62\linewidth]{fig_h2_coverage.pdf}
-\caption{Certified coverage on known patients (confirmatory, mean of 10 seeds). In the PDEs the base predictor
-fails too often for any certificate.}
-\label{fig:h2}
-\end{figure}
-
-\subsection{H3: patients outside the training population}
-On a mixed population (60\% known, 20\% visible shift, 20\% hidden shift), the certificate calibrated on known
-patients no longer controls the risk: among accepted predictions, 14.7\% fail in glucose and 10.1\% in blood. The
-composite rule lowers these to 3.0\% and 1.1\% (Table~\ref{tab:h3}, Figure~\ref{fig:h3}) while still accepting
-66\% and 54\% of the mixture, and it raises the AUROC of the acceptance signal for failures from 0.60 to 0.86
-(glucose) and 0.80 (blood). In the PDEs nothing is accepted, so there is nothing to protect.
-
-\begin{table}[t]
-\centering
-\caption{H3, confirmatory. Mixed population (48 known + 16 visible + 16 hidden patients per seed), means over 10
-seeds.}
-\label{tab:h3}
-\small
-\begin{tabular}{lccccc}
+\caption{\textbf{Certified abstention (H2) and composite rule (H3), confirmatory.} Means over 10 seeds. Known: 48
+patients per seed; mixture: 48 known, 16 visibly and 16 hiddenly shifted patients. ``$+$context'': predictive
+variance inflated by the Birge ratio (Methods).}
+\label{tab:h2h3}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
 \toprule
- & \multicolumn{3}{c}{Risk among accepted} & Coverage & AUROC for failures\\
-\cmidrule(lr){2-4}
-Domain & certificate alone & composite & $+$context & composite & memory / composite\\
+ & \multicolumn{4}{c}{Known patients} & \multicolumn{3}{c}{Mixture: risk among accepted}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Domain & Fail, no & Seeds certified & Coverage & Risk & Certificate & Composite & $+$context\\
+ & abstention & memory / ens. & memory / ens. & memory / ens. & alone & rule & \\
 \midrule
-Glucose & 0.147 & \textbf{0.030} & 0.043 & 0.66 & 0.60 / 0.86\\
-Blood & 0.101 & \textbf{0.011} & 0.016 & 0.54 & 0.60 / 0.80\\
+Glucose & 0.025 & 10 / 7 & 0.84 / 0.24 & 0.011 / 0.066 & 0.147 & 0.030 & 0.043\\
+Blood & 0.000 & 10 / 3 & 0.93 / 0.13 & 0.000 / 0.061 & 0.101 & 0.011 & 0.016\\
+Burgers & 0.346 & 0 / 0 & 0 / 0 & -- & -- & -- & --\\
+Adv.--diff. & 0.373 & 0 / 0 & 0 / 0 & -- & -- & -- & --\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
+\begin{table}[h]
 \centering
-\includegraphics[width=0.46\linewidth]{fig_h3_composite.pdf}
-\caption{Failures among accepted predictions on the mixed population (confirmatory, mean of 10 seeds).
-Requiring the sentinel and the certificate brings the risk back below the requested level.}
-\label{fig:h3}
-\end{figure}
-
-The second half of H3, detection of hidden shift by the sentinel alone, is mixed (Table~\ref{tab:sentinel}).
-The Bayesian sentinel keeps its false alarms at the nominal 10\% in every domain and detects visible shift in
-the physiological domains (0.95--0.99). It detects the hidden shift of blood (0.99, against 0.36 for the earlier
-sentinel), but not that of glucose (0.32 vs.\ 0.34) nor clearly in the PDEs. The glucose failure has a clear
-explanation: the memory \emph{absorbs} the insulin deficiency into the patient state $z$ when it adapts to the two
-context meals, so the residuals of the remaining meals stay small. The shift is then visible in $z$ itself
-rather than in the residuals (Section~\ref{sec:exploratory}).
-
-\begin{table}[t]
-\centering
-\caption{Sentinel alarm rate at $\alpha_c=0.1$, confirmatory (40 patients per population and seed, 10 seeds).}
-\label{tab:sentinel}
-\small
-\begin{tabular}{lcc}
-\toprule
-Domain & Bayesian sentinel & Earlier sentinel (v0.8)\\
-       & known / visible / hidden & known / visible / hidden\\
-\midrule
-Glucose & 0.12 / 0.99 / 0.32 & 0.10 / 0.65 / 0.34\\
-Blood & 0.10 / 0.95 / \textbf{0.99} & 0.09 / 0.16 / 0.36\\
-Burgers & 0.10 / 0.83 / 0.53 & 0.10 / 0.95 / 0.44\\
-Adv.-diff. & 0.11 / 0.76 / 0.83 & 0.10 / 0.97 / 1.00\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Real patients (exploratory)}
-On CGMacros, each held-out participant (5-fold cross-validation by participant, 10 seeds) gives $k$ of their
-meals as context and the rest are predicted (Table~\ref{tab:real}, Figure~\ref{fig:real}). With two meals the
-memory reduces the mean absolute error of the 2-h glucose from 2.06~mmol/L (population mean) to 1.64, better than
-the patient's own mean over the same two meals (1.81) and than tuned fine-tuning, which with two meals is worse
-than not adapting. It wins in 10 of 10 seeds with both bases, and with two meals it is as accurate as the
-patient's own mean with five. Its 95\% predictive interval covers 92--93\% of real meals. The error is still
-above the tolerance (1.64 vs.\ 1.23~mmol/L), so on real patients a certificate would accept few predictions, and
-45 participants are too few to calibrate one. Trained without the T2D participants, the context sentinel does
-not tell them apart (AUROC 0.56 with FNO, 0.48 with MLP): their responses overlap with those of prediabetes and
-the fasting glucose is already an input.
-
-\begin{table}[t]
-\centering
-\caption{Real patients, CGMacros (exploratory, seeds 0--9). Mean absolute error over the two outputs
-(mmol/L and mmol/L$\cdot$h); 2-h glucose alone in brackets.}
+\caption{\textbf{Real participants (CGMacros), exploratory.} Mean absolute error over the two outputs (mmol/L and
+mmol/L$\cdot$h); 2-h glucose alone in brackets; means over seeds 0--9.}
 \label{tab:real}
 \small
 \begin{tabular}{lccc}
@@ -367,136 +495,12 @@ Method & $k=0$ & $k=2$ & $k=5$\\
 \midrule
 Population mean & 2.14 [2.06] & 2.14 [2.06] & 2.13 [2.05]\\
 Patient's own mean & -- & 2.05 [1.81] & 1.85 [1.63]\\
-FNO, base / tuned fine-tuning & 2.25 & 2.37 & 2.21\\
+FNO: base / tuned fine-tuning & 2.25 & 2.37 & 2.21\\
 FNO + Bayesian memory & 2.26 [2.33] & \textbf{1.84 [1.64]} & 1.78 [1.57]\\
-MLP, base / tuned fine-tuning & 2.06 & 2.22 & 2.05\\
+MLP: base / tuned fine-tuning & 2.06 & 2.22 & 2.05\\
 MLP + Bayesian memory & 2.07 [1.96] & \textbf{1.82 [1.64]} & 1.76 [1.57]\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.85\linewidth]{fig_real_cgmacros.pdf}
-\caption{Real patients (CGMacros, exploratory, mean of 10 seeds). Error as a function of the number of the
-patient's meals given as context.}
-\label{fig:real}
-\end{figure}
-
-\subsection{Exploratory analyses after the confirmatory runs}
-\label{sec:exploratory}
-These use fresh seeds (2000--2009) and do not replace the confirmatory numbers.
-
-\paragraph{A sentinel on the patient state.} Combining the residual test with a test on how atypical the inferred
-state is, $m_k\tr(I-\Sigma_k)^{-1}m_k/r$ ($\chi^2_r/r$ under the prior), each with its own conformal $p$-value and a
-Bonferroni correction, raises the hidden-shift alarm rate from 0.29 to 0.58 in glucose, from 0.49 to 0.88 in
-Burgers and from 0.82 to 1.00 in advection--diffusion, keeping false alarms at 0.06--0.08. The price is a lower
-alarm rate on the visible shift of the PDEs (0.82 $\to$ 0.64). The score was redefined after looking at seeds
-2000--2004 and evaluated on 2005--2009, so this is a hypothesis for a future confirmatory study.
-
-\paragraph{A better base predictor in the PDEs.} With an FNO whose training epoch is chosen on out-of-bag
-episodes, the base failure rate in Burgers drops from 0.35 to 0.19 and a certificate appears in 4 of 10 seeds
-(5 of 10 in an earlier set), with 18 failures among 174 accepted predictions over 20 seeds (10.3\%) and coverage
-around 17\%. Advection--diffusion certifies in 1 of 10. The limit stands: certification needs a base predictor
-whose failure rate is close to the requested risk.
-
-%=====================================================================
-\section{Limitations}
-\begin{itemize}
-  \item \textbf{Certification needs a good enough base predictor.} The layer cannot create accuracy. When the base
-        predictor fails far more often than the requested risk, as in both PDEs, the correct answer is to abstain
-        on everything, and the layer gives it.
-  \item \textbf{Easy certificates in the simulators.} In glucose and blood the memory almost never fails on known
-        patients, so H2 there tests coverage more than risk control.
-  \item \textbf{Hidden shift is not always detectable.} An adapted model can absorb a physiological shift into its
-        patient state; the confirmatory sentinel missed the hidden shift of glucose.
-  \item \textbf{Real data are few and exploratory.} 45 participants cannot calibrate a certificate; the absorption
-        speed of real meals is approximated from their composition; the real-data analysis was not
-        preregistered.
-  \item \textbf{Guarantees are marginal and conditional on exchangeability} with the calibration population and on
-        the calibrated protocol (random context measurements, one query per patient).
-\end{itemize}
-
-%=====================================================================
-\section{Discussion}
-Personalizing a surrogate model and deciding when to trust it are usually separate steps, solved with different
-tools. Here both come from the same object, the posterior over a low-dimensional patient state: its mean adapts
-the prediction, its covariance ranks predictions for a distribution-free certificate, and the consistency of
-the patient's own measurements under it flags patients the model does not cover. The layer is cheap (closed
-form, no retraining), works on top of five different predictors, and on real CGM data turns two logged meals into
-a better prediction of the 2-h postprandial glucose than either the patient's own history or fine-tuning.
-
-The negative results are part of the contribution. A certificate is only as good as the predictor under it, and
-the layer says so instead of producing a guarantee it cannot keep. The open problems are a sentinel that detects
-shifts the memory absorbs, which the exploratory test on the patient state suggests is possible, and a real
-cohort large enough to calibrate a certificate at a clinical tolerance.
-
-\paragraph{Code and data availability.} Code, preregistration and all result files:
-\url{https://github.com/Danpc11/eho}. CGMacros is available from PhysioNet under its own licence.
-
-%=====================================================================
-\begin{thebibliography}{99}
-
-\bibitem{ltt2021}
-A.~N. Angelopoulos, S.~Bates, E.~J. Cand\`es, M.~I. Jordan, L.~Lei.
-Learn then Test: calibrating predictive algorithms to achieve risk control.
-arXiv:2110.01052, 2021. \doi{10.48550/arXiv.2110.01052}.
-
-\bibitem{vovk2005}
-V.~Vovk, A.~Gammerman, G.~Shafer.
-\emph{Algorithmic Learning in a Random World}. Springer, 2005. \doi{10.1007/b106715}.
-
-\bibitem{dallaman2007}
-C.~Dalla Man, R.~A. Rizza, C.~Cobelli.
-Meal simulation model of the glucose-insulin system.
-\emph{IEEE Transactions on Biomedical Engineering}, 54(10):1740--1749, 2007. \doi{10.1109/TBME.2007.893506}.
-
-\bibitem{fno2021}
-Z.~Li, N.~Kovachki, K.~Azizzadenesheli, B.~Liu, K.~Bhattacharya, A.~Stuart, A.~Anandkumar.
-Fourier neural operator for parametric partial differential equations. \emph{ICLR}, 2021.
-arXiv:2010.08895.
-
-\bibitem{deeponet2021}
-L.~Lu, P.~Jin, G.~Pang, Z.~Zhang, G.~E. Karniadakis.
-Learning nonlinear operators via DeepONet based on the universal approximation theorem of operators.
-\emph{Nature Machine Intelligence}, 3:218--229, 2021. \doi{10.1038/s42256-021-00302-5}.
-
-\bibitem{transolver2024}
-H.~Wu, H.~Luo, H.~Wang, J.~Wang, M.~Long.
-Transolver: a fast transformer solver for PDEs on general geometries. \emph{ICML}, 2024.
-arXiv:2402.02366.
-
-\bibitem{garnelo2018}
-M.~Garnelo, J.~Schwarz, D.~Rosenbaum, F.~Viola, D.~J. Rezende, S.~M.~A. Eslami, Y.~W. Teh.
-Neural processes. ICML Workshop on Theoretical Foundations and Applications of Deep Generative Models, 2018. arXiv:1807.01622.
-
-\bibitem{birge1932}
-R.~T. Birge.
-The calculation of errors by the method of least squares. \emph{Physical Review}, 40:207--227, 1932. \doi{10.1103/PhysRev.40.207}.
-
-\bibitem{pries1992}
-A.~R. Pries, D.~Neuhaus, P.~Gaehtgens.
-Blood viscosity in tube flow: dependence on diameter and hematocrit.
-\emph{American Journal of Physiology}, 263(6):H1770--H1778, 1992. \doi{10.1152/ajpheart.1992.263.6.H1770}.
-
-\bibitem{cgmacros}
-R.~Gutierrez-Osuna, D.~Kerr, B.~Mortazavi, A.~Das.
-CGMacros: a scientific dataset for personalized nutrition and diet monitoring (version 1.0.0). PhysioNet, 2025.
-\doi{10.13026/3z8q-x658}.
-
-\bibitem{das2025}
-A.~Das, D.~Kerr, N.~Glantz, W.~Bevier, R.~Santiago, R.~Gutierrez-Osuna, B.~J. Mortazavi.
-CGMacros: a pilot scientific dataset for personalized nutrition and diet monitoring.
-\emph{Scientific Data}, 12:1557, 2025. \doi{10.1038/s41597-025-05851-7}.
-
-\bibitem{physionet}
-A.~L. Goldberger et al.
-PhysioBank, PhysioToolkit, and PhysioNet: components of a new research resource for complex physiologic
-signals. \emph{Circulation}, 101(23):e215--e220, 2000. \doi{10.1161/01.CIR.101.23.e215}.
-
-\bibitem{iso15197}
-ISO 15197:2013. In vitro diagnostic test systems --- Requirements for blood-glucose monitoring systems for
-self-testing in managing diabetes mellitus. International Organization for Standardization, 2013.
-
-\end{thebibliography}
 \end{document}

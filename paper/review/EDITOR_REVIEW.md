@@ -83,3 +83,11 @@ matched or beat fine-tuning in 18 of 19 predictor–domain pairs. It certified 8
 13–24% for an ensemble baseline, and cut the risk on shifted populations from 0.10–0.15 to
 0.01–0.03. On 45 real participants wearing glucose monitors, two meals improved 2-h glucose prediction
 over each patient's own mean. Inaccurate base models were never certified.
+
+## Status (7 December 2026)
+Applied: concept Figure 1 (schematic and a simulated patient picked by a fixed rule), the five-figure arc, tables
+moved to Extended Data, a 149-word abstract, Nature order (Results, Discussion, Methods, statements), claim-style
+subheadings, version labels out of the main text. Found while redrawing Fig. 2: for the two ensemble bases the H1
+reference was their in-context readout, not tuned fine-tuning. This is stated as a deviation in Methods and in
+RESULTS.md. Still open: stronger baselines (conformal risk control on the ensemble), stricter-tolerance
+sensitivity analysis, deposit of the preregistration with a DOI.

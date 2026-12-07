@@ -92,6 +92,12 @@ Which experiment measures what:
 exception (glucose with DeepONet) is better on average but its interval is too wide. Against the base predictor
 without adaptation the memory is better in 19 of 19.
 
+Correction (7 December 2026, found while writing the paper): in `exp_system_over_predictor` the reference for the
+two EHO bases is the EHO's own in-context memory readout (`own_adaptation: "EHO memory"`), not tuned fine-tuning;
+tuned fine-tuning is the reference only for FNO, Transolver and DeepONet. The preregistration names tuned
+fine-tuning for every predictor, so the 8 EHO pairs are a deviation. Restricted to the 11 pairs with tuned
+fine-tuning, H1 holds in 10 (9 better, blood with DeepONet non-inferior; glucose with DeepONet not shown).
+
 ## H2: certified abstention on known patients (exp_composite_rule, memory signal)
 | Domain | Fail without abstention | Seeds that certify: memory / colony v0.9 | Coverage: memory / colony | Risk among accepted: memory / colony |
 |---|---|---|---|---|
