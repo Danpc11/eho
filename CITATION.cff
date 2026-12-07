@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "eho: patient-specific surrogate models with a low-rank Bayesian memory and certified abstention"
+version: 0.12.1
+date-released: 2026-12-07
+license: LicenseRef-PolyForm-Noncommercial-1.0.0
+repository-code: "https://github.com/Danpc11/eho"
+authors:
+  - family-names: "Pérez-Calixto"
+    given-names: "Daniel"
+    affiliation: "Instituto Nacional de Medicina Genómica (INMEGEN), Mexico City, Mexico"
+    email: "dperez@inmegen.gob.mx"
+  - family-names: "Tovar"
+    given-names: "Hugo"
+    affiliation: "Instituto Nacional de Medicina Genómica (INMEGEN), Mexico City, Mexico"
+preferred-citation:
+  type: article
+  title: "Personalizing a surrogate model from two measurements, and knowing when not to trust it"
+  status: preprint
+  authors:
+    - family-names: "Pérez-Calixto"
+      given-names: "Daniel"
+    - family-names: "Tovar"
+      given-names: "Hugo"
+  year: 2026

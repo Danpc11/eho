@@ -3,6 +3,8 @@ name = "hemotwin-eho"
 version = "0.12.1"
 description = "Personalized digital twins from a few measurements, with a low-rank Bayesian memory, certified abstention and a sentinel"
 readme = "README.md"
+license = { file = "LICENSE.md" }
+authors = [{ name = "Daniel Pérez-Calixto", email = "dperez@inmegen.gob.mx" }, { name = "Hugo Tovar" }]
 requires-python = ">=3.10"
 dependencies = ["torch>=2.2", "numpy>=1.26", "scipy>=1.11", "pyyaml>=6"]
 

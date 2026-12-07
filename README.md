@@ -207,6 +207,13 @@ python3 analysis/stats.py --dir runs/v0.10.4
 | `RESULTS.md` | All results tables, from the most recent to the oldest |
 | `docs/AUDIT_v0.10.md` | What is missing, by priority, and which author decisions remain open |
 | `docs/EXTERNAL_AUDIT_*.md` | External audits and their responses |
-| `configs/preregistration.yaml` | Preregistered analysis (unconfirmed) |
+| `configs/preregistration.yaml` | Preregistered analysis (confirmed 4 December 2026; glucose addendum in `configs/preregistration_glucose.yaml`) |
 
-License and how to cite: pending (author's decision).
+## License and how to cite
+
+Free for academic research, teaching and other noncommercial use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md); commercial use is not permitted without a separate
+licence from the authors. The CGMacros data used in the real-patient analysis are not part of this repository
+and keep their own PhysioNet licence (CC BY-NC-SA 4.0).
+
+Cite with `CITATION.cff` (Pérez-Calixto D., Tovar H., INMEGEN) and the paper draft in `paper/`.
