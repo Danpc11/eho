@@ -4,16 +4,23 @@ Data: scripts/prepare_cgmacros.py (45 adults, 941 meals with a clean 4-h CGM win
 repository; EHO_CGMACROS points to the folder with cgmacros_{healthy,prediabetes,t2d}.pt.
 
 A. Adaptation (H1 on real patients). 5-fold cross-validation BY PARTICIPANT: the base predictor is trained on the
-   meals of 4/5 of the participants, and on each held-out participant k = 0, 2, 5 of their meals are given as
-   context and the rest are predicted. Compared with the same k:
+   meals of 4/5 of the participants. On each held-out participant, in time order, the FIRST k = 0, 2, 5 meals are
+   the context and the meals from index 5 on are the queries: the same queries for every k and every method,
+   each meal weighted once (v0.12.2; before, the context was k random meals, which could be later than the
+   query, and the base and fine-tuning were averaged per fold on their own random splits). Compared:
      population mean        mean response of the training participants (ignores the patient)
      patient mean           mean of the patient's own k context meals (what a clinician would do by hand)
      base predictor         the trained operator, without the patient's meals
-     tuned fine-tuning      gradient steps on the k meals (grid chosen on training participants)
-     Bayesian memory        low-rank memory, closed form, with its 95 % interval
+     residual offset        base + mean residual of the k context meals (v0.12.2)
+     tuned fine-tuning      gradient steps on the k meals (grid chosen on training participants with the
+                            same chronological protocol)
+     Bayesian memory        low-rank memory, closed form, with its 95 % interval (coverage per output);
+                            also with the "curve" observation model (v0.12.2, no double counting)
+   Theory check (v0.12.2, docs/THEORY.md §2.5): for every pair of the first 5 meals as k = 2 context, the
+   expected gain Δ = tr[J*(I − Σ_C)J*ᵀ] is compared with the realized reduction of squared error on the queries.
    Errors in clinical units: mmol/L for 2-h glucose, mmol/L x h for the 0-2 h iAUC; relative L2 of the curve.
 B. Out of distribution. Trained on participants without diabetes and with prediabetes only; per-patient
-   surprise of their k = 2 context meals under the memory's predictive distribution (k = 0). AUROC for telling
+   surprise of their first k = 2 meals under the memory's predictive distribution (k = 0). AUROC for telling
    the held-out participants with T2D from held-out participants of the training groups.
 The certificate (H2) is not computed: 45 participants cannot calibrate risk 0.10 (see the addendum).
 
@@ -30,17 +37,21 @@ sys.path.insert(0, ".")
 from eho.provenance import provenance, results_dir
 RES = results_dir()
 from eho.domains import create_domain, concat
-from eho.domains.base import split_episodes, subset
-from eho.baselines import tuned_finetune, auroc
+from eho.domains.base import subset
+from eho.baselines import auroc
 from eho.operators import create_operator, fit_operator
-from eho.bayes_memory import fit_bayes_field_memory, predict_bayes_fields
-from eho.train_central import evaluate_fewshot
+from eho.bayes_memory import fit_bayes_field_memory, predict_bayes_fields, base_features_tokens
+from eho.model import sample_losses
+from eho import to_device
 
 SRC = os.environ.get("EHO_CGMACROS", "/scratch/home/dperez/GPIB/T2D/data/derived/cgmacros")
 BASES = os.environ.get("EHO_BASES", "fno,mlp_per_point").split(",")
 KS = (0, 2, 5)
 FOLDS = 5
-GRID = [dict(steps=st, lr=lr, mode="everything") for st in (10, 30) for lr in (1e-3, 3e-3)]
+GRID = [dict(steps=st, lr=lr) for st in (10, 30) for lr in (1e-3, 3e-3)]
+Q0 = 5                     # v0.12.2: queries = meals from index 5 on (time order), common to every k and method
+TOL = torch.tensor([1.23, 1.00])   # preregistered glucose tolerances (2-h glucose, iAUC): only to weight the grid
+OBSERVATIONS = tuple(os.environ.get("EHO_OBSERVATIONS", "independent,curve").split(","))
 if os.environ.get("EHO_THREADS"):
     torch.set_num_threads(int(os.environ["EHO_THREADS"]))
 
@@ -73,11 +84,64 @@ def train_base(base, dom, tr, epochs, seed):
     return m
 
 
+def chrono(ds, e):
+    """Indices of participant e's meals in time order (prepare_cgmacros.py writes them chronologically)."""
+    return torch.nonzero(ds["episode"] == e).flatten()
+
+
+def finetune_copy(m, ctx, steps, lr):
+    """Per-patient fine-tuning of a copy of the base on its k context meals (as eho.baselines.finetune_fewshot)."""
+    import copy
+    mc = copy.deepcopy(m)
+    if ctx is not None and steps > 0:
+        opt = torch.optim.Adam(mc.parameters(), lr=lr)
+        cb = to_device(ctx, mc.device)
+        mc.train()
+        for _ in range(steps):
+            out = mc(cb)
+            loss = sample_losses(out["fields"], out["scalars"], cb).mean()
+            opt.zero_grad(); loss.backward(); opt.step()
+    mc.eval()
+    return mc
+
+
+def choose_finetune(m, val, k):
+    """Grid chosen on validation participants with the SAME chronological protocol (context = first k meals,
+    queries = meals from index Q0 on)."""
+    best, best_err = None, float("inf")
+    for h in GRID:
+        S, F = [], []
+        for e in val["episode"].unique():
+            ix = chrono(val, e)
+            mc = finetune_copy(m, subset(val, ix[:k]), h["steps"], h["lr"])
+            q = subset(val, ix[Q0:])
+            with torch.no_grad():
+                o = mc(q)
+            es, ef = errors(o["scalars"], o["fields"], q)
+            S.append((es / TOL).mean(-1)); F.append(ef)
+        err = float(torch.cat(S).mean() + torch.cat(F).mean())
+        if err < best_err:
+            best, best_err = h, err
+    return best
+
+
+def memory_posterior(mb, R, idx, observation):
+    """Posterior of the field memory with the context rows idx (precomputed features R of one participant)."""
+    if idx.numel() == 0:
+        return mb.posterior_fields(R["J"][:0], R["e"][:0])
+    return mb.posterior_fields(R["J"][idx], R["e"][idx], R["Jf"][idx], R["ef"][idx], observation=observation)
+
+
 def adaptation(ds, dom, base, epochs, seed):
+    """v0.12.2 (review): every method is evaluated on the SAME query meals of each held-out participant, the
+    meals from index Q0 on (in time order), and the context is the FIRST k meals (never a later meal).
+    The base and the tuned fine-tuning are evaluated per meal on those same queries, like the others."""
     eps = ds["episode"].unique()
     g = torch.Generator().manual_seed(seed)
     folds = eps[torch.randperm(eps.numel(), generator=g)].chunk(FOLDS)
-    acc = {}                                                      # method -> k -> list of per-meal errors
+    acc = {}                                                      # method -> k -> per-meal errors
+    design = []                                                   # Δ(x*, C) vs realized gain (k = 2 pairs)
+    hyper = {}
 
     def add(method, k, es, ef, cov=None):
         a = acc.setdefault(method, {}).setdefault(k, {"s": [], "f": [], "cov": []})
@@ -92,43 +156,109 @@ def adaptation(ds, dom, base, epochs, seed):
         va_t = by_episodes(ds, train_eps[: max(4, ntr // 5)])       # for the fine-tuning grid (training people)
         te = by_episodes(ds, test_eps)
         m = train_base(base, dom, tr_all, epochs, seed + i)
-        mb = fit_bayes_field_memory([m], tr_all, r=4, steps=400, seed=seed + i)
+        mbs = {obs: fit_bayes_field_memory([m], tr_all, r=4, steps=400, seed=seed + i, observation=obs)
+               for obs in OBSERVATIONS}
         pop_s, pop_f = tr_all["scalars"].mean(0), tr_all["fields"].mean(0)
-        for k in KS:
-            ctx_idx, qry_idx = split_episodes(te, k, seed + i)
-            for e in te["episode"].unique():
-                q = subset(te, qry_idx[te["episode"][qry_idx] == e])
-                if q["scalars"].shape[0] == 0:
-                    continue
-                c = subset(te, ctx_idx[te["episode"][ctx_idx] == e]) if k else None
-                r = predict_bayes_fields(mb, [m], q, c)
-                es, ef = errors(r["scalars"], r["fields"], q)
-                add("bayesian_memory", k, es, ef, (es <= 1.96 * r["std"]).float())
-                n = q["scalars"].shape[0]
+        best = {k: choose_finetune(m, va_t, k) for k in KS if k}
+        hyper[f"fold{i}"] = {f"k={k}": h for k, h in best.items()}
+        for e in te["episode"].unique():
+            ix = chrono(te, e)
+            p = subset(te, ix)
+            qi = torch.arange(Q0, ix.numel())
+            q = subset(p, qi)
+            n = qi.numel()
+            with torch.no_grad():
+                ob = m(q)
+            es_b, ef_b = errors(ob["scalars"], ob["fields"], q)
+            Rs = {}
+            for obs, mb in mbs.items():
+                mu, ft, muf, tok = base_features_tokens([m], p)
+                Rs[obs] = {"J": mb.J(ft), "Jf": mb.Jf(tok), "e": (p["scalars"].float() - mu) / mb.y_scale,
+                           "ef": (p["fields"].float() - muf) / mb.f_scale, "mu": mu, "muf": muf}
+            for k in KS:
+                ci = torch.arange(k)
+                c = subset(p, ci) if k else None
+                add("base", k, es_b, ef_b)
                 es, ef = errors(pop_s.expand(n, -1), pop_f.expand(n, -1, -1), q)
                 add("population_mean", k, es, ef)
+                for obs, mb in mbs.items():
+                    R = Rs[obs]
+                    with torch.no_grad():
+                        mm, S = memory_posterior(mb, R, ci, obs)
+                        mean, var = mb.predictive(R["J"][qi], mm, S)
+                        meanf, _ = mb.predictive_fields(R["Jf"][qi], mm, S)
+                    ps, sd = R["mu"][qi] + mean * mb.y_scale, var.sqrt() * mb.y_scale
+                    es, ef = errors(ps, R["muf"][qi] + meanf * mb.f_scale, q)
+                    name = "bayesian_memory" if obs == "independent" else f"bayesian_memory_{obs}"
+                    add(name, k, es, ef, (es <= 1.96 * sd).float())
                 if k:
                     es, ef = errors(c["scalars"].mean(0).expand(n, -1), c["fields"].mean(0).expand(n, -1, -1), q)
                     add("patient_mean", k, es, ef)
-        for k in KS:                                              # base and fine-tuning (their own evaluation)
-            r = evaluate_fewshot(m, te, 0, seed + i) if k == 0 else tuned_finetune(None, m, va_t, te, k, grid=GRID, seed=seed + i)
-            acc.setdefault("base" if k == 0 else "tuned_finetune", {}).setdefault(k, {"summary": []})["summary"].append(r)
+                    with torch.no_grad():                          # base + mean residual of the k context meals
+                        oc = m(c)
+                    off_s = (c["scalars"] - oc["scalars"]).mean(0)
+                    off_f = (c["fields"] - oc["fields"]).mean(0)
+                    es, ef = errors(ob["scalars"] + off_s, ob["fields"] + off_f, q)
+                    add("residual_offset", k, es, ef)
+                    mc = finetune_copy(m, c, best[k]["steps"], best[k]["lr"])
+                    with torch.no_grad():
+                        of = mc(q)
+                    es, ef = errors(of["scalars"], of["fields"], q)
+                    add("tuned_finetune", k, es, ef)
+            # theory check (docs/THEORY.md §2.5): every pair of the first Q0 meals as a k = 2 context
+            for obs, mb in mbs.items():
+                R = Rs[obs]
+                eb = R["e"][qi]                                   # scaled residuals of the base on the queries
+                for a in range(Q0):
+                    for b in range(a + 1, Q0):
+                        ci = torch.tensor([a, b])
+                        with torch.no_grad():
+                            mm, S = memory_posterior(mb, R, ci, obs)
+                            dlt = mb.expected_gain(R["J"][qi], S)
+                            mean, _ = mb.predictive(R["J"][qi], mm, S)
+                        off = (R["e"][ci]).mean(0)                  # residual offset, same scaled units
+                        design.append({"fold": i, "participant": int(e), "observation": obs, "pair": [a, b],
+                                       "delta_pred": float(dlt.mean()),
+                                       "gain_memory": float(((eb ** 2).sum(-1) - ((eb - mean) ** 2).sum(-1)).mean()),
+                                       "gain_offset": float(((eb ** 2).sum(-1) - ((eb - off) ** 2).sum(-1)).mean())})
         print(f"  fold {i + 1}/{FOLDS} done", flush=True)
     out = {}
     for method, per_k in acc.items():
         out[method] = {}
         for k, a in per_k.items():
-            if "summary" in a:
-                out[method][f"k={k}"] = {key: float(sum(x[key] for x in a["summary"]) / len(a["summary"]))
-                                         for key in a["summary"][0] if isinstance(a["summary"][0][key], (int, float))}
-                continue
             S, F = torch.cat(a["s"]), torch.cat(a["f"])
             row = {"MAE_2h_glucose": float(S[:, 0].mean()), "MAE_iAUC": float(S[:, 1].mean()),
                    "scalars_MAE": float(S.mean()), "fields_L2rel": float(F.mean()), "n_meals": int(S.shape[0])}
             if a["cov"]:
-                row["coverage_95"] = float(torch.cat(a["cov"]).mean())
+                C = torch.cat(a["cov"])
+                row["coverage_95_2h"], row["coverage_95_iAUC"] = float(C[:, 0].mean()), float(C[:, 1].mean())
             out[method][f"k={k}"] = row
-    return out
+    return out, design, hyper
+
+
+def design_summary(design):
+    """Spearman correlation between Δ and the realized gain: pooled over (participant, pair) and within
+    participant (mean over participants); and mean Δ vs mean realized gain (calibration of Δ)."""
+    from scipy.stats import spearmanr
+    res = {}
+    for obs in OBSERVATIONS:
+        rows = [d for d in design if d["observation"] == obs]
+        if not rows:
+            continue
+        D = torch.tensor([d["delta_pred"] for d in rows]); G = torch.tensor([d["gain_memory"] for d in rows])
+        O = torch.tensor([d["gain_offset"] for d in rows])
+        within = []
+        for p in sorted({(d["fold"], d["participant"]) for d in rows}):
+            ii = [j for j, d in enumerate(rows) if (d["fold"], d["participant"]) == p]
+            r = spearmanr(D[ii].numpy(), G[ii].numpy()).statistic
+            if r == r:
+                within.append(float(r))
+        res[obs] = {"n_contexts": len(rows), "spearman_pooled": float(spearmanr(D.numpy(), G.numpy()).statistic),
+                    "spearman_within_participant_mean": sum(within) / max(len(within), 1),
+                    "mean_delta_pred": float(D.mean()), "mean_gain_memory": float(G.mean()),
+                    "mean_gain_offset": float(O.mean()),
+                    "frac_memory_beats_offset": float((G > O).float().mean())}
+    return res
 
 
 def out_of_distribution(ds, dom, base, epochs, seed, k=2):
@@ -146,8 +276,8 @@ def out_of_distribution(ds, dom, base, epochs, seed, k=2):
     def surprise(eps):
         out = []
         for e in eps.tolist():
-            p = by_episodes(ds, torch.tensor([e]))
-            ctx = subset(p, torch.randperm(p["scalars"].shape[0], generator=g)[:k])
+            ix = chrono(ds, e)
+            ctx = subset(ds, ix[:k])                     # v0.12.2: the FIRST k meals (was: k random meals)
             r = predict_bayes_fields(mb, [m], ctx, None)
             out.append(float((((r["scalars"] - ctx["scalars"]) / r["std"].clamp(min=1e-6)) ** 2).mean()))
         return torch.tensor(out)
@@ -170,14 +300,17 @@ def main():
     res = {"data": "CGMacros 1.0.0 (exploratory)", "seed": seed, "epochs": epochs,
            "participants": int(ds["episode"].unique().numel()), "meals": int(ds["episode"].numel()), "bases": {}}
     for base in BASES:
-        res["bases"][base] = {"adaptation": adaptation(ds, dom, base, epochs, seed),
+        ad, design, hyper = adaptation(ds, dom, base, epochs, seed)
+        res["bases"][base] = {"adaptation": ad, "design_check": design_summary(design),
+                              "finetune_hyperparameters": hyper,
                               "out_of_distribution": out_of_distribution(ds, dom, base, epochs, seed)}
         print(base, json.dumps({mth: {k: round(v.get("scalars_MAE", float("nan")), 3) for k, v in row.items()}
                                 for mth, row in res["bases"][base]["adaptation"].items()}),
               res["bases"][base]["out_of_distribution"]["auroc_t2d_vs_known"], flush=True)
     res["seconds"] = round(time.time() - t0, 1)
     res["provenance"] = provenance()
-    json.dump(res, open(f"{RES}/real_cgmacros_s{seed}.json", "w"), ensure_ascii=False, indent=1)
+    # v0.12.2: new name, the v0.12.1 files (random context, mixed weighting) stay as they were
+    json.dump(res, open(f"{RES}/real_cgmacros_v0122_s{seed}.json", "w"), ensure_ascii=False, indent=1)
     print("done", res["seconds"], "s")
 
 

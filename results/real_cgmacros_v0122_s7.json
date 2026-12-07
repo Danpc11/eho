@@ -1,0 +1,501 @@
+{
+ "data": "CGMacros 1.0.0 (exploratory)",
+ "seed": 7,
+ "epochs": 25,
+ "participants": 45,
+ "meals": 941,
+ "bases": {
+  "fno": {
+   "adaptation": {
+    "base": {
+     "k=0": {
+      "MAE_2h_glucose": 1.7648388147354126,
+      "MAE_iAUC": 2.334306001663208,
+      "scalars_MAE": 2.049572467803955,
+      "fields_L2rel": 0.22217389941215515,
+      "n_meals": 716
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.7648388147354126,
+      "MAE_iAUC": 2.334306001663208,
+      "scalars_MAE": 2.049572467803955,
+      "fields_L2rel": 0.22217389941215515,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.7648388147354126,
+      "MAE_iAUC": 2.334306001663208,
+      "scalars_MAE": 2.049572467803955,
+      "fields_L2rel": 0.22217389941215515,
+      "n_meals": 716
+     }
+    },
+    "population_mean": {
+     "k=0": {
+      "MAE_2h_glucose": 2.0333781242370605,
+      "MAE_iAUC": 2.257850408554077,
+      "scalars_MAE": 2.1456141471862793,
+      "fields_L2rel": 0.24999567866325378,
+      "n_meals": 716
+     },
+     "k=2": {
+      "MAE_2h_glucose": 2.0333781242370605,
+      "MAE_iAUC": 2.257850408554077,
+      "scalars_MAE": 2.1456141471862793,
+      "fields_L2rel": 0.24999567866325378,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 2.0333781242370605,
+      "MAE_iAUC": 2.257850408554077,
+      "scalars_MAE": 2.1456141471862793,
+      "fields_L2rel": 0.24999567866325378,
+      "n_meals": 716
+     }
+    },
+    "bayesian_memory": {
+     "k=0": {
+      "MAE_2h_glucose": 1.764838695526123,
+      "MAE_iAUC": 2.334306001663208,
+      "scalars_MAE": 2.049572467803955,
+      "fields_L2rel": 0.22217389941215515,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9385474920272827,
+      "coverage_95_iAUC": 0.9455307126045227
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.6282392740249634,
+      "MAE_iAUC": 2.1890745162963867,
+      "scalars_MAE": 1.9086568355560303,
+      "fields_L2rel": 0.21281996369361877,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9203910827636719,
+      "coverage_95_iAUC": 0.9120111465454102
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.4920568466186523,
+      "MAE_iAUC": 2.0063047409057617,
+      "scalars_MAE": 1.7491809129714966,
+      "fields_L2rel": 0.1968332827091217,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9301676154136658,
+      "coverage_95_iAUC": 0.916201114654541
+     }
+    },
+    "bayesian_memory_curve": {
+     "k=0": {
+      "MAE_2h_glucose": 1.764838695526123,
+      "MAE_iAUC": 2.334306001663208,
+      "scalars_MAE": 2.049572467803955,
+      "fields_L2rel": 0.22217389941215515,
+      "n_meals": 716,
+      "coverage_95_2h": 0.917597770690918,
+      "coverage_95_iAUC": 0.9120111465454102
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.6272135972976685,
+      "MAE_iAUC": 2.3038110733032227,
+      "scalars_MAE": 1.965512752532959,
+      "fields_L2rel": 0.21066948771476746,
+      "n_meals": 716,
+      "coverage_95_2h": 0.916201114654541,
+      "coverage_95_iAUC": 0.8756983280181885
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.4948376417160034,
+      "MAE_iAUC": 2.1745448112487793,
+      "scalars_MAE": 1.8346911668777466,
+      "fields_L2rel": 0.19526365399360657,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9273743033409119,
+      "coverage_95_iAUC": 0.8729050159454346
+     }
+    },
+    "patient_mean": {
+     "k=2": {
+      "MAE_2h_glucose": 1.921799659729004,
+      "MAE_iAUC": 2.2652807235717773,
+      "scalars_MAE": 2.0935401916503906,
+      "fields_L2rel": 0.24741922318935394,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.6204283237457275,
+      "MAE_iAUC": 2.1008901596069336,
+      "scalars_MAE": 1.860659122467041,
+      "fields_L2rel": 0.20647282898426056,
+      "n_meals": 716
+     }
+    },
+    "residual_offset": {
+     "k=2": {
+      "MAE_2h_glucose": 1.8436462879180908,
+      "MAE_iAUC": 2.217475175857544,
+      "scalars_MAE": 2.0305609703063965,
+      "fields_L2rel": 0.24293197691440582,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.523247241973877,
+      "MAE_iAUC": 1.9752836227416992,
+      "scalars_MAE": 1.7492655515670776,
+      "fields_L2rel": 0.200285866856575,
+      "n_meals": 716
+     }
+    },
+    "tuned_finetune": {
+     "k=2": {
+      "MAE_2h_glucose": 2.123408794403076,
+      "MAE_iAUC": 2.4860904216766357,
+      "scalars_MAE": 2.3047499656677246,
+      "fields_L2rel": 0.2555597722530365,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.6984012126922607,
+      "MAE_iAUC": 2.3638064861297607,
+      "scalars_MAE": 2.03110408782959,
+      "fields_L2rel": 0.21450553834438324,
+      "n_meals": 716
+     }
+    }
+   },
+   "design_check": {
+    "independent": {
+     "n_contexts": 450,
+     "spearman_pooled": 0.2763739738632454,
+     "spearman_within_participant_mean": -0.010639730639730638,
+     "mean_delta_pred": 0.9473504424095154,
+     "mean_gain_memory": 0.4131218194961548,
+     "mean_gain_offset": 0.06275609880685806,
+     "frac_memory_beats_offset": 0.6333333253860474
+    },
+    "curve": {
+     "n_contexts": 450,
+     "spearman_pooled": 0.22621589900855482,
+     "spearman_within_participant_mean": -0.014410774410774405,
+     "mean_delta_pred": 0.3630130887031555,
+     "mean_gain_memory": 0.34372177720069885,
+     "mean_gain_offset": 0.06275609880685806,
+     "frac_memory_beats_offset": 0.6000000238418579
+    }
+   },
+   "finetune_hyperparameters": {
+    "fold0": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.003
+     },
+     "k=5": {
+      "steps": 30,
+      "lr": 0.001
+     }
+    },
+    "fold1": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    },
+    "fold2": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    },
+    "fold3": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    },
+    "fold4": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    }
+   },
+   "out_of_distribution": {
+    "n_train": 19,
+    "n_calibration": 6,
+    "n_known_held_out": 6,
+    "n_t2d": 14,
+    "auroc_t2d_vs_known": 0.10714285714285714,
+    "alarm_rate_alpha_0.1": null
+   }
+  },
+  "mlp_per_point": {
+   "adaptation": {
+    "base": {
+     "k=0": {
+      "MAE_2h_glucose": 1.7738149166107178,
+      "MAE_iAUC": 2.5639355182647705,
+      "scalars_MAE": 2.168875217437744,
+      "fields_L2rel": 0.23928573727607727,
+      "n_meals": 716
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.7738149166107178,
+      "MAE_iAUC": 2.5639355182647705,
+      "scalars_MAE": 2.168875217437744,
+      "fields_L2rel": 0.23928573727607727,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.7738149166107178,
+      "MAE_iAUC": 2.5639355182647705,
+      "scalars_MAE": 2.168875217437744,
+      "fields_L2rel": 0.23928573727607727,
+      "n_meals": 716
+     }
+    },
+    "population_mean": {
+     "k=0": {
+      "MAE_2h_glucose": 2.0333781242370605,
+      "MAE_iAUC": 2.257850408554077,
+      "scalars_MAE": 2.1456141471862793,
+      "fields_L2rel": 0.24999567866325378,
+      "n_meals": 716
+     },
+     "k=2": {
+      "MAE_2h_glucose": 2.0333781242370605,
+      "MAE_iAUC": 2.257850408554077,
+      "scalars_MAE": 2.1456141471862793,
+      "fields_L2rel": 0.24999567866325378,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 2.0333781242370605,
+      "MAE_iAUC": 2.257850408554077,
+      "scalars_MAE": 2.1456141471862793,
+      "fields_L2rel": 0.24999567866325378,
+      "n_meals": 716
+     }
+    },
+    "bayesian_memory": {
+     "k=0": {
+      "MAE_2h_glucose": 1.7738149166107178,
+      "MAE_iAUC": 2.5639355182647705,
+      "scalars_MAE": 2.168875217437744,
+      "fields_L2rel": 0.23928573727607727,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9594972133636475,
+      "coverage_95_iAUC": 0.9622905254364014
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.6894452571868896,
+      "MAE_iAUC": 2.197115182876587,
+      "scalars_MAE": 1.9432799816131592,
+      "fields_L2rel": 0.22200047969818115,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9287709593772888,
+      "coverage_95_iAUC": 0.916201114654541
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.5789916515350342,
+      "MAE_iAUC": 2.0109314918518066,
+      "scalars_MAE": 1.7949614524841309,
+      "fields_L2rel": 0.20797725021839142,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9189944267272949,
+      "coverage_95_iAUC": 0.9120111465454102
+     }
+    },
+    "bayesian_memory_curve": {
+     "k=0": {
+      "MAE_2h_glucose": 1.7738149166107178,
+      "MAE_iAUC": 2.5639355182647705,
+      "scalars_MAE": 2.168875217437744,
+      "fields_L2rel": 0.23928573727607727,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9315642714500427,
+      "coverage_95_iAUC": 0.9203910827636719
+     },
+     "k=2": {
+      "MAE_2h_glucose": 1.712300181388855,
+      "MAE_iAUC": 2.3158559799194336,
+      "scalars_MAE": 2.01407790184021,
+      "fields_L2rel": 0.22011740505695343,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9120111465454102,
+      "coverage_95_iAUC": 0.909217894077301
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.6623040437698364,
+      "MAE_iAUC": 2.0191409587860107,
+      "scalars_MAE": 1.8407224416732788,
+      "fields_L2rel": 0.20592482388019562,
+      "n_meals": 716,
+      "coverage_95_2h": 0.9120111465454102,
+      "coverage_95_iAUC": 0.9134078025817871
+     }
+    },
+    "patient_mean": {
+     "k=2": {
+      "MAE_2h_glucose": 1.921799659729004,
+      "MAE_iAUC": 2.2652807235717773,
+      "scalars_MAE": 2.0935401916503906,
+      "fields_L2rel": 0.24741922318935394,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.6204283237457275,
+      "MAE_iAUC": 2.1008901596069336,
+      "scalars_MAE": 1.860659122467041,
+      "fields_L2rel": 0.20647282898426056,
+      "n_meals": 716
+     }
+    },
+    "residual_offset": {
+     "k=2": {
+      "MAE_2h_glucose": 1.8518866300582886,
+      "MAE_iAUC": 2.244548797607422,
+      "scalars_MAE": 2.0482177734375,
+      "fields_L2rel": 0.24404053390026093,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.5284546613693237,
+      "MAE_iAUC": 2.0123438835144043,
+      "scalars_MAE": 1.7703993320465088,
+      "fields_L2rel": 0.20219267904758453,
+      "n_meals": 716
+     }
+    },
+    "tuned_finetune": {
+     "k=2": {
+      "MAE_2h_glucose": 2.010699510574341,
+      "MAE_iAUC": 2.7501673698425293,
+      "scalars_MAE": 2.3804335594177246,
+      "fields_L2rel": 0.25509655475616455,
+      "n_meals": 716
+     },
+     "k=5": {
+      "MAE_2h_glucose": 1.6679260730743408,
+      "MAE_iAUC": 2.64166522026062,
+      "scalars_MAE": 2.1547958850860596,
+      "fields_L2rel": 0.2296830266714096,
+      "n_meals": 716
+     }
+    }
+   },
+   "design_check": {
+    "independent": {
+     "n_contexts": 450,
+     "spearman_pooled": 0.35205052864458597,
+     "spearman_within_participant_mean": 0.036228956228956236,
+     "mean_delta_pred": 3.0189144611358643,
+     "mean_gain_memory": 0.44855204224586487,
+     "mean_gain_offset": 0.33958113193511963,
+     "frac_memory_beats_offset": 0.597777783870697
+    },
+    "curve": {
+     "n_contexts": 450,
+     "spearman_pooled": 0.3655640768596388,
+     "spearman_within_participant_mean": 0.0022895622895622914,
+     "mean_delta_pred": 0.7929518222808838,
+     "mean_gain_memory": 0.42356547713279724,
+     "mean_gain_offset": 0.33958113193511963,
+     "frac_memory_beats_offset": 0.54666668176651
+    }
+   },
+   "finetune_hyperparameters": {
+    "fold0": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    },
+    "fold1": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    },
+    "fold2": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    },
+    "fold3": {
+     "k=2": {
+      "steps": 30,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.003
+     }
+    },
+    "fold4": {
+     "k=2": {
+      "steps": 10,
+      "lr": 0.001
+     },
+     "k=5": {
+      "steps": 10,
+      "lr": 0.001
+     }
+    }
+   },
+   "out_of_distribution": {
+    "n_train": 19,
+    "n_calibration": 6,
+    "n_known_held_out": 6,
+    "n_t2d": 14,
+    "auroc_t2d_vs_known": 0.2619047619047619,
+    "alarm_rate_alpha_0.1": null
+   }
+  }
+ },
+ "seconds": 558.6,
+ "provenance": {
+  "version": "0.12.1",
+  "commit": "555762cdcea7d9d735f87b845a34ca6d6d5851a7",
+  "unconfirmed_changes": true,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.14.1+cu130",
+  "python": "3.12.16",
+  "device": "auto",
+  "gpu": "NVIDIA RTX A4000",
+  "cpu_threads": 8,
+  "environment": {
+   "EHO_THREADS": "8"
+  },
+  "date_utc": "2026-12-07T21:54:51+00:00"
+ }
+}

@@ -223,21 +223,51 @@ class BayesianFieldMemory(BayesianMemory):
     def temp(self):
         return torch.sigmoid(self.logit_temp)            # with gradient: it is learned
 
-    def posterior_fields(self, Jc, ec, Jfc=None, efc=None):
+    observation = "independent"   # v0.12.2: "independent" (preregistered) | "curve" (see posterior_fields)
+
+    def posterior_fields(self, Jc, ec, Jfc=None, efc=None, observation=None, scalar_rows=None):
         """Jc [k, D, r], ec [k, D]; Jfc [k, N, F, r], efc [k, N, F] (scaled field residuals; None =
-        only scalars were measured). Returns m [r], Σ [r, r]."""
+        only scalars were measured). Returns m [r], Σ [r, r].
+
+        observation (v0.12.2), which says what each context row observed:
+          "independent"  the scalars and the field points are independent observations (v0.10.3-v0.12.1, the
+                         preregistered model). When the scalars are summaries of the same measured curve
+                         (glucose: 2-h value and iAUC), their information is counted twice.
+          "curve"        a row with a measured field contributes the field ONLY: its scalars are functions of
+                         that curve and add no information. A row without a field (scalar_rows[i] True and no
+                         curve) contributes its scalars as an independent measurement.
+        scalar_rows [k] bool (optional, "curve" mode): rows whose scalars are separate measurements."""
         I = torch.eye(self.r, dtype=Jc.dtype, device=Jc.device)
         if Jc.shape[0] == 0:
             return torch.zeros(self.r, dtype=Jc.dtype, device=Jc.device), I
+        observation = observation or getattr(self, "observation", "independent")
+        if observation not in ("independent", "curve"):
+            raise ValueError(f"observation must be 'independent' or 'curve', not {observation!r}")
+        has_f = Jfc is not None and self.n_fields
+        ws = torch.ones(Jc.shape[0], dtype=Jc.dtype, device=Jc.device)
+        if observation == "curve" and has_f:
+            ws = (scalar_rows.to(Jc.dtype) if scalar_rows is not None else torch.zeros_like(ws))
         Ri = 1.0 / self.R.to(Jc.dtype)
-        A = I + torch.einsum("kdr,d,kds->rs", Jc, Ri, Jc)
-        b = torch.einsum("kdr,d,kd->r", Jc, Ri, ec)
-        if Jfc is not None and self.n_fields:
+        A = I + torch.einsum("k,kdr,d,kds->rs", ws, Jc, Ri, Jc)
+        b = torch.einsum("k,kdr,d,kd->r", ws, Jc, Ri, ec)
+        if has_f:
+            wf = torch.ones(Jc.shape[0], dtype=Jc.dtype, device=Jc.device)
+            if observation == "curve" and scalar_rows is not None:
+                wf = 1.0 - scalar_rows.to(Jc.dtype)            # a separate scalar measurement has no curve
             w = self.temp / self.Rf.to(Jc.dtype)
-            A = A + torch.einsum("knfr,f,knfs->rs", Jfc, w, Jfc)
-            b = b + torch.einsum("knfr,f,knf->r", Jfc, w, efc)
+            A = A + torch.einsum("k,knfr,f,knfs->rs", wf, Jfc, w, Jfc)
+            b = b + torch.einsum("k,knfr,f,knf->r", wf, Jfc, w, efc)
         Sigma = torch.linalg.inv(A)
         return Sigma @ b, 0.5 * (Sigma + Sigma.T)
+
+    @staticmethod
+    def expected_gain(Jq, Sigma):
+        """v0.12.2. Expected reduction of the squared error (scaled residuals) of the queries' scalars when the
+        memory's mean replaces the base prediction, under the model with known parameters and noise of the
+        query independent of the context:  Δ(x*, C) = tr[ J* (I − Σ_C) J*ᵀ ]  (per query; Jq [B, D, r]).
+        Proof in docs/THEORY.md §2.5."""
+        I = torch.eye(Sigma.shape[0], dtype=Sigma.dtype, device=Sigma.device)
+        return torch.einsum("bdr,rs,bds->b", Jq, I - Sigma, Jq)
 
     def predictive_fields(self, Jfq, m, Sigma):
         """Mean and marginal variance [B, N, F] of the scaled field residuals."""
@@ -266,14 +296,18 @@ def base_features_tokens(agents, ds, chunk: int = 256):
 
 
 def fit_bayes_field_memory(agents, train, r: int = 4, steps: int = 400, lr: float = 3e-3, seed: int = 0,
-                             k_max: int = 5) -> BayesianFieldMemory:
+                             k_max: int = 5, observation: str = "independent") -> BayesianFieldMemory:
     """Fits J_s, J_f, the noises and τ without touching the predictor. Loss: predictive likelihood of
-    the queries' scalars and fields given k measurements (scalars and fields) from the same patient."""
+    the queries' scalars and fields given k measurements (scalars and fields) from the same patient.
+    observation: the observation model of the context (BayesianFieldMemory.posterior_fields); it is stored in
+    the memory and used again when predicting."""
     g = torch.Generator().manual_seed(seed)
     torch.manual_seed(seed)
     mu, feats, muf, tok = base_features_tokens(agents, train)
     res, resf = train["scalars"].float() - mu, train["fields"].float() - muf
     mb = BayesianFieldMemory(feats.shape[1], res.shape[1], tok.shape[-1], resf.shape[-1], r)
+    if observation != "independent":
+        mb.observation = observation
     mb.f_mu.copy_(feats.mean(0)); mb.f_sd.copy_(feats.std(0).clamp(min=1e-6))
     mb.t_mu.copy_(tok.mean((0, 1))); mb.t_sd.copy_(tok.std((0, 1)).clamp(min=1e-6))
     mb.y_scale.copy_(res.std(0).clamp(min=1e-6))

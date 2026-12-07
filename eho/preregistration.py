@@ -7,7 +7,9 @@ from pathlib import Path
 
 import yaml
 
-PATH = Path(__file__).resolve().parent.parent / "configs" / "preregistration.yaml"
+_REPO = Path(__file__).resolve().parent.parent / "configs" / "preregistration.yaml"
+_INSTALLED = Path(__file__).resolve().parent / "configs" / "preregistration.yaml"   # v0.12.2: installed package
+PATH = _REPO if _REPO.exists() else _INSTALLED
 
 
 def load(path=None) -> dict:

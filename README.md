@@ -2,7 +2,7 @@
 
 **Personalized digital twins from a few measurements, that know when not to trust themselves.**
 
-Repository: https://github.com/Danpc11/eho · Version 0.12.1 (4 December 2026)
+Repository: https://github.com/Danpc11/eho · Version 0.12.2 (7 December 2026)
 
 > **Status.** Everything has been tested only on synthetic data, with 1 to 10 seeds and with the preregistration
 > unconfirmed: **no result is citable yet.** What is missing and in what order: `docs/AUDIT_v0.10.md`.

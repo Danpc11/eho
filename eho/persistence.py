@@ -52,11 +52,16 @@ def _dump_mb(g):
     out = {"d_feat": mb.f_mu.numel(), "n_out": mb.n_out, "r": mb.r, "hidden": mb.jnet[0].out_features,
            "state": {k: v.detach().cpu().clone() for k, v in mb.state_dict().items()}}
     if isinstance(mb, BayesianFieldMemory):                 # v0.10.4: field memory
-        out.update(kind="fields", d_tok=mb.t_mu.numel(), n_fields=mb.n_fields)
+        out.update(kind="fields", d_tok=mb.t_mu.numel(), n_fields=mb.n_fields,
+                   observation=getattr(mb, "observation", "independent"))   # v0.12.2
     # v0.10.4: the memory's certificate and sentinel (only tensors, numbers and JSON)
     out["certificates"] = {str(k): c.to_state() for k, c in (getattr(g, "cert_bayes", None) or {}).items()}
     cb = getattr(g, "bayes_sentinel", None)
     out["sentinel"] = cb.to_state() if cb is not None else {}
+    h = getattr(g, "_bayes_mem_hashes", None)          # v0.12.2: what the memory was fitted on (JSON)
+    if h:
+        import json
+        out["fit_hashes_json"] = json.dumps([sorted(h[0]), sorted(h[1])])
     return out
 
 
@@ -161,7 +166,13 @@ def import_state(cls, state, device=None):
         else:
             m = BayesianMemory(int(mb["d_feat"]), int(mb["n_out"]), int(mb["r"]), int(mb["hidden"]))
         m.load_state_dict(mb["state"], strict=True)
+        if mb.get("observation", "independent") != "independent":
+            m.observation = str(mb["observation"])
         g.mem_bayes, g._bayes_mem_fingerprint = m.eval(), state["fingerprint"]
+        if mb.get("fit_hashes_json"):
+            import json
+            h = json.loads(mb["fit_hashes_json"])
+            g._bayes_mem_hashes = (set(h[0]), set(h[1]))
         g.cert_bayes = {int(k): BayesCertificate.from_state(c) for k, c in mb.get("certificates", {}).items()}
         g.bayes_sentinel = BayesSentinel.from_state(mb["sentinel"]) if mb.get("sentinel") else None
         from .bayes_system import rebind_legacy_fingerprints        # files written up to v0.10.4

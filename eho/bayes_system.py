@@ -209,8 +209,14 @@ class BayesCertificate(SpanishAliases):
     """Certified abstention (LTT) for the Bayesian memory prediction with k measurements."""
 
     def __init__(self, k: int, risk: float = 0.1, delta: float = 0.1, tolerance: float = 1.0,
-                 fail_scale=None, signal: str = "bayes", use_fields: bool = True, sentinel=None):
-        """sentinel (v0.10.4): a ContextSentinel with the same k, already calibrated on OTHER patients. If
+                 fail_scale=None, signal: str = "bayes", use_fields: bool = True, sentinel=None,
+                 failure="mean"):
+        """failure (v0.12.2): the event the certificate controls, with e_j = |ŷ_j − y_j| / t_j:
+          "mean"  mean_j e_j > tolerance (preregistered; an error in one output can be offset by another)
+          "max"   max_j e_j > tolerance (every output must be within its tolerance)
+          int j   e_j > tolerance (only output j, e.g. 0 = 2-h glucose)
+        The support signal is aggregated over the outputs in the same way.
+        sentinel (v0.10.4): a ContextSentinel with the same k, already calibrated on OTHER patients. If
         given, the rule is COMPOSITE: accept only if the sentinel does not alarm and the support exceeds the
         threshold, and the threshold is certified with that same rule, so the LTT guarantee holds for the
         composite decision."""
@@ -218,18 +224,30 @@ class BayesCertificate(SpanishAliases):
             raise ValueError(f"unknown signal: {signal} (use {SIGNALS})")
         self.k, self.risk, self.delta, self.tolerance, self.signal = int(k), risk, delta, tolerance, signal
         self.use_fields, self.sentinel = use_fields, sentinel
+        if not (failure in ("mean", "max") or (isinstance(failure, int) and not isinstance(failure, bool))):
+            raise ValueError(f"failure must be 'mean', 'max' or an output index, not {failure!r}")
+        self.failure = failure
         if sentinel is not None and sentinel.k != self.k:
             raise ValueError("the context sentinel must have the same k as the certificate")
         self.fail_scale = torch.as_tensor(fail_scale, dtype=torch.float32)
         self.threshold, self.info, self.fingerprint = float("inf"), {"certificate": False}, None
 
     def support(self, std, p_sentinel=None):
-        a = -(std / self.fail_scale).mean(-1)
+        a = -self._aggregate(std / self.fail_scale)
+        # v0.12.2: a non-finite uncertainty never passes a threshold (before, NaN support was compared as-is)
+        a = torch.where(torch.isfinite(a), a, torch.full_like(a, ALARM_SUPPORT))
         if self.sentinel is not None:
-            alarm = p_sentinel is not None and p_sentinel == p_sentinel and p_sentinel <= self.sentinel.alpha
+            # v0.12.2: fail-safe. With the composite rule, a missing or NaN sentinel p-value counts as an alarm
+            # (before, it counted as "no alarm" and the prediction could be accepted)
+            alarm = p_sentinel is None or p_sentinel != p_sentinel or p_sentinel <= self.sentinel.alpha
             if alarm:
                 a = torch.full_like(a, ALARM_SUPPORT)
         return a
+
+    def needs_fields(self, mb) -> bool:
+        """v0.12.2: True if the certificate was calibrated with measured fields in the context (older
+        certificates without the flag: assumed so whenever fields were enabled on a field memory)."""
+        return bool(self.info.get("fields_used", self.use_fields and isinstance(mb, BayesianFieldMemory)))
 
     def p_sentinel(self, mb, R, y, ctx, yf=None):
         if self.sentinel is None:
@@ -237,7 +255,19 @@ class BayesCertificate(SpanishAliases):
         return self.sentinel.pvalue(context_surprise(mb, R, y, ctx, yf, self.sentinel.use_fields))
 
     def fails(self, pred, y):
-        return ((pred - y).abs() / self.fail_scale).mean(-1) > self.tolerance
+        """v0.12.2: a prediction or a true value that is not finite counts as a failure (before, NaN > tolerance
+        was False and a missing value counted as a success in the calibration)."""
+        err = self._aggregate((pred - y).abs() / self.fail_scale)
+        return (err > self.tolerance) | ~torch.isfinite(err)
+
+    def _aggregate(self, e):
+        """[..., D] -> [...] according to the failure event (a NaN in any output stays NaN)."""
+        f = getattr(self, "failure", "mean")
+        if f == "mean":
+            return e.mean(-1)
+        if f == "max":
+            return torch.where(torch.isnan(e).any(-1), torch.full_like(e[..., 0], float("nan")), e.max(-1).values)
+        return e[..., int(f)]
 
     @torch.no_grad()
     def _protocol(self, mb, agents, ds, seed):
@@ -270,6 +300,10 @@ class BayesCertificate(SpanishAliases):
             grid = sorted({max(float(x), ALARM_SUPPORT / 2) for x in grid}, reverse=True)
         self.threshold, self.info = ltt_threshold(a, f, self.risk, self.delta, grid=grid)
         self.info["failure_rate_without_abstention"] = float(f.float().mean())
+        # v0.12.2: the protocol the guarantee covers includes whether measured fields informed the posterior
+        self.info["fields_used"] = bool(self.use_fields and isinstance(mb, BayesianFieldMemory)
+                                        and calib.get("fields") is not None and calib["fields"].numel() > 0)
+        self.info["observation"] = getattr(mb, "observation", "independent")
         self.fingerprint = system_fingerprint(agents, mb, self.description())
         return self
 
@@ -279,7 +313,9 @@ class BayesCertificate(SpanishAliases):
                 "fail_scale": [round(float(x), 8) for x in self.fail_scale.flatten()],
                 "sentinel": self.sentinel.description() if self.sentinel is not None else None,
                 "fingerprint_sentinel": self.sentinel.fingerprint if self.sentinel is not None else None,
-                "context_selection": "k random measurements from the patient", "unit": "one query per patient"}
+                "context_selection": "k random measurements from the patient", "unit": "one query per patient",
+                **({"failure": self.failure} if getattr(self, "failure", "mean") != "mean" else {})}
+                # (unchanged for the preregistered "mean": older fingerprints stay valid)
 
     def legacy_description(self):
         """The description as written up to v0.10.4 (Spanish keys and values): verifies old fingerprints."""
@@ -291,10 +327,13 @@ class BayesCertificate(SpanishAliases):
                 "centinela_huella": self.sentinel.fingerprint if self.sentinel is not None else None,
                 "seleccion_contexto": "k mediciones al azar del paciente", "unidad": "una consulta por paciente"}
 
-    def accept(self, std, agents, mb, p_sentinel=None):
+    def accept(self, std, agents, mb, p_sentinel=None, pred=None):
         """Bool per query. False if there is no certificate or if agents or memory changed. With the composite
-        rule, p_sentinel is the context sentinel's p-value for this patient."""
+        rule, p_sentinel is the context sentinel's p-value for this patient. pred (v0.12.2): the predicted
+        scalars; a query whose prediction is not finite is never accepted."""
         ok = self.support(std, p_sentinel) >= self.threshold
+        if pred is not None:
+            ok = ok & torch.isfinite(pred).all(-1)
         current = self.info.get("certificate", False) and self.fingerprint == system_fingerprint(agents, mb, self.description())
         return ok if current else torch.zeros_like(ok)
 
@@ -311,7 +350,8 @@ class BayesCertificate(SpanishAliases):
         import json
         d = translate_json(e["desc_json"])
         cen = ContextSentinel.from_state(e["sentinel"]) if e.get("sentinel") else None
-        c = cls(d["k"], d["risk"], d["delta"], d["tolerance"], e["fail_scale"], d["signal"], d["use_fields"], cen)
+        c = cls(d["k"], d["risk"], d["delta"], d["tolerance"], e["fail_scale"], d["signal"], d["use_fields"], cen,
+                d.get("failure", "mean"))
         c.threshold, c.info, c.fingerprint = float(e["threshold"]), translate_json(e["info_json"]), e["fingerprint"] or None
         return c
 

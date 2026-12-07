@@ -1,4 +1,4 @@
-# Theory of the system (v0.10.4)
+# Theory of the system (v0.10.4; revised v0.12.2)
 
 This document gathers the math of what the repository does, in the order in which it is used: a
 **base predictor** learns the physics of many patients; a **Bayesian memory** personalizes it with
@@ -28,8 +28,14 @@ is an **ensemble of A agents**; μ is the mean and Var_a[μ_a(x)] the disagreeme
    (like Transolver, without attention between slices).
 2. **Hopfield core with energy** (`hopfield.py`): g = ∇L(z) with convex L (layer normalization
    with γ > 0), E = E_attention + E_memory, and T steps z ← z − α ∂E/∂g with shared weights.
-   *Proposition 1 (proven):* E does not increase along the dynamics, because the Jacobian of g is symmetric
-   and positive semidefinite.
+   *Proposition 1 (proven, v0.12.2 wording).* (a) **Continuous time.** Along ż = −∂E/∂g,
+   dE/dt = −(∂E/∂g)ᵀ J_g (∂E/∂g) ≤ 0, because the Jacobian J_g of g = ∇L is symmetric positive semidefinite.
+   (b) **Discrete steps.** For the update z ← z − α ∂E/∂g the first-order change is the same non-positive term
+   times α, but a FIXED α gives no guarantee: descent needs α below a bound that depends on the local
+   curvature of E∘g, and that bound has no uniform positive value (J_g has null directions). The code
+   distinguishes the two modes (`EnergyHopfieldCore.step_mode`): with `"fixed"` (training, and the default
+   evaluation) descent is not guaranteed and is only measured; with `"armijo"` (evaluation only) every step is
+   backtracked until E_{t+1} ≤ E_t, so non-increasing energy holds by construction for every sample.
 3. **Ecology of experts** (`ecology.py`): each expert j has an affinity niche
    π_j ∝ exp(β⟨k_j, ḡ⟩) and an abundance n_j that follows Lotka-Volterra,
    dn_j/dt = n_j (r_j − Σ_l α_jl n_l). With symmetric α, V(n) = −r·n + ½ nᵀAn is a Lyapunov function
@@ -76,6 +82,26 @@ and the predictive at a new condition x*:
 τ ∈ (0, 1] **tempers** the field likelihood: the residuals of neighboring points are
 correlated, and treating them as independent would make the posterior overconfident. τ is learned.
 
+**Observation model (v0.12.2).** The formula above treats the scalars and the field points of one context
+measurement as *independent* observations of z. That is the preregistered model, and it is right when the
+scalars are measured separately (in blood: viscosity and cell-free layer). In glucose it is not: the 2-h value
+and the 0-2 h iAUC are computed from the SAME monitored curve, so their information is already in the curve and
+the formula counts it twice. τ only tempers the correlation between curve points; it does not represent that the
+scalars are functions of the curve, and the posterior can be too narrow. `observation="curve"`
+(`BayesianFieldMemory.posterior_fields`, `fit_bayes_field_memory`, `Twin.fit_bayesian_memory`) states what
+each context row observed:
+
+    curve measured       the row contributes  τ Σ_n J_f,inᵀ J_f,in / σ_f²  only (its scalars add nothing);
+    only a scalar read   the row contributes  J_iᵀ R⁻¹ J_i  (a separate measurement, with its own error R).
+
+*Decisive check (`tests/test_v0122_theory.py`).* Give the memory a curve, then add the 2-h value read off that
+curve: under `"curve"` the posterior covariance is identical; under `"independent"` it shrinks (double counting).
+A separate 2-h reading without a curve does shrink it. What `"curve"` does not yet do is derive the predicted
+scalars from the predicted curve: the scalar head J_s and the field head J_f are still learned separately, so the
+intervals for glucose and iAUC are coherent with the posterior over z but not computed from the same predictive
+curves. That needs the summary map (2-h value, positive-part integral) inside the model and is left open. The
+confirmatory analysis used `"independent"`; `"curve"` is reported as a sensitivity analysis (RESULTS.md).
+
 **Proven and tested properties** (`tests/test_v0100.py`, `test_v0103.py`):
 1. Σ_k ⪯ Σ_{k−1} in the Loewner order: no measurement increases the uncertainty (within the model).
    Since τ > 0, also measuring the fields reduces it even further: Σ(scalars + fields) ⪯ Σ(scalars).
@@ -100,7 +126,37 @@ choose what to measure before measuring:
   Δ_G(x) = tr[ J_G Σ J_xᵀ (J_x Σ J_xᵀ + R)⁻¹ J_x Σ J_Gᵀ ] (variance reduction of G),
   with acquisition Δ_G(x) / C(x)^λ if each measurement has cost C.
 
-### 2.5 Limits
+### 2.5 When are two measurements enough? Expected gain of the target prediction (v0.12.2)
+
+Σ_k ⪯ Σ_{k−1} says the uncertainty about the *patient* falls with every measurement. What matters clinically is
+how much the error of a *specific* prediction falls. Under the model of §2.1 one can say exactly how much.
+
+*Proposition 4 (proven).* Assume the linear-Gaussian model with known parameters (μ, J, J_f, R, σ_f, τ = 1),
+z ~ N(0, I), and a query noise ε* independent of the context. Let e* = y(x*) − μ(x*) be the base prediction's
+scaled residual at the query and m_C, Σ_C the posterior after the context C. Then the expected reduction of the
+squared error when the base prediction is replaced by the memory's mean is
+
+    Δ(x*, C) = E‖e*‖² − E‖e* − J* m_C‖² = tr[ J* (I − Σ_C) J*ᵀ ].
+
+*Proof.* E‖e*‖² = tr(J*J*ᵀ) + tr R. Since e* − J* m_C = J*(z − m_C) + ε*, with z − m_C independent of the
+context data, of covariance Σ_C (Gaussian conditioning), and ε* independent of both,
+E‖e* − J* m_C‖² = tr(J* Σ_C J*ᵀ) + tr R. Subtracting gives the result. Δ ≥ 0 because Σ_C ⪯ I. ∎
+
+Consequences:
+- **Falsifiable.** Two meals can teach a lot about the patient (small Σ_C in some directions) and still help
+  little for the 2-h glucose of the next meal if they inform latent directions that J* ignores. Δ depends on the
+  context only through Σ_C, so it is known *before* measuring (§2.4: Δ_G(x) is the same quantity for one
+  added measurement, used to choose what to measure).
+- **What it needs.** τ < 1 makes Σ_C a tempered, not exact, posterior; and with learned parameters Δ is the gain
+  *the model expects*, which a misspecified model overstates. Whether the realized gain follows Δ is therefore
+  an empirical question.
+- **Test** (`experiments/exp_real_cgmacros.py`, exploratory). On held-out CGMacros participants, every pair of
+  their first five meals is a k = 2 context and the meals from the sixth on are the queries. For each context,
+  Δ (averaged over the queries) is compared with the realized reduction of squared error, pooled and within
+  participant, and with the gain of the simplest per-patient correction (base + mean residual of the two
+  meals), which learns no meal-dependent sensitivity. Results: RESULTS.md.
+
+### 2.6 Limits
 
 It is a linear-Gaussian model on learned features. Σ measures the uncertainty **within the model**: if
 the patient is outside what the predictor knows, the posterior shrinks all the same and the reported
@@ -113,7 +169,15 @@ degrade (advection-diffusion). §4-§6 exist for that reason.
 
 A prediction **fails** if its error, divided by a per-output tolerance t_j and averaged, exceeds 1:
 
-    fails(ŷ, y) = 1[ (1/D) Σ_j |ŷ_j − y_j| / t_j > 1 ].
+    fails(ŷ, y) = 1[ (1/D) Σ_j |ŷ_j − y_j| / t_j > 1 ]        (preregistered, `failure="mean"`).
+
+**What exactly this certifies (v0.12.2).** The mean lets one output offset another: with two outputs, a 2-h
+glucose error of 1.8 tolerances and an iAUC error of 0 average 0.9, and the prediction counts as a success. If
+the clinical claim is "the 2-h glucose is within tolerance", the event to certify is |ŷ_2h − y_2h| > t_2h
+(`failure=0`); if every output must be right, max_j |ŷ_j − y_j| / t_j > 1 (`failure="max"`). These are different
+questions with possibly very different coverage; `BayesCertificate(failure=...)` and
+`Twin.calibrate_bayes(failure=...)` certify any of them (the support signal is aggregated over the outputs in the
+same way). A missing or non-finite prediction or truth always counts as a failure (v0.12.2).
 
 Single criterion for the tolerances (v0.10.4 proposal, `configs/preregistration.yaml`):
 
@@ -128,12 +192,28 @@ measurement it will be compared with (in blood: viscometer precision, CV ≈ 1-7
 
 ## 4. Abstention with a guarantee: Learn-then-Test (`colony.py`, `bayes_system.py`)
 
-**What is guaranteed.** With probability ≥ 1 − δ over the calibration set,
+**What is guaranteed** (*Theorem*, Angelopoulos et al. 2021, stated with its protocol, v0.12.2).
+
+- *Population and sampling.* Calibration patients and the new patient are drawn i.i.d. from the same population.
+- *Independence from fitting.* The predictor, the memory, the reference set (which fixes the threshold grid) and,
+  with the composite rule, the sentinel's calibration set are all fitted on patients disjoint from the
+  calibration patients, and are frozen before calibrating (enforced: `Twin._assert_not_memory_data`,
+  `assert_disjoint`, the SHA-256 fingerprint).
+- *Protocol.* For each patient: k context measurements chosen by a rule fixed in advance (in the simulators: k
+  random measurements of the patient), the observation model of the context (which modality was measured:
+  scalars, fields, both; `fields_used`, `observation`), and ONE query chosen by a rule fixed in advance.
+- *Event.* "fails" as defined in §3, with the `failure` rule fixed in advance.
+
+Then, with probability ≥ 1 − δ over the calibration set,
 
     P( fails | accepted ) ≤ α           (selective risk; α = preregistered risk)
 
-for patients exchangeable with the calibration patients, under the calibrated protocol: k random context
-measurements of the patient and one query per patient.
+for a new patient under the same protocol. A prediction made under another protocol (missing fields, other
+observation model, non-finite context) is outside the guarantee and `predict_bayes` does not accept it
+(`certificate_protocol_met = False`). The sentinel (§5) has a different, *marginal* guarantee under
+exchangeability. In real data the natural protocol is temporal: the context is the patient's earlier meals and
+the query a later one; a random choice of context can use a later meal to predict an earlier one (it did in the
+v0.12.1 CGMacros evaluation, fixed in v0.12.2). No certificate is computed on CGMacros (45 participants).
 
 **How** (Angelopoulos, Bates et al., 2021). A confidence signal a(x*) (higher = more reliable) and a
 grid of thresholds λ_1 > λ_2 > … **fixed with data not used for calibration** (the validation set). For
@@ -171,8 +251,10 @@ calibrating, and n known calibration patients:
 
 **Guarantee (proven):** if the new patient is exchangeable with the calibration patients,
 P(alarm) ≤ α_c. It is **marginal**: averaged over calibration sets. For a fixed set, the
-actual false-alarm rate is random, approximately Beta(n + 1 − ℓ, ℓ) with ℓ = ⌊α_c(n + 1)⌋: with
-n = 120 and α_c = 0.1 it can fall between ~0.05 and ~0.16 (checked in v0.10.4 with 300 random splits:
+false-alarm rate conditional on that set is random: with i.i.d. continuous scores, ℓ = ⌊α_c(n + 1)⌋ and
+1 ≤ ℓ ≤ n, it follows **Beta(ℓ, n + 1 − ℓ)** over calibration sets, of mean ℓ/(n + 1) ≤ α_c (v0.12.2: the
+parameters were written swapped before, which would give a mean near 1 − α_c). With
+n = 120 and α_c = 0.1 (ℓ = 12, Beta(12, 109), SD 0.027) it can fall between ~0.05 and ~0.16 (checked in v0.10.4 with 300 random splits:
 mean 0.099-0.103). That is why calibration uses 300 patients.
 
 Three scores are implemented:
@@ -245,7 +327,10 @@ known patients), but it does not rank the in-distribution errors in Burgers or i
 | Claim | Status |
 |---|---|
 | Σ_k ⪯ Σ_{k−1}; Kalman = batch; no context = base | Proven and tested |
-| Non-increasing Hopfield energy; Lotka-Volterra Lyapunov function; dissipation ≥ 0 | Proven and tested |
+| Expected gain Δ(x*, C) = tr[J*(I − Σ_C)J*ᵀ] (model with known parameters) | Proven and tested (Monte Carlo); on real data: measured, exploratory |
+| `observation="curve"`: a curve's own summaries add no information | By construction; tested |
+| Non-increasing Hopfield energy: continuous time and `armijo` steps; Lotka-Volterra Lyapunov function; dissipation ≥ 0 | Proven and tested |
+| Non-increasing Hopfield energy with a fixed step | Not guaranteed; measured only |
 | Selective risk ≤ α with prob. ≥ 1 − δ (LTT), also with the composite rule | Proven (under exchangeability); tested in `tests/` |
 | Sentinel false alarms ≤ α_c (marginal) | Proven; measured (0.09-0.13 with α_c = 0.1) |
 | The memory with fields is the best prediction with 2-5 measurements on known patients | Measured, synthetic, 10 seeds |

@@ -1,3 +1,50 @@
+# v0.12.2: real patients re-analysed after the code review; theory checks (7 December 2026)
+
+## CGMacros with a chronological protocol (exploratory, seeds 0-9)
+This section supersedes the v0.12.1 CGMacros section below. The earlier analysis had three problems:
+- the context was k random meals, so a later meal could predict an earlier one;
+- the base and fine-tuning were averaged per fold on their own splits;
+- coverage mixed the two outputs.
+
+Now the context is each held-out participant's first k meals. The queries are the same 716 later meals (the sixth
+onwards) for every k and every method. Files: `results/real_cgmacros_v0122_s*.json`. Values are mean absolute error
+over the two outputs, with the 2-h glucose alone in brackets (mmol/L), means of 10 seeds.
+
+| Method | k = 0 | k = 2 | k = 5 |
+|---|---|---|---|
+| Population mean | 2.13 [2.02] | 2.13 [2.02] | 2.13 [2.02] |
+| Patient's own mean | - | 2.09 [1.92] | 1.86 [1.62] |
+| FNO base (k = 0) / offset (base + mean residual, k = 2, 5) | 2.26 [2.31] | 2.03 [1.86] | 1.73 [1.51] |
+| FNO tuned fine-tuning | - | 2.47 [2.56] | 2.25 [2.24] |
+| **FNO + Bayesian memory** | 2.26 [2.31] | **1.88 [1.67]** | 1.74 [1.51] |
+| FNO + memory, `observation="curve"` | 2.26 [2.31] | 2.18 [2.20] | 2.02 [1.96] |
+| MLP base / offset | 2.08 [1.94] | 2.03 [1.86] | 1.74 [1.52] |
+| MLP tuned fine-tuning | - | 2.34 [2.26] | 2.08 [1.88] |
+| **MLP + Bayesian memory** | 2.08 [1.94] | **1.89 [1.70]** | 1.76 [1.54] |
+| MLP + memory, `observation="curve"` | 2.08 [1.94] | 1.95 [1.77] | 1.89 [1.69] |
+
+- **k = 2:** the memory beats the population mean, the patient's own mean, the offset and tuned fine-tuning in
+  10 of 10 seeds with both bases. The 2-h glucose error is 1.67 (95% CI 1.63-1.72) with FNO and 1.70 with MLP,
+  against 1.92 for the patient's mean and 1.86 for the offset. The v0.12.1 figure was 1.64.
+- **k = 5:** the offset ties the memory. Paired difference memory − offset in scalars MAE: FNO +0.015 (5/10 seeds
+  better), MLP +0.025 (2/10). The meal-dependent sensitivities pay off only when context is scarce.
+- **Coverage of the 95% interval:** 92-93% for 2-h glucose and 91-92% for iAUC at k = 2 and 5; 95% at k = 0.
+- **Observation model "curve"** (no double counting): worse on real data. FNO becomes unstable across seeds, and
+  coverage does not improve (90-92%). The preregistered model stays the main analysis.
+- **Theory check (THEORY.md §2.5).** Every pair of the first 5 meals was used as a k = 2 context, 450 contexts per
+  seed. Results for the independent model:
+
+  | | FNO | MLP |
+  |---|---|---|
+  | Spearman(Δ, realized gain) across participants | 0.35 ± 0.25 | 0.19 ± 0.21 |
+  | Spearman(Δ, realized gain) within participant | 0.02 | 0.08 |
+  | Mean Δ vs realized gain (scaled squared error) | 1.99 vs 1.14 | 2.03 vs 0.47 |
+  | Memory beats the offset | 64% of contexts | 62% of contexts |
+
+  Δ indicates which patients benefit, not which meals to measure, and it is optimistic (the model is misspecified
+  on real meals).
+- **Out of distribution** (first two meals): AUROC 0.48 (FNO) and 0.38 (MLP); the sentinel does not detect T2D.
+
 # Exploratory v0.12.1: corrections after the confirmatory analysis (4 December 2026)
 
 Post hoc, on new seeds (2000-2009); they do not replace the confirmatory numbers above. Files in
@@ -161,7 +208,7 @@ then accepts most of them and abstention matters out of distribution, where the 
 risk among the accepted from 0.14 to 0.02-0.03. Caveat: with 0 failures on known patients the in-distribution
 certificate is easy; the tolerance follows the preregistered rule and is not changed after seeing this.
 
-## Real patients: CGMacros (45 participants, 941 meals), seeds 0-9
+## Real patients: CGMacros (45 participants, 941 meals), seeds 0-9 [superseded by v0.12.2 above: random context]
 `experiments/exp_real_cgmacros.py`: 5-fold cross-validation by participant; a held-out participant gives k of
 their meals as context and the rest are predicted. Mean absolute error over the two outputs (mmol/L and
 mmol/L x h; the 2-h glucose alone in brackets), means of 10 seeds. Files `results/real_cgmacros_s*.json`.

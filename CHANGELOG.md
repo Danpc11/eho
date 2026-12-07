@@ -4,6 +4,44 @@ Version history of the repository, from the most recent to the oldest. Each entr
 in the code; the numbers and their interpretation are in `RESULTS.md`, and what is missing in
 `docs/AUDIT_v0.10.md`. Dates are in 2026.
 
+## v0.12.2 (7 December 2026): external code review and theory review
+Code review (all four P1 findings reproduced on v0.12.1 and covered by `tests/test_v0122_review.py`, which fails on
+the old code):
+- `BayesCertificate.fails`: a non-finite prediction or truth counts as a failure (before, `NaN > tolerance` was
+  False, so missing values counted as successes in the calibration).
+- `BayesCertificate.support`/`accept`: non-finite uncertainty or prediction is never accepted; with the composite
+  rule a missing or NaN sentinel p-value counts as an alarm (fail-safe).
+- `Twin.calibrate_bayes` / `calibrate_bayes_sentinel` refuse calibration, reference or sentinel sets that share
+  episodes or samples with the data the Bayesian memory was fitted on (hashes stored with the memory, both formats).
+- `Twin.predict_bayes`: the certificate accepts only under the calibrated protocol: measured fields present and
+  finite when it was calibrated with fields, finite context scalars, same observation model
+  (`certificate_protocol_met` in the output).
+- Packaging: the preregistration files are installed as `eho.configs` (the wheel had none); `eho/preregistration.py`
+  falls back to them.
+- `experiments/exp_real_cgmacros.py`: the context is the participant's FIRST k meals (it was k random meals, so a
+  later meal could predict an earlier one); every method, including the base and tuned fine-tuning, is evaluated
+  per meal on the same queries (meals 6 onwards) for every k (before, base and fine-tuning were averaged per fold on
+  their own random splits); fine-tuning is per patient with the grid chosen under the same protocol; coverage is
+  reported per output (`coverage_95_2h`, `coverage_95_iAUC`; it mixed both). New comparator: offset (base + mean
+  residual of the context meals). Output: `results/real_cgmacros_v0122_s*.json`; the v0.12.1 files stay as they were.
+  The confirmatory simulation results are unaffected (no NaN in the simulators; their splits were already disjoint).
+
+Theory review (`docs/THEORY.md`):
+- §2.5 (new) Proposition 4: expected gain of a target prediction, Δ(x*, C) = tr[J*(I − Σ_C)J*ᵀ], with proof;
+  `BayesianMemory.expected_gain`; Monte Carlo test; tested against the realized gain on CGMacros.
+- §2.2 observation model: `observation="independent"` (preregistered, default) or `"curve"` (a measured curve's own
+  summaries add no information; a separate scalar reading does). `fit_bayes_field_memory(observation=...)`,
+  `Twin.fit_bayesian_memory(observation=...)`, saved in both formats. Decisive test in `tests/test_v0122_theory.py`.
+- §3 certified event: `BayesCertificate(failure="mean"|"max"|j)`, `Twin.calibrate_bayes(failure=...)` (default
+  "mean", preregistered, same fingerprints). `experiments/exp_failure_rule.py` (exploratory, seeds 3001-3005).
+- §4 the LTT theorem is stated with its protocol (i.i.d. patients, calibration independent of fitting, context and
+  query rules, observation model, event).
+- §5 the conditional false-alarm rate of the sentinel is Beta(ℓ, n + 1 − ℓ) (the parameters were swapped).
+- §1.1 Proposition 1: energy descent is proven in continuous time and for `step_mode="armijo"`; with a fixed step it
+  is not guaranteed.
+- Paper: real-data section, Fig. 5 and Extended Data Table 3 redone with the corrected protocol; Methods state Δ, the
+  observation model and the certified event.
+
 ## v0.12.1 (4 December 2026): corrections after the confirmatory analysis
 - `BayesSentinel(score=...)` (gpib-07): `scalars` (default, unchanged, same fingerprints), `fields`, `scalars+fields`, `latent` (how atypical the patient's inferred state is, χ²_r / r under the prior) and `all` (residual and latent conformal tests, Bonferroni). Exposed in `Twin.calibrate_bayes_sentinel(score=...)` and `python -m eho memory --sentinel-score`; saved in both formats. `experiments/exp_sentinel_fields.py`.
 - `exp_twin_bayes` calibrates its certificates with the preregistered absolute tolerance, risk and δ.

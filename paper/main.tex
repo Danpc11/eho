@@ -13,7 +13,8 @@
 
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\tr}{^{\top}}
-\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{\nolinkurl{doi:#1}}}
+\urlstyle{same}
 \renewcommand{\figurename}{Fig.}
 
 \title{\textbf{Personalizing a surrogate model from two measurements, and knowing when not to trust it}}
@@ -33,35 +34,46 @@ adapts predictions from two measurements without retraining; a Learn-then-Test c
 of accepted predictions; and a conformal sentinel flags patients outside the training population. In
 preregistered experiments on postprandial glucose, blood rheology and two PDEs, the layer matched or beat
 the predictor's own adaptation in 18 of 19 predictor--domain pairs. It certified 84--93\% of patients at risk 0.10, against
-13--24\% for an ensemble baseline, and cut the risk on shifted populations from 0.10--0.15 to 0.01--0.03. On 45
-real participants wearing glucose monitors, two meals improved 2-h glucose prediction over each patient's own
-mean. Inaccurate base models were never certified.
+13--24\% for an ensemble baseline, and cut the risk on shifted populations from 0.10--0.15 to 0.01--0.03. In 45
+real participants with glucose monitors, two earlier meals improved later 2-h glucose predictions beyond the
+patient's own mean. Inaccurate base models were never certified.
 \end{abstract}
 
 %=====================================================================
 % Main text (no heading for the introduction, Nature style)
 \bigskip
-\noindent Computational models of physiology are built for populations. A model of the glucose--insulin system
-reproduces the average response to a meal of people with and without type~2 diabetes (T2D)\cite{dallaman2007},
-and neural surrogates of such models, from neural operators\cite{fno2021,deeponet2021} to transformers on
-meshes\cite{transolver2024}, now make these predictions in milliseconds. The question asked in the clinic is
-different: what will \emph{this} patient's glucose be two hours after \emph{this} meal? Answering it requires
-three things at once. The model must adapt to a patient from the one or two measurements that are available; its
-predictions must come with a guarantee on how often the ones that are used are wrong; and it must notice when a
+\noindent Computational models of physiology are built for populations, even as patient-specific digital twins
+are proposed as a basis for precision medicine\cite{bjornsson2020,corral2020,laubenbacher2024,nasem2024}. A model of
+the glucose--insulin system reproduces the average response to a meal of people with and without type~2 diabetes
+(T2D)\cite{dallaman2007}, and its extensions are used for the preclinical testing of insulin-dosing
+algorithms\cite{kovatchev2009,dallaman2014}. Neural surrogates of such models, from neural
+operators\cite{fno2021,deeponet2021,kovachki2023,azizzadenesheli2024} and physics-informed
+networks\cite{karniadakis2021} to transformers on meshes\cite{transolver2024}, now make these predictions in
+milliseconds. The question asked in the clinic is different: what will \emph{this} patient's glucose be two hours
+after \emph{this} meal? Responses to the same meal differ widely between people\cite{zeevi2015,berry2020,hall2018}.
+Answering the question requires three things at once. The model must adapt to a patient from the one or two
+measurements that are available; its predictions must come with a guarantee on how often the ones that are used
+are wrong\cite{begoli2019,kompa2021}; and it must notice when a
 patient is unlike any it was trained on, because every guarantee of that kind assumes the opposite.
 
 These problems are usually solved separately. Re-fitting a mechanistic model or fine-tuning a neural surrogate
-on two points is unstable and returns a point estimate. Meta-learning and neural processes\cite{garnelo2018}
-adapt from few examples but require training the whole model for that purpose. Conformal prediction and
-distribution-free risk control\cite{vovk2005,ltt2021} give finite-sample guarantees, but only on top of a signal
-that ranks predictions by reliability, and only for patients exchangeable with the calibration set. An adapted
-model can, moreover, absorb an abnormal physiology into its estimate and look confident.
+on two points is unstable and returns a point estimate. Meta-learning\cite{finn2017}, neural
+processes\cite{garnelo2018cnp,garnelo2018} and Bayesian regression on meta-learned features\cite{harrison2020}
+adapt from few examples, but are trained for that purpose, usually together with the predictor. Uncertainty
+estimates for scientific machine learning, such as deep ensembles\cite{lakshminarayanan2017,psaros2023}, can be
+miscalibrated under dataset shift\cite{ovadia2019}. Conformal prediction and distribution-free risk
+control\cite{vovk2005,lei2018,angelopoulos2023,bates2021,ltt2021,angelopoulos2024crc} give finite-sample
+guarantees, but only on top of a signal that ranks predictions by reliability, and only for patients exchangeable
+with the calibration set\cite{tibshirani2019}. An adapted model can, moreover, absorb an abnormal physiology into
+its estimate and look confident, and shifts in the patient population are a recognized way for clinical models to
+fail silently\cite{finlayson2021,rabanser2019}.
 
 Here we show that a single object, the posterior over a low-dimensional patient state, solves the three problems
 on top of any trained predictor (Fig.~\ref{fig:concept}a). Its mean personalizes the prediction in closed form
 and without retraining; its covariance is the signal that a Learn-then-Test certificate\cite{ltt2021} uses to
 decide which predictions to accept at a chosen risk; and the consistency of the patient's own measurements under
-it is the score of a conformal sentinel that flags patients outside the training population. We test the layer
+it is the score of a conformal sentinel\cite{bates2023outliers} that flags patients outside the training
+population. We test the layer
 on the glucose response to meals, on blood rheology and on two partial differential equations (PDEs), with five
 different base predictors, under hypotheses, tolerances and seeds preregistered before the confirmatory runs, and
 on continuous glucose monitoring (CGM) data from 45 real participants. We also report where it fails: the layer
@@ -80,7 +92,7 @@ posterior over $z$ is Gaussian and closed-form, so personalizing a prediction co
 returns a predictive variance. The same posterior drives two decisions (Fig.~\ref{fig:concept}a). A prediction is
 accepted only if its uncertainty, relative to the clinical tolerance, is below a threshold chosen by Learn-then-Test
 so that the fraction of accepted predictions that miss the tolerance stays below the requested risk $\alpha$ with
-probability $1-\delta$. And a prediction is accepted only if the context sentinel, which checks whether each of
+probability $1-\delta$, a form of selective prediction\cite{geifman2017} with a distribution-free guarantee. And a prediction is accepted only if the context sentinel, which checks whether each of
 the patient's measurements is predicted well from the others, raises no alarm. Because the sentinel is calibrated
 on a separate group of patients and then frozen, combining it with the certificate preserves the guarantee
 (Methods).
@@ -200,30 +212,41 @@ population and seed, 300 calibration patients.}
 \subsection*{Two meals personalize glucose prediction in real patients}
 Finally, we applied the layer to CGMacros\cite{das2025,cgmacros}, which pairs CGM with logged meals in 45 adults
 (15 without diabetes, 16 with prediabetes, 14 with T2D; 941 meals with a complete 4-h window). In 5-fold
-cross-validation by participant, each held-out participant contributed $k$ meals as context and the remaining
-meals were predicted. This analysis was exploratory. With two meals, the memory reduced the error of the 2-h
-glucose from 2.06~mmol/L (population mean) to 1.64~mmol/L (95\% CI over seeds 1.59--1.68), lower than the mean of
-the patient's own two meals (1.81~mmol/L), and it beat fine-tuning, which with two meals was worse than not adapting
-(Fig.~\ref{fig:real}a). The gain held in 10 of 10 seeds with both base predictors (Fig.~\ref{fig:real}b), and
-with two meals the memory was as accurate as the patient's own mean with five. Its 95\% predictive interval
-covered 92--93\% of real meals (Fig.~\ref{fig:real}c).
+cross-validation by participant, the first $k$ meals of each held-out participant, in time order, served as context,
+and the same later meals (the sixth onwards, 716 in total) were predicted for every $k$ and every method. This
+analysis was exploratory. With two meals, the memory reduced the error of the 2-h glucose from 2.02~mmol/L
+(population mean) to 1.67~mmol/L (95\% CI over seeds 1.63--1.72; 1.70 with a second base predictor). It was more
+accurate than the mean of the patient's two meals (1.92~mmol/L), than a per-patient offset that adds the mean
+residual of those meals to the base prediction (1.86~mmol/L), and than tuned fine-tuning, which with two meals was
+worse than not adapting (Fig.~\ref{fig:real}a). The gain held in 10 of 10 seeds against each comparator and with
+both base predictors (Fig.~\ref{fig:real}b). With five meals the offset caught up (1.51 versus 1.51~mmol/L): the
+meal-dependent sensitivities that the memory learns pay off when context is scarce. Its 95\% predictive interval
+covered 92--93\% of real 2-h glucose values and 91--92\% of iAUC values (Fig.~\ref{fig:real}c).
 
-Two limits are clear. The error remained above the preregistered tolerance (1.64 versus 1.23 mmol/L), so a
-certificate would accept few real predictions, and 45 participants are too few to calibrate one. And, trained
-without the participants with T2D, the context sentinel did not tell them apart (area under the curve 0.56 and
-0.48 for the two bases), because their responses overlap those of prediabetes and fasting glucose is already an
-input.
+The model also predicts, before anything is measured, how much a context should help. Under its assumptions the
+expected reduction in squared error is $\Delta(x^*,C)=\operatorname{tr}[J^*(I-\Sigma_C)J^{*\top}]$ (Methods). Taking
+every pair of a participant's first five meals as context, $\Delta$ tracked the realized reduction across
+participants (Spearman correlation 0.35 and 0.19 for the two bases) but not between pairs of meals of the same
+participant (0.02 and 0.08), and it overstated the realized reduction two- to fourfold. On real meals, therefore,
+the memory's own estimate says which patients will benefit, not which meals to measure, and it is optimistic.
+
+Three limits are clear. The error remained above the preregistered tolerance (1.67 versus 1.23~mmol/L), so a
+certificate would accept few real predictions, and 45 participants are too few to calibrate one. Trained without
+the participants with T2D, the context sentinel did not tell them apart (area under the curve 0.48 and 0.38),
+because their responses overlap those of prediabetes and fasting glucose is already an input. And treating the 2-h
+glucose and iAUC as summaries of the measured curve, rather than as additional observations (Methods), did not
+help: it raised the error (1.77 and 2.20~mmol/L with two meals) without improving coverage.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig5.pdf}
 \caption{\textbf{Two meals personalize glucose prediction in real patients (CGMacros, exploratory).}
-\textbf{a}, Mean absolute error over the two outputs (2-h glucose, mmol/L; 0--2-h incremental area under the
-curve, mmol/L$\cdot$h) as a function of the number $k$ of the participant's meals given as context, FNO base.
-Lines, means over 10 seeds; points, seeds. \textbf{b}, Paired difference at $k=2$ between the memory and the
-patient's own mean or tuned fine-tuning, per seed, for two base predictors; bars, medians. \textbf{c}, Fraction of
-real meals inside the memory's 95\% predictive interval. 45 participants, 941 meals, 5-fold cross-validation by
-participant.}
+\textbf{a}, Mean absolute error of the 2-h glucose as a function of the number $k$ of the participant's earliest
+meals given as context, FNO base; every method predicts the same later meals (the sixth onwards). Offset, base
+prediction plus the mean residual of the context meals. Lines, means over 10 seeds; points, seeds. \textbf{b},
+Paired difference at $k=2$ between the memory and each comparator, per seed, for two base predictors; bars, medians.
+\textbf{c}, Fraction of real 2-h glucose and iAUC (0--2-h incremental area under the curve) values inside the
+memory's 95\% predictive interval. 45 participants, 716 predicted meals, 5-fold cross-validation by participant.}
 \label{fig:real}
 \end{figure}
 
@@ -233,8 +256,8 @@ Personalizing a model and deciding when to trust it are usually separate steps, 
 Here both follow from one posterior over a patient state. Its mean adapts the prediction; its covariance ranks
 predictions for a distribution-free certificate; and the consistency of the patient's own measurements under it
 flags patients the model does not cover. The layer is cheap, needs no retraining, works on top of five different
-predictors, and on real CGM data turns two logged meals into a better prediction of postprandial glucose than
-either the patient's own history or fine-tuning.
+predictors, and on real CGM data turns two earlier meals into a better prediction of later postprandial glucose
+than the patient's own history, a per-patient offset or fine-tuning.
 
 The negative results are part of the contribution. A certificate can only be as good as the predictor under it.
 When the base predictor misses the tolerance on a third of patients, as in both PDEs, the right answer is to
@@ -272,10 +295,29 @@ m_k&=\Sigma_k\Big(\textstyle\sum_i J_i\tr R^{-1}e_i+\tau\sum_{i,n}J_{f,in}\tr e^
 and the predictive at $x^*$ is $\hat y(x^*)=\mu(x^*)+J^*m_k$ with covariance $J^*\Sigma_kJ^{*\top}+R$. The factor
 $\tau\in(0,1]$ tempers the likelihood of the field, whose neighbouring points are not independent. $J$, $J_f$, $R$,
 $\sigma_f$ and $\tau$ are learned on the training episodes, with the predictor frozen, by maximizing the predictive
-likelihood of each episode's queries given $k\in\{1,\dots,5\}$ random measurements of the same episode (400 steps),
+likelihood of each episode's queries given $k\in\{1,\dots,5\}$ random measurements of the same episode (400 Adam
+steps\cite{kingma2015}),
 so the model is a linear-Gaussian neural process\cite{garnelo2018} on fixed features. We use $r=4$. Three properties
-are proven and covered by unit tests: $\Sigma_k\preceq\Sigma_{k-1}$; the recursive update equals the batch formula
-regardless of order; and without context the base prediction is recovered exactly.
+are proven and covered by unit tests: $\Sigma_k\preceq\Sigma_{k-1}$; the recursive (Kalman\cite{kalman1960}) update equals the
+batch formula regardless of order; and without context the base prediction is recovered exactly.
+
+\emph{Expected gain.} With known parameters, $\tau=1$ and query noise independent of the context, replacing the base
+prediction by $J^*m_C$ reduces the expected squared error of the scaled query by
+\begin{equation}
+\Delta(x^*,C)=\mathbb E\|e^*\|^2-\mathbb E\|e^*-J^*m_C\|^2=\operatorname{tr}\big[J^*(I-\Sigma_C)J^{*\top}\big]\ \ge 0,
+\end{equation}
+because $e^*-J^*m_C=J^*(z-m_C)+\varepsilon^*$ with $z-m_C$ of covariance $\Sigma_C$ and independent of the context.
+$\Delta$ depends on the context only through $\Sigma_C$, so it is known before measuring, as in Bayesian
+experimental design\cite{chaloner1995}; it is small when the context
+informs latent directions that $J^*$ ignores. With learned parameters it is the gain the model expects, which is why
+we test it against the realized gain.
+
+\emph{Observation model.} The posterior above treats the scalars and the field of a context measurement as separate
+observations. That is the preregistered model and is exact when they are measured separately (blood). In glucose the
+2-h value and iAUC are computed from the measured curve, so their information is counted twice. A ``curve''
+observation model, in which a measurement with a curve contributes only the curve term, removes the double count
+(a curve followed by its own 2-h value leaves $\Sigma$ unchanged; unit tested) and is reported as a sensitivity
+analysis.
 
 \subsection*{Failure, tolerances and the certificate}
 A prediction fails if $\frac1D\sum_j|\hat y_j-y_j|/t_j>1$. Tolerances follow one preregistered rule,
@@ -317,8 +359,8 @@ Bonferroni correction.
 
 \subsection*{Base predictors}
 The default base is an ensemble of ten predictors trained on bootstrap resamples of the training episodes for 20
-epochs (EHO, an ensemble with an associative memory layer; ``no core'' removes that layer). We also used a Fourier
-neural operator\cite{fno2021}, Transolver\cite{transolver2024}, DeepONet\cite{deeponet2021} and, on real data, a
+epochs (EHO, an ensemble with an associative, modern Hopfield\cite{ramsauer2021} memory layer; ``no core'' removes
+that layer). We also used a Fourier neural operator\cite{fno2021,lu2022}, Transolver\cite{transolver2024}, DeepONet\cite{deeponet2021} and, on real data, a
 pointwise multilayer perceptron. The memory sees only the frozen features of each. Tuned fine-tuning adapts the base
 predictor on the patient's measurements with gradient steps, choosing the number of steps, the learning rate and the
 parameters to tune on validation patients. For the two ensemble predictors, the H1 reference was instead their own
@@ -331,7 +373,7 @@ we report as such; restricted to the 11 pairs with tuned fine-tuning, H1 held in
 parameter sets for normal subjects and for T2D, log-normal between-patient variability, and a prediabetes regime at
 the geometric mean of the two; the steady state is computed analytically and the model is integrated with
 fourth-order Runge--Kutta (step 0.5~min). A patient is an episode and a meal a sample; inputs are carbohydrate amount,
-an absorption-speed factor, fasting glucose and body weight; outputs are the 2-h glucose and the 0--2-h iAUC, with the
+an absorption-speed factor, fasting glucose and body weight; outputs are the 2-h glucose and the 0--2-h iAUC\cite{brouns2005}, with the
 0--4-h curve at 5-min resolution as a field. Training regimes are normal and T2D; H1 is tested on prediabetes. The
 visible shift draws meals of 150--250~g of carbohydrate; the hidden shift multiplies the insulin-secretion
 parameters $K$ and $\beta$ by 0.2. \emph{Blood.} Apparent viscosity and cell-free-layer thickness in microvessels,
@@ -344,18 +386,26 @@ CGMacros (version 1.0.0)\cite{cgmacros,das2025,physionet} was used locally under
 logged meal with a complete 240-min Dexcom window we computed the 2-h glucose and the 0--2-h iAUC and resampled the
 curve to the simulator's grid; missing macronutrients were taken as zero and the absorption speed was approximated
 from the meal's composition. Each experiment used 5-fold cross-validation by participant, seeds 0--9, with the FNO
-and pointwise MLP bases, comparing the population mean, the patient's own mean over the context meals, the base, tuned
-fine-tuning and the memory.
+and pointwise MLP bases. Meals are in time order; the context is a participant's first $k\in\{0,2,5\}$ meals and the
+queries are the meals from the sixth onwards, the same for every $k$ and method, each weighted once. Methods compared:
+the population mean, the patient's own mean over the context meals, the base, an offset (base plus the mean
+residual of the context meals), tuned fine-tuning (per patient, on the context meals, with step number and learning
+rate chosen on training participants under the same protocol) and the memory. The theory check takes each of the
+ten pairs of a participant's first five meals as context and compares $\Delta$, averaged over the queries, with the
+realized reduction in squared scaled error. The out-of-distribution test trains on participants without diabetes or
+with prediabetes and scores held-out participants by the surprise of their first two meals. An earlier version of
+this analysis drew context meals at random, which could place a later meal in the context of an earlier one;
+it is superseded.
 
 \subsection*{Preregistration and statistics}
 Hypotheses, metrics, tolerances, $\alpha=0.10$, $\delta=0.10$, $k=2$ and the confirmatory seeds (1000--1009, never
 used before) were fixed in \texttt{configs/preregistration.yaml}, confirmed on 4~December~2026 before any
-confirmatory run; the glucose domain has an addendum confirmed the same day, after pilot and real-data runs had been
+confirmatory run\cite{nosek2018}; the glucose domain has an addendum confirmed the same day, after pilot and real-data runs had been
 seen but with the tolerance set by the unchanged rule. Every result file records the hash of both files and the clean
 commit it was produced from. The confirmatory analysis comprised 120 runs (3 experiments, 4 domains, 10 seeds). H1
 used a paired $t$ test over seeds (one-sided 95\% upper limit, margin 10\% of the reference error). Intervals in the
 text are two-sided 95\% $t$ intervals over the 10 seeds. Analyses on seeds 0--9, 2000--2009 and 3000 are exploratory
-and are labelled as such. Experiments ran on CPUs and NVIDIA GPUs with PyTorch.
+and are labelled as such. Experiments ran on CPUs and NVIDIA GPUs with PyTorch\cite{paszke2019}.
 
 %=====================================================================
 \section*{Data availability}
@@ -377,9 +427,40 @@ The authors declare no competing interests.
 \begin{thebibliography}{99}
 \small
 
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{bjornsson2020}
+Bj\"ornsson, B. et al. Digital twins to personalize medicine. \emph{Genome Med.} \textbf{12}, 4 (2020).
+\doi{10.1186/s13073-019-0701-3}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{corral2020}
+Corral-Acero, J. et al. The `Digital Twin' to enable the vision of precision cardiology. \emph{Eur. Heart J.}
+\textbf{41}, 4556--4564 (2020). \doi{10.1093/eurheartj/ehaa159}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{laubenbacher2024}
+Laubenbacher, R., Mehrad, B., Shmulevich, I. \& Trayanova, N. Digital twins in medicine. \emph{Nat. Comput. Sci.}
+\textbf{4}, 184--191 (2024). \doi{10.1038/s43588-024-00607-6}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{nasem2024}
+National Academies of Sciences, Engineering, and Medicine. \emph{Foundational Research Gaps and Future Directions
+for Digital Twins} (National Academies Press, 2024). \doi{10.17226/26894}
+
 \bibitem{dallaman2007}
 Dalla Man, C., Rizza, R. A. \& Cobelli, C. Meal simulation model of the glucose-insulin system.
 \emph{IEEE Trans. Biomed. Eng.} \textbf{54}, 1740--1749 (2007). \doi{10.1109/TBME.2007.893506}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{kovatchev2009}
+Kovatchev, B. P., Breton, M., Dalla Man, C. \& Cobelli, C. In silico preclinical trials: a proof of concept in
+closed-loop control of type 1 diabetes. \emph{J. Diabetes Sci. Technol.} \textbf{3}, 44--55 (2009).
+\doi{10.1177/193229680900300106}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{dallaman2014}
+Dalla Man, C. et al. The UVA/PADOVA type 1 diabetes simulator: new features. \emph{J. Diabetes Sci. Technol.}
+\textbf{8}, 26--34 (2014). \doi{10.1177/1932296813514502}
 
 \bibitem{fno2021}
 Li, Z. et al. Fourier neural operator for parametric partial differential equations. In \emph{Proc. International
@@ -390,20 +471,136 @@ Lu, L., Jin, P., Pang, G., Zhang, Z. \& Karniadakis, G. E. Learning nonlinear op
 universal approximation theorem of operators. \emph{Nat. Mach. Intell.} \textbf{3}, 218--229 (2021).
 \doi{10.1038/s42256-021-00302-5}
 
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{kovachki2023}
+Kovachki, N. et al. Neural operator: learning maps between function spaces with applications to PDEs.
+\emph{J. Mach. Learn. Res.} \textbf{24}, 89 (2023). arXiv:2108.08481
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{azizzadenesheli2024}
+Azizzadenesheli, K. et al. Neural operators for accelerating scientific simulations and design. \emph{Nat. Rev.
+Phys.} \textbf{6}, 320--328 (2024). \doi{10.1038/s42254-024-00712-5}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{karniadakis2021}
+Karniadakis, G. E. et al. Physics-informed machine learning. \emph{Nat. Rev. Phys.} \textbf{3}, 422--440 (2021).
+\doi{10.1038/s42254-021-00314-5}
+
 \bibitem{transolver2024}
 Wu, H., Luo, H., Wang, H., Wang, J. \& Long, M. Transolver: a fast transformer solver for PDEs on general geometries.
 In \emph{Proc. International Conference on Machine Learning} (2024). arXiv:2402.02366
 
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{zeevi2015}
+Zeevi, D. et al. Personalized nutrition by prediction of glycemic responses. \emph{Cell} \textbf{163}, 1079--1094
+(2015). \doi{10.1016/j.cell.2015.11.001}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{berry2020}
+Berry, S. E. et al. Human postprandial responses to food and potential for precision nutrition. \emph{Nat. Med.}
+\textbf{26}, 964--973 (2020). \doi{10.1038/s41591-020-0934-0}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{hall2018}
+Hall, H. et al. Glucotypes reveal new patterns of glucose dysregulation. \emph{PLoS Biol.} \textbf{16}, e2005143
+(2018). \doi{10.1371/journal.pbio.2005143}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{begoli2019}
+Begoli, E., Bhattacharya, T. \& Kusnezov, D. The need for uncertainty quantification in machine-assisted medical
+decision making. \emph{Nat. Mach. Intell.} \textbf{1}, 20--23 (2019). \doi{10.1038/s42256-018-0004-1}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{kompa2021}
+Kompa, B., Snoek, J. \& Beam, A. L. Second opinion needed: communicating uncertainty in medical machine learning.
+\emph{npj Digit. Med.} \textbf{4}, 4 (2021). \doi{10.1038/s41746-020-00367-3}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{finn2017}
+Finn, C., Abbeel, P. \& Levine, S. Model-agnostic meta-learning for fast adaptation of deep networks. In \emph{Proc.
+International Conference on Machine Learning} 1126--1135 (2017). arXiv:1703.03400
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{garnelo2018cnp}
+Garnelo, M. et al. Conditional neural processes. In \emph{Proc. International Conference on Machine Learning}
+1704--1713 (2018). arXiv:1807.01613
+
 \bibitem{garnelo2018}
 Garnelo, M. et al. Neural processes. Preprint at arXiv:1807.01622 (2018).
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{harrison2020}
+Harrison, J., Sharma, A. \& Pavone, M. Meta-learning priors for efficient online Bayesian regression. In
+\emph{Algorithmic Foundations of Robotics XIII} 318--337 (Springer, 2020). \doi{10.1007/978-3-030-44051-0_19}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{lakshminarayanan2017}
+Lakshminarayanan, B., Pritzel, A. \& Blundell, C. Simple and scalable predictive uncertainty estimation using deep
+ensembles. In \emph{Advances in Neural Information Processing Systems 30} (2017). arXiv:1612.01474
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{psaros2023}
+Psaros, A. F., Meng, X., Zou, Z., Guo, L. \& Karniadakis, G. E. Uncertainty quantification in scientific machine
+learning: methods, metrics, and comparisons. \emph{J. Comput. Phys.} \textbf{477}, 111902 (2023).
+\doi{10.1016/j.jcp.2022.111902}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{ovadia2019}
+Ovadia, Y. et al. Can you trust your model's uncertainty? Evaluating predictive uncertainty under dataset shift. In
+\emph{Advances in Neural Information Processing Systems 32} (2019). arXiv:1906.02530
 
 \bibitem{vovk2005}
 Vovk, V., Gammerman, A. \& Shafer, G. \emph{Algorithmic Learning in a Random World} (Springer, 2005).
 \doi{10.1007/b106715}
 
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{lei2018}
+Lei, J., G'Sell, M., Rinaldo, A., Tibshirani, R. J. \& Wasserman, L. Distribution-free predictive inference for
+regression. \emph{J. Am. Stat. Assoc.} \textbf{113}, 1094--1111 (2018). \doi{10.1080/01621459.2017.1307116}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{angelopoulos2023}
+Angelopoulos, A. N. \& Bates, S. Conformal prediction: a gentle introduction. \emph{Found. Trends Mach. Learn.}
+\textbf{16}, 494--591 (2023). \doi{10.1561/2200000101}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{bates2021}
+Bates, S., Angelopoulos, A., Lei, L., Malik, J. \& Jordan, M. Distribution-free, risk-controlling prediction sets.
+\emph{J. ACM} \textbf{68}, 43 (2021). \doi{10.1145/3478535}
+
 \bibitem{ltt2021}
 Angelopoulos, A. N., Bates, S., Cand\`es, E. J., Jordan, M. I. \& Lei, L. Learn then Test: calibrating predictive
 algorithms to achieve risk control. Preprint at arXiv:2110.01052 (2021).
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{angelopoulos2024crc}
+Angelopoulos, A. N., Bates, S., Fisch, A., Lei, L. \& Schuster, T. Conformal risk control. In \emph{Proc.
+International Conference on Learning Representations} (2024). arXiv:2208.02814
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{tibshirani2019}
+Tibshirani, R. J., Foygel Barber, R., Cand\`es, E. J. \& Ramdas, A. Conformal prediction under covariate shift. In
+\emph{Advances in Neural Information Processing Systems 32} (2019). arXiv:1904.06019
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{finlayson2021}
+Finlayson, S. G. et al. The clinician and dataset shift in artificial intelligence. \emph{N. Engl. J. Med.}
+\textbf{385}, 283--286 (2021). \doi{10.1056/NEJMc2104626}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{rabanser2019}
+Rabanser, S., G\"unnemann, S. \& Lipton, Z. C. Failing loudly: an empirical study of methods for detecting dataset
+shift. In \emph{Advances in Neural Information Processing Systems 32} (2019). arXiv:1810.11953
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{bates2023outliers}
+Bates, S., Cand\`es, E., Lei, L., Romano, Y. \& Sesia, M. Testing for outliers with conformal $p$-values.
+\emph{Ann. Stat.} \textbf{51}, 149--178 (2023). \doi{10.1214/22-AOS2244}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{geifman2017}
+Geifman, Y. \& El-Yaniv, R. Selective classification for deep neural networks. In \emph{Advances in Neural
+Information Processing Systems 30} (2017). arXiv:1705.08500
 
 \bibitem{das2025}
 Das, A. et al. CGMacros: a pilot scientific dataset for personalized nutrition and diet monitoring.
@@ -413,6 +610,21 @@ Das, A. et al. CGMacros: a pilot scientific dataset for personalized nutrition a
 Gutierrez-Osuna, R., Kerr, D., Mortazavi, B. \& Das, A. CGMacros: a scientific dataset for personalized nutrition and
 diet monitoring (version 1.0.0). \emph{PhysioNet} (2025). \doi{10.13026/3z8q-x658}
 
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{kingma2015}
+Kingma, D. P. \& Ba, J. Adam: a method for stochastic optimization. In \emph{Proc. International Conference on
+Learning Representations} (2015). arXiv:1412.6980
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{kalman1960}
+Kalman, R. E. A new approach to linear filtering and prediction problems. \emph{J. Basic Eng.} \textbf{82}, 35--45
+(1960). \doi{10.1115/1.3662552}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{chaloner1995}
+Chaloner, K. \& Verdinelli, I. Bayesian experimental design: a review. \emph{Stat. Sci.} \textbf{10}, 273--304
+(1995). \doi{10.1214/ss/1177009939}
+
 \bibitem{iso15197}
 ISO 15197:2013. \emph{In vitro diagnostic test systems --- Requirements for blood-glucose monitoring systems for
 self-testing in managing diabetes mellitus} (International Organization for Standardization, 2013).
@@ -421,6 +633,21 @@ self-testing in managing diabetes mellitus} (International Organization for Stan
 Birge, R. T. The calculation of errors by the method of least squares. \emph{Phys. Rev.} \textbf{40}, 207--227 (1932).
 \doi{10.1103/PhysRev.40.207}
 
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{ramsauer2021}
+Ramsauer, H. et al. Hopfield networks is all you need. In \emph{Proc. International Conference on Learning
+Representations} (2021). arXiv:2008.02217
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{lu2022}
+Lu, L. et al. A comprehensive and fair comparison of two neural operators (with practical extensions) based on FAIR
+data. \emph{Comput. Methods Appl. Mech. Eng.} \textbf{393}, 114778 (2022). \doi{10.1016/j.cma.2022.114778}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{brouns2005}
+Brouns, F. et al. Glycaemic index methodology. \emph{Nutr. Res. Rev.} \textbf{18}, 145--171 (2005).
+\doi{10.1079/NRR2005100}
+
 \bibitem{pries1992}
 Pries, A. R., Neuhaus, D. \& Gaehtgens, P. Blood viscosity in tube flow: dependence on diameter and hematocrit.
 \emph{Am. J. Physiol.} \textbf{263}, H1770--H1778 (1992). \doi{10.1152/ajpheart.1992.263.6.H1770}
@@ -428,6 +655,16 @@ Pries, A. R., Neuhaus, D. \& Gaehtgens, P. Blood viscosity in tube flow: depende
 \bibitem{physionet}
 Goldberger, A. L. et al. PhysioBank, PhysioToolkit, and PhysioNet: components of a new research resource for complex
 physiologic signals. \emph{Circulation} \textbf{101}, e215--e220 (2000). \doi{10.1161/01.CIR.101.23.e215}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{nosek2018}
+Nosek, B. A., Ebersole, C. R., DeHaven, A. C. \& Mellor, D. T. The preregistration revolution. \emph{Proc. Natl Acad.
+Sci. USA} \textbf{115}, 2600--2606 (2018). \doi{10.1073/pnas.1708274114}
+
+% not read in full: cited for context; DOI and record checked against Crossref/arXiv (7 Dec 2026)
+\bibitem{paszke2019}
+Paszke, A. et al. PyTorch: an imperative style, high-performance deep learning library. In \emph{Advances in Neural
+Information Processing Systems 32} (2019). arXiv:1912.01703
 
 \end{thebibliography}
 
@@ -483,19 +720,26 @@ Adv.--diff. & 0.373 & 0 / 0 & 0 / 0 & -- & -- & -- & --\\
 \begin{table}[h]
 \centering
 \caption{\textbf{Real participants (CGMacros), exploratory.} Mean absolute error over the two outputs (mmol/L and
-mmol/L$\cdot$h); 2-h glucose alone in brackets; means over seeds 0--9.}
+mmol/L$\cdot$h), 2-h glucose alone in brackets, means over seeds 0--9. Context, the participant's first $k$ meals;
+queries, the same 716 later meals for every row and column. Offset, base plus the mean residual of the context meals
+(shown at $k=2,5$; the $k=0$ column is the base). Curve observation, sensitivity analysis without double counting
+(Methods).}
 \label{tab:real}
 \small
 \begin{tabular}{lccc}
 \toprule
 Method & $k=0$ & $k=2$ & $k=5$\\
 \midrule
-Population mean & 2.14 [2.06] & 2.14 [2.06] & 2.13 [2.05]\\
-Patient's own mean & -- & 2.05 [1.81] & 1.85 [1.63]\\
-FNO: base / tuned fine-tuning & 2.25 & 2.37 & 2.21\\
-FNO + Bayesian memory & 2.26 [2.33] & \textbf{1.84 [1.64]} & 1.78 [1.57]\\
-MLP: base / tuned fine-tuning & 2.06 & 2.22 & 2.05\\
-MLP + Bayesian memory & 2.07 [1.96] & \textbf{1.82 [1.64]} & 1.76 [1.57]\\
+Population mean & 2.13 [2.02] & 2.13 [2.02] & 2.13 [2.02]\\
+Patient's own mean & -- & 2.09 [1.92] & 1.86 [1.62]\\
+FNO: base / offset & 2.26 [2.31] & 2.03 [1.86] & 1.73 [1.51]\\
+FNO: tuned fine-tuning & -- & 2.47 [2.56] & 2.25 [2.24]\\
+FNO + Bayesian memory & 2.26 [2.31] & \textbf{1.88 [1.67]} & 1.74 [1.51]\\
+FNO + memory, curve observation & 2.26 [2.31] & 2.18 [2.20] & 2.02 [1.96]\\
+MLP: base / offset & 2.08 [1.94] & 2.03 [1.86] & 1.74 [1.52]\\
+MLP: tuned fine-tuning & -- & 2.34 [2.26] & 2.08 [1.88]\\
+MLP + Bayesian memory & 2.08 [1.94] & \textbf{1.89 [1.70]} & 1.76 [1.54]\\
+MLP + memory, curve observation & 2.08 [1.94] & 1.95 [1.77] & 1.89 [1.69]\\
 \bottomrule
 \end{tabular}
 \end{table}

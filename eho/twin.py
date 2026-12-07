@@ -33,7 +33,7 @@ from .foraging import StoppingRule
 from .active import SimulationValue
 from ._compat import SpanishAliases, public_api
 
-VERSION = "0.12.1"
+VERSION = "0.12.2"
 
 
 def _device(name: str):
@@ -352,11 +352,13 @@ class Twin(SpanishAliases):
 
     # ------------------------------------------------------------------ Bayesian memory (v0.10)
     def fit_bayesian_memory(self, r: int = 4, steps: int = 400, data=None, verbose: bool = False,
-                                  fields: bool | None = None):
+                                  fields: bool | None = None, observation: str = "independent"):
         """Fits the low-rank Bayesian memory (eho/bayes_memory.py) on the frozen agents.
         fields (v0.10.4): None = field memory if the domain has fields; measured fields enter as
         observations and are predicted with their uncertainty. It is tied to the agents' version: if
-        they change (incorporate), it must be refitted. Invalidates the Bayesian certificate and sentinel."""
+        they change (incorporate), it must be refitted. Invalidates the Bayesian certificate and sentinel.
+        observation (v0.12.2): "independent" (preregistered) or "curve" (the scalars of a context measurement
+        with a measured curve are summaries of that curve and are not counted again; BayesianFieldMemory)."""
         from .bayes_memory import fit_bayes_memory, fit_bayes_field_memory
         from .sentinel import agents_fingerprint
         data = data if data is not None else (self.training_data or [None])[0]
@@ -366,13 +368,27 @@ class Twin(SpanishAliases):
             fields = "fields" in data and data["fields"].numel() > 0 and data["fields"].shape[-1] > 0
         if fields:
             self.mem_bayes = fit_bayes_field_memory(self.agents, data, r=r, steps=steps,
-                                                      seed=self.cfg.training.seed)
+                                                      seed=self.cfg.training.seed, observation=observation)
         else:
             self.mem_bayes = fit_bayes_memory(self.agents, data, r=r, steps=steps,
                                                seed=self.cfg.training.seed, verbose=verbose)
         self._bayes_mem_fingerprint = agents_fingerprint(self.agents)
+        from .domains.base import episode_hashes, sample_hashes
+        # v0.12.2: remember what the memory was fitted on, so that no certificate or sentinel is calibrated on it
+        self._bayes_mem_hashes = (episode_hashes(data), sample_hashes(data))
         self.cert_bayes, self.bayes_sentinel = {}, None
         return self.mem_bayes
+
+    def _assert_not_memory_data(self, ds, name: str):
+        """v0.12.2: the patients used to fit the Bayesian memory cannot calibrate its certificate or sentinel
+        (the guarantee needs calibration patients the memory has not seen)."""
+        h = getattr(self, "_bayes_mem_hashes", None)
+        if ds is None or h is None:
+            return
+        from .domains.base import episode_hashes, sample_hashes
+        ep, sm = len(episode_hashes(ds) & h[0]), len(sample_hashes(ds) & h[1])
+        if ep or sm:
+            raise ValueError(f"{name}: {ep} episodes and {sm} samples were used to fit the Bayesian memory")
 
     def _mb(self):
         from .sentinel import agents_fingerprint
@@ -384,7 +400,7 @@ class Twin(SpanishAliases):
 
     def calibrate_bayes(self, calib=None, reference=None, protocols=None, signal: str = "bayes",
                        use_fields: bool = True, seed: int | None = None, composite: bool = False,
-                       alpha_sentinel: float = 0.1, calib_sentinel=None):
+                       alpha_sentinel: float = 0.1, calib_sentinel=None, failure="mean"):
         """LTT certificate for predict_bayes (v0.10.4; eho/bayes_system.py), one per number of
         context measurements. Risk, δ, tolerance and protocols come from the colony section of the
         configuration (the same as the colony certificate). reference: sets the threshold grid
@@ -393,7 +409,8 @@ class Twin(SpanishAliases):
         composite (v0.10.4): composite rule sentinel + certificate. For each k ≥ 1 a context
         sentinel is calibrated with a THIRD group of patients (calib_sentinel; by default, generated with
         another seed), and the certificate threshold is certified with the composite decision. With k = 0 there is no
-        context to monitor and the certificate is the simple one."""
+        context to monitor and the certificate is the simple one.
+        failure (v0.12.2): event certified, "mean" (preregistered), "max" or an output index (BayesCertificate)."""
         from .bayes_system import BayesCertificate, ContextSentinel
         from .domains import assert_disjoint
         mb, c = self._mb(), self.cfg.colony
@@ -402,6 +419,8 @@ class Twin(SpanishAliases):
             raise RuntimeError("calibrate_bayes needs a reference (the validation is not in a deployment model)")
         calib = calib if calib is not None else self.calibration_data()
         self.audit_splits(calib, reference)
+        self._assert_not_memory_data(calib, "certificate calibration")
+        self._assert_not_memory_data(reference, "certificate reference")
         ks = sorted(set(protocols if protocols is not None else list(c.protocols) + [c.k_context]))
         delta_k = c.delta / len(ks) if c.joint_guarantee else c.delta
         if c.absolute_tolerance is not None:
@@ -413,11 +432,13 @@ class Twin(SpanishAliases):
         if composite:
             calib_sentinel = calib_sentinel if calib_sentinel is not None else self.calibration_data(round_no=1000)
             self.audit_splits(calib_sentinel)
+            self._assert_not_memory_data(calib_sentinel, "sentinel calibration")
             assert_disjoint(calib_sentinel, calib, "sentinel and certificate calibration")
             assert_disjoint(calib_sentinel, reference, "sentinel calibration and reference")
             sentinels = {k: ContextSentinel(k, alpha_sentinel, use_fields)
                           .fit(mb, self.agents, calib_sentinel, seed=1000 * s + 500 + k) for k in ks if k >= 1}
-        self.cert_bayes = {k: BayesCertificate(k, c.risk, delta_k, tol, scale, signal, use_fields, sentinels.get(k))
+        self.cert_bayes = {k: BayesCertificate(k, c.risk, delta_k, tol, scale, signal, use_fields, sentinels.get(k),
+                                            failure)
                            .fit(mb, self.agents, reference, calib, seed=1000 * s + k) for k in ks}
         return {k: v.info for k, v in self.cert_bayes.items()}
 
@@ -432,6 +453,7 @@ class Twin(SpanishAliases):
         mb = self._mb()
         calib = calib if calib is not None else self.calibration_data()
         self.audit_splits(calib)
+        self._assert_not_memory_data(calib, "Bayesian sentinel calibration")
         k = self.cfg.colony.k_context if k is None else k
         s = self.cfg.training.seed if seed is None else seed
         self.bayes_sentinel = BayesSentinel(k, alpha, use_fields, score).fit(mb, self.agents, calib, seed=s)
@@ -477,12 +499,22 @@ class Twin(SpanishAliases):
             z_ctx = context_surprise(mb, Rc, context["scalars"], everything, context.get("fields"), use_fields)
             if "context" in signal:              # the returned SD is also the inflated one
                 out["std"] = inflate_by_context(out["std"], z_ctx)
-        ok = cert.accept(out["std"], self.agents, mb, p_cen) if cert is not None \
+        protocol_ok = True
+        if cert is not None and context is not None and cert.needs_fields(mb):
+            # v0.12.2: the certificate was calibrated with the measured fields of the context; without them (or
+            # with non-finite values) the posterior is a different protocol and the guarantee does not apply
+            cf = context.get("fields")
+            protocol_ok = cf is not None and cf.numel() > 0 and bool(torch.isfinite(cf).all())
+        if cert is not None and cert.info.get("observation", "independent") != getattr(mb, "observation", "independent"):
+            protocol_ok = False                     # v0.12.2: calibrated under another observation model
+        if cert is not None and context is not None and not bool(torch.isfinite(context["scalars"]).all()):
+            protocol_ok = False                     # v0.12.2: a missing context value is not a measurement
+        ok = cert.accept(out["std"], self.agents, mb, p_cen, pred=out["scalars"]) if cert is not None and protocol_ok \
             else torch.zeros(out["scalars"].shape[0], dtype=torch.bool)
         return {**out, "m": m, "Sigma": S, "latent_uncertainty": float(torch.trace(S)), "accepted": ok,
                 "certificate": cert is not None and bool(cert.info.get("certificate", False)), "k_context_used": k,
                 "p_context_sentinel": p_cen, "context_surprise": z_ctx,
-                "composite": cert is not None and cert.sentinel is not None}
+                "composite": cert is not None and cert.sentinel is not None, "certificate_protocol_met": protocol_ok}
 
     @torch.no_grad()
     def design_measurements(self, candidates, target=None, n: int = 2, cost=None, criterion: str = "target",
@@ -867,6 +899,7 @@ class Twin(SpanishAliases):
                   "protocol": getattr(self, "protocol", None), "cost": getattr(self, "_cost", 0.0),
                   "predictors": getattr(self, "predictors", None), "registry": getattr(self, "registry", []),
                   "mem_bayes": getattr(self, "mem_bayes", None), "bayes_mem_fingerprint": getattr(self, "_bayes_mem_fingerprint", None),
+                  "bayes_mem_hashes": [sorted(x) for x in self._bayes_mem_hashes] if getattr(self, "_bayes_mem_hashes", None) else None,
                   "cert_bayes": getattr(self, "cert_bayes", None), "bayes_sentinel": getattr(self, "bayes_sentinel", None),
                   "campaign_reference": getattr(self, "_reference", None) if include_data else None,
                   "history": self.history,
@@ -918,6 +951,8 @@ class Twin(SpanishAliases):
         g.registry = state.get("registry", [])
         if state.get("mem_bayes") is not None:
             g.mem_bayes, g._bayes_mem_fingerprint = state["mem_bayes"], state["bayes_mem_fingerprint"]
+            h = state.get("bayes_mem_hashes")
+            g._bayes_mem_hashes = (set(h[0]), set(h[1])) if h else None
             g.cert_bayes, g.bayes_sentinel = state.get("cert_bayes") or {}, state.get("bayes_sentinel")
             from .bayes_system import rebind_legacy_fingerprints    # checkpoints written up to v0.10.4
             rebind_legacy_fingerprints(g.agents, g.mem_bayes, g.cert_bayes.values(), g.bayes_sentinel)

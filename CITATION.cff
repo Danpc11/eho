@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "eho: patient-specific surrogate models with a low-rank Bayesian memory and certified abstention"
-version: 0.12.1
+version: 0.12.2
 date-released: 2026-12-07
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 repository-code: "https://github.com/Danpc11/eho"

@@ -335,12 +335,14 @@ def fig4():
 
 # --------------------------------------------------------------------------------------- Figure 5
 def fig5():
-    R = load("real_cgmacros_s*.json")
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(FULL, 2.7), gridspec_kw={"width_ratios": [1.5, 1.1, 0.9]})
+    # v0.12.2: chronological protocol (context = first k meals, queries = meals 6 onwards, same for every method)
+    R = load("real_cgmacros_v0122_s*.json")
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(FULL, 3.1), gridspec_kw={"width_ratios": [1.35, 1.25, 0.9]})
     A = [r["bases"]["fno"]["adaptation"] for r in R]
-    get = lambda m, k: [x[m][f"k={k}"]["scalars_MAE"] for x in A if f"k={k}" in x[m]]
+    get = lambda m, k: [x[m][f"k={k}"]["MAE_2h_glucose"] for x in A if f"k={k}" in x[m]]
     series = [("Population mean", POP, "--", (0, 2, 5), "population_mean"), ("Fine-tuning", FT, "-", (2, 5), "tuned_finetune"),
               ("Patient's own mean", PAT, "-", (2, 5), "patient_mean"),
+              ("Offset (base + mean residual)", PAT, ":", (2, 5), "residual_offset"),
               ("Bayesian memory", MEM, "-", (0, 2, 5), "bayesian_memory")]
     for lab, col, ls, ks, m in series:
         d = {k: get(m, k) for k in ks}
@@ -349,40 +351,46 @@ def fig5():
         for k in ks:
             a.scatter([k + j for j in jitter(len(d[k]), 0.15)], d[k], s=3, color=col, alpha=0.35, lw=0, zorder=2)
     a.set_xticks([0, 2, 5])
-    a.set_xlabel("Patient's meals given as context (k)")
-    a.set_ylabel("Mean absolute error\n(2-h glucose and iAUC)")
-    a.set_title("Two meals beat the patient's history")
-    a.set_ylim(1.6, 3.4)
-    a.legend(loc="upper center", ncol=2, fontsize=7, handlelength=1.6, columnspacing=0.8,
-             bbox_to_anchor=(0.5, 1.02))
+    a.set_xlabel("Earlier meals given as context (k)")
+    a.set_ylabel("2-h glucose error (mmol/L)")
+    a.set_title("Memory is best with two meals")
+    a.set_ylim(1.35, 3.4)
+    a.legend(loc="upper center", ncol=2, fontsize=7, handlelength=1.8, columnspacing=0.8,
+             bbox_to_anchor=(0.5, -0.27))
     letter(a, "a", dx=-0.2)
+    refs = (("patient_mean", PAT, "own mean"), ("residual_offset", PAT, "offset"), ("tuned_finetune", FT, "fine-tuning"))
+    ticks, labels = [], []
     for i, (base, blab) in enumerate((("fno", "FNO"), ("mlp_per_point", "MLP"))):
         Ab = [r["bases"][base]["adaptation"] for r in R]
-        for j, (ref, col) in enumerate((("patient_mean", PAT), ("tuned_finetune", FT))):
-            strip(b, 2.4 * i + j, [x["bayesian_memory"]["k=2"]["scalars_MAE"] - x[ref]["k=2"]["scalars_MAE"]
-                                   for x in Ab], col, w=0.12)
-        b.text(2.4 * i + 0.5, -0.28, f"{blab} base", ha="center", va="top", fontsize=8,
+        for j, (ref, col, tl) in enumerate(refs):
+            x0 = 3.6 * i + j
+            strip(b, x0, [x["bayesian_memory"]["k=2"]["MAE_2h_glucose"] - x[ref]["k=2"]["MAE_2h_glucose"]
+                          for x in Ab], col, w=0.12)
+            ticks.append(x0); labels.append(tl)
+        b.text(3.6 * i + 1, -0.42, f"{blab} base", ha="center", va="top", fontsize=8,
                transform=b.get_xaxis_transform())
     b.axhline(0, color=META, lw=0.6)
-    b.set_xticks([0, 1, 2.4, 3.4])
-    b.set_xticklabels(["own\nmean", "fine-\ntuning"] * 2)
-    b.set_ylabel("Memory − comparator, k = 2")
-    b.set_title("Better in 10 of 10 seeds")
+    b.set_xticks(ticks)
+    b.set_xticklabels(labels, fontsize=7, rotation=40, ha="right", rotation_mode="anchor")
+    b.set_ylabel("Memory − comparator\n(2-h glucose error, mmol/L)")
+    b.set_title("Better in 10 of 10 seeds (k = 2)")
     letter(b, "b", dx=-0.36)
-    for base, mk, ls, blab in (("fno", "o", "-", "FNO base"), ("mlp_per_point", "s", ":", "MLP base")):
+    for base, mk, blab in (("fno", "o", "FNO"), ("mlp_per_point", "s", "MLP")):
         Ab = [r["bases"][base]["adaptation"] for r in R]
-        cv = [100 * st.mean([x["bayesian_memory"][f"k={k}"]["coverage_95"] for x in Ab]) for k in (0, 2, 5)]
-        c.plot([0, 2, 5], cv, marker=mk, ms=3.5, color=MEM, lw=1.2, ls=ls, label=blab)
+        for key, ls, olab in (("coverage_95_2h", "-", "2-h glucose"), ("coverage_95_iAUC", ":", "iAUC")):
+            cv = [100 * st.mean([x["bayesian_memory"][f"k={k}"][key] for x in Ab]) for k in (0, 2, 5)]
+            c.plot([0, 2, 5], cv, marker=mk, ms=3.5, color=MEM, lw=1.2, ls=ls, label=f"{blab}, {olab}")
     c.axhline(95, color=TEXT, lw=0.6, ls="--")
     c.text(5.2, 95.3, "nominal", fontsize=7, ha="right", va="bottom")
     c.set_ylim(85, 100)
+    c.set_yticks([85, 90, 95, 100])
     c.set_xticks([0, 2, 5])
     c.set_xlabel("k")
     c.set_ylabel("Meals in 95% interval (%)")
-    c.set_title("Calibrated uncertainty")
-    c.legend(loc="lower left")
+    c.set_title("Slightly under-covers")
+    c.legend(loc="lower left", fontsize=6.5)
     letter(c, "c", dx=-0.42)
-    fig.tight_layout(w_pad=2.0)
+    fig.tight_layout(w_pad=1.6)
     save(fig, "fig5")
 
 

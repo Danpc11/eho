@@ -1,6 +1,6 @@
 [project]
 name = "hemotwin-eho"
-version = "0.12.1"
+version = "0.12.2"
 description = "Personalized digital twins from a few measurements, with a low-rank Bayesian memory, certified abstention and a sentinel"
 readme = "README.md"
 license = { file = "LICENSE.md" }
@@ -14,11 +14,17 @@ dev = ["pytest>=7"]
 [project.scripts]
 eho = "eho.__main__:main"
 
-[tool.setuptools.packages.find]
-include = ["eho*"]
+[tool.setuptools]
+# v0.12.2: the preregistration files travel with the package (eho/configs when installed), so that
+# eho.preregistration works outside the repository
+packages = ["eho", "eho.data", "eho.domains", "eho.dominios", "eho.memory", "eho.configs"]
+
+[tool.setuptools.package-dir]
+"eho.configs" = "configs"
 
 [tool.setuptools.package-data]
 eho = ["aliases_es.json"]
+"eho.configs" = ["preregistration*.yaml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
