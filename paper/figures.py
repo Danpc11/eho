@@ -105,7 +105,7 @@ def fig1():
     arrow(ax, (0.48, 0.62), (0.54, 0.70))
     arrow(ax, (0.48, 0.34), (0.54, 0.26))
     box(ax, 0.82, 0.70, 0.16, 0.22, "Abstain", POP)
-    box(ax, 0.82, 0.38, 0.16, 0.22, "Use the prediction", MEM, fill="#eaf2fc")
+    box(ax, 0.82, 0.38, 0.16, 0.22, "Use the prediction\n(only if both say yes)", MEM, fill="#eaf2fc")
     box(ax, 0.82, 0.04, 0.16, 0.22, "Flag: unlike the\ntraining population", ENS)
     arrow(ax, (0.75, 0.78), (0.82, 0.81))
     arrow(ax, (0.75, 0.64), (0.82, 0.53))
@@ -113,7 +113,6 @@ def fig1():
     arrow(ax, (0.75, 0.16), (0.82, 0.15))
     for (x, y, t) in ((0.785, 0.85, "no"), (0.772, 0.545, "yes"), (0.772, 0.43, "yes"), (0.785, 0.10, "no")):
         ax.text(x, y, t, fontsize=7, color=META, ha="center", va="center")
-    ax.text(0.90, 0.635, "only if both say yes", fontsize=7, color=META, ha="center", va="bottom")
 
     # b: one simulated T2D patient, chosen by a rule fixed before looking at the curves:
     # the T2D patient with the median gain in 2-h glucose error
@@ -149,8 +148,8 @@ SHORT = {"Glucose": "Glucose", "Blood": "Blood", "Burgers": "Burgers", "Adv.–d
 
 
 def fig2():
-    fig = plt.figure(figsize=(FULL, 3.1))
-    ax = fig.add_axes([0.20, 0.17, 0.30, 0.70])
+    fig = plt.figure(figsize=(FULL, 3.8))
+    ax = fig.add_axes([0.20, 0.15, 0.30, 0.74])
     rows = []
     for dom, dlab in DOMAINS:
         R = load(f"confirmatory/system_{dom}_s10*.json")
@@ -171,8 +170,8 @@ def fig2():
             yt.append(y)
             ytl.append(dlab)
             y += 1
-        kind = "better" if hi < 0 else "noninferior" if hi < 0.10 else "not shown"
-        col = MEM if kind != "not shown" else POP
+        kind = "better" if hi < 0 else "noninferior" if hi < 0.10 else "not established"
+        col = MEM if kind != "not established" else POP
         ax.plot([100 * lo, 100 * hi], [y, y], color=col, lw=1.2)
         ax.plot([100 * m], [y], "o", color=col if kind == "better" else "white", mec=col, ms=4, mew=1)
         yt.append(y)
@@ -185,20 +184,20 @@ def fig2():
     for lab in ax.get_yticklabels():
         if lab.get_text() in [d[1] for d in DOMAINS]:
             lab.set_fontweight("bold")
-    ax.tick_params(axis="y", length=0)
+    ax.tick_params(axis="y", length=0, labelsize=7)
     ax.invert_yaxis()
     ax.set_xticks([-150, -100, -50, 0])
     ax.set_xlabel("Memory − own adaptation at k = 2\n(% of the reference error; 90% CI)")
-    ax.set_title("Two measurements adapt every predictor", x=-0.55, ha="left")
-    ax.text(10, -0.9, "margin", fontsize=7, ha="center", va="bottom")
+    fig.text(0.035, 0.955, "Two measurements adapt 18 of 19 predictor–domain pairs", fontsize=8, va="bottom")
+    ax.text(12, -0.9, "margin", fontsize=7, ha="left", va="bottom")
     ax.set_ylim(y - 0.4, -1.1)
     ax.plot([], [], "o", color=MEM, ms=4, label="better")
     ax.plot([], [], "o", color="white", mec=MEM, ms=4, label="non-inferior")
-    ax.plot([], [], "o", color="white", mec=POP, ms=4, label="not shown")
+    ax.plot([], [], "o", color="white", mec=POP, ms=4, label="not established")
     ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.0), handletextpad=0.2, fontsize=7)
-    letter(ax, "a", dx=-0.60)
+    fig.text(0.008, 0.955, "a", fontsize=9, fontweight="bold", va="bottom", ha="left")
     # b: error vs k with the ensemble base, one small panel per domain
-    gs = fig.add_gridspec(2, 2, left=0.64, right=0.99, bottom=0.17, top=0.80, wspace=0.45, hspace=0.75)
+    gs = fig.add_gridspec(2, 2, left=0.64, right=0.99, bottom=0.15, top=0.78, wspace=0.45, hspace=0.70)
     for j, (dom, dlab) in enumerate(DOMAINS):
         a = fig.add_subplot(gs[j // 2, j % 2])
         R = load(f"confirmatory/system_{dom}_s10*.json")
@@ -215,9 +214,9 @@ def fig2():
         if j >= 2:
             a.set_xlabel("Measurements (k)")
         if j == 0:
-            letter(a, "b", dx=-0.42, dy=1.12)
-            a.legend(loc="lower left", bbox_to_anchor=(-0.1, 1.28), ncol=2, handlelength=1.5)
-    fig.text(0.64, 0.95, "Transolver base: error relative to unadapted", fontsize=8)
+            a.legend(loc="lower left", bbox_to_anchor=(-0.1, 1.22), ncol=2, handlelength=1.5)
+    fig.text(0.585, 0.955, "b", fontsize=9, fontweight="bold", va="bottom", ha="left")
+    fig.text(0.61, 0.955, "Transolver base: error relative to unadapted", fontsize=8, va="bottom")
     save(fig, "fig2")
     return [(r[0], r[1], round(100 * r[4], 1)) for r in rows]
 
@@ -242,14 +241,14 @@ def fig3():
         ax.set_xticks(range(4))
         ax.set_xticklabels([SHORT[d[1]] for d in DOMAINS])
     for i in (2, 3):
-        a.text(i, 0.07, "none\ncertified", ha="center", fontsize=7, color=META)
+        a.text(i, 0.07, "none", ha="center", fontsize=7, color=META)
         b.text(i, 0.01, "n.d.", ha="center", fontsize=7, color=META)
     a.set_ylim(-0.03, 1.05)
     a.set_ylabel("Certified coverage")
     a.set_title("Coverage, known patients")
     a.scatter([], [], s=12, color=MEM, label="Bayesian memory")
     a.scatter([], [], s=12, color=ENS, label="Ensemble vote")
-    a.legend(loc="center right", bbox_to_anchor=(1.03, 0.5))
+    a.legend(loc="center right", bbox_to_anchor=(1.03, 0.6))
     letter(a, "a", dx=-0.2)
     b.axhline(0.10, color=TEXT, lw=0.7, ls="--")
     b.text(3.45, 0.104, "requested risk", fontsize=7, ha="right", va="bottom")
@@ -272,10 +271,10 @@ def fig3():
     c.set_xlabel("Base failure rate (no abstention)")
     c.set_ylabel("Certified coverage")
     c.set_title("Certifiable only if the base\nrarely misses the tolerance")
-    for mk, lab, filled in (("o", "Ensemble, confirmatory", True), ("s", "FNO, exploratory", False),
-                            ("^", "FNO + OOB, exploratory", False)):
+    for mk, lab, filled in (("o", "Ensemble (confirm.)", True), ("s", "FNO (explor.)", False),
+                            ("^", "FNO + OOB (explor.)", False)):
         c.scatter([], [], marker=mk, s=12, color=MEM if filled else "white", edgecolor=MEM, label=lab)
-    c.legend(loc="upper right", bbox_to_anchor=(1.04, 1.0), handletextpad=0.2)
+    c.legend(loc="upper right", bbox_to_anchor=(1.04, 1.03), handletextpad=0.2)
     c.set_ylim(-0.04, 1.05)
     c.set_xlim(-0.02, 0.53)
     letter(c, "c", dx=-0.2)
