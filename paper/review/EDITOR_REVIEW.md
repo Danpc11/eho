@@ -72,14 +72,14 @@ text.
   code peer review.
 - Author contributions, competing interests, acknowledgements and funding.
 
-## Proposed abstract (155 words)
+## Proposed abstract (149 words)
 Surrogate models of physiology predict the average patient, yet clinical use needs predictions for one patient
-from few measurements, and a way to know when not to trust them. Here we introduce a closed-form layer that
+from few measurements, and to know when not to trust them. We introduce a closed-form layer that
 turns any trained surrogate into a patient-specific predictor with certified abstention. A low-rank Bayesian
 memory adapts predictions from two measurements without retraining; a Learn-then-Test certificate bounds the error
 rate of accepted predictions; and a conformal sentinel flags patients outside the training population. In
 preregistered experiments on postprandial glucose, blood rheology and two PDEs, the layer
 matched or beat fine-tuning in 18 of 19 predictor–domain pairs. It certified 84–93% of patients at risk 0.10, against
 13–24% for an ensemble baseline, and cut the risk on shifted populations from 0.10–0.15 to
-0.01–0.03. On 45 real participants with continuous glucose monitoring, two meals improved 2-h glucose prediction
-over each patient's own mean. Where the base model was too inaccurate, nothing was certified.
+0.01–0.03. On 45 real participants wearing glucose monitors, two meals improved 2-h glucose prediction
+over each patient's own mean. Inaccurate base models were never certified.
