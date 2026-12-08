@@ -342,10 +342,11 @@ $m$ the number accepted; thresholds are scanned from the strictest and testing s
 threshold is the last rejected one; if none is, the system abstains on everything. When several numbers of
 measurements are certified, $\delta$ is split among them. The certificate is bound to a hash of the predictor and
 the memory, and refuses to accept if either changes. The guarantee covers only the event it was calibrated for. In an
-exploratory check on simulated glucose ($k=2$, three seeds, 400 test patients each), certificates for the mean
-error, the worse of the two outputs and the 2-h glucose alone all certified, with coverage 0.91--0.98 and a risk
-of at most 0.044 under any of the three events. With the curve-only observation model the choice mattered: a
-2-h certificate accepted 72--92\% of patients, but 16--26\% of those missed the worse-output event.
+exploratory check on simulated glucose ($k=2$, five seeds, 400 test patients each), certificates for the mean
+error, the worse of the two outputs and the 2-h glucose alone were issued on every seed, with a risk among
+accepted predictions of at most 0.048 under any of the three events. With the curve-only observation model the
+choice mattered: a 2-h certificate accepted 72--92\% of patients, but 13--26\% of those missed the worse-output
+event.
 
 \subsection*{Context sentinel and composite rule}
 With only the $k$ context measurements, each is predicted from the posterior of the other $k-1$ and

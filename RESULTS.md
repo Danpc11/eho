@@ -45,21 +45,25 @@ over the two outputs, with the 2-h glucose alone in brackets (mmol/L), means of 
   on real meals).
 - **Out of distribution** (first two meals): AUROC 0.48 (FNO) and 0.38 (MLP); the sentinel does not detect T2D.
 
-## Which event is certified? (exp_failure_rule, exploratory, seeds 3001-3003; 3004-3005 pending)
+## Which event is certified? (exp_failure_rule, exploratory, seeds 3001-3005)
 Simulated glucose, k = 2, risk 0.1, δ = 0.1, 400 test patients per seed. Certificates for three events: mean scaled
 error > 1 (preregistered), worse output > 1 ("max"), 2-h glucose alone > 1 ("0"). Risk = failures among accepted,
 evaluated under every event.
 
-| Memory | Unconditional failure (mean / max / 2 h) | Certified (mean / max / 2 h), of 3 | Coverage | Worst risk among accepted, any event |
+| Memory | Unconditional failure (mean / max / 2 h) | Certified (mean / max / 2 h), of 5 | Coverage when certified | Worst risk among accepted |
 |---|---|---|---|---|
-| independent (default) | 0.01-0.05 / 0.03-0.06 / 0.01-0.04 | 3 / 3 / 3 | 0.91-0.98 | ≤ 0.044 |
-| curve | 0.12-0.18 / 0.23-0.28 / 0.06-0.09 | 2 / 1 / 2 | mean 0.48-0.55, max 0.50, 2 h 0.72-0.92 | 2-h cert: 0.16-0.26 under "max" |
+| independent (default) | 0.005-0.047 / 0.025-0.062 / 0.007-0.038 | 5 / 5 / 5 | 0.86-0.98 (max on seed 3004: 0.21) | ≤ 0.048 under any event |
+| curve | 0.12-0.18 / 0.22-0.28 / 0.06-0.09 | 3 / 2 / 3 | mean 0.48-0.65, max 0.40-0.50, 2 h 0.72-0.92 | 2-h cert: 0.13-0.26 under "max" |
 
-- With the default memory the event barely matters: every certificate controls every event.
+- With the default memory the event barely matters: every certificate controls every event, at similar coverage
+  (one exception: the "max" certificate on seed 3004 is much more conservative, coverage 0.21).
 - With the curve-only model the event matters. A 2-h certificate accepts most patients but does not control the
-  worse-output event (16-26 % failures among accepted). The "max" certificate on seed 3001 shows 0.14 under its own
-  event on these 400 patients (above 0.1 on one seed of three; the guarantee holds with probability 1 − δ over calibration sets, so this is rechecked with seeds 3004-3005).
-- Files: `results/failure_rule_s300[1-3].json`.
+  worse-output event (13-26 % failures among accepted, 3 of 3 certified seeds).
+- Own-event risk above 0.1 once in 23 issued certificates: the curve "max" certificate on seed 3001 (0.14 on 400
+  test patients; 0.031 on seed 3005). The guarantee holds with probability 1 − δ over calibration sets, so one
+  exceedance in 23 is consistent with it.
+- Files: `results/failure_rule_s300[1-5].json`. Seeds 3001 and 3003 ran from a working tree with uncommitted changes
+  (`unconfirmed_changes: true`; review fixes later committed in db35bbd); 3002, 3004 and 3005 from clean commits.
 
 # Exploratory v0.12.1: corrections after the confirmatory analysis (4 December 2026)
 

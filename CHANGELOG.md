@@ -33,7 +33,7 @@ Theory review (`docs/THEORY.md`):
   summaries add no information; a separate scalar reading does). `fit_bayes_field_memory(observation=...)`,
   `Twin.fit_bayesian_memory(observation=...)`, saved in both formats. Decisive test in `tests/test_v0122_theory.py`.
 - §3 certified event: `BayesCertificate(failure="mean"|"max"|j)`, `Twin.calibrate_bayes(failure=...)` (default
-  "mean", preregistered, same fingerprints). `experiments/exp_failure_rule.py` (exploratory, seeds 3001-3005; 3001-3003 reported in `RESULTS.md`).
+  "mean", preregistered, same fingerprints). `experiments/exp_failure_rule.py` (exploratory, seeds 3001-3005, reported in `RESULTS.md`).
 - §4 the LTT theorem is stated with its protocol (i.i.d. patients, calibration independent of fitting, context and
   query rules, observation model, event).
 - §5 the conditional false-alarm rate of the sentinel is Beta(ℓ, n + 1 − ℓ) (the parameters were swapped).
