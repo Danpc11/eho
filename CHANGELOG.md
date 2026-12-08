@@ -4,6 +4,42 @@ Version history of the repository, from the most recent to the oldest. Each entr
 in the code; the numbers and their interpretation are in `RESULTS.md`, and what is missing in
 `docs/AUDIT_v0.10.md`. Dates are in 2026.
 
+
+## 0.12.3 (8 December 2026): audit before submission
+
+Code (`eho/`), from an independent audit; none changes a confirmatory result:
+- `ContextSentinel.fit` drops non-finite calibration scores (kept, they sorted last and made later p-values too
+  small); the number dropped is recorded. A NaN score at deployment still counts as an alarm.
+- `BayesCertificate.accept` compares the support with the threshold in double precision, as calibration does.
+- `predict_bayes` builds the posterior with the protocol the certificate was calibrated with (`needs_fields`),
+  not with `cert.use_fields`, which could differ when the calibration data had no fields.
+- A model loaded from a deployment file refuses to calibrate: its training data are not in the file, so the
+  calibration patients could not be checked against them.
+- A negative output index for `failure` is rejected; `eig` uses a relative jitter on the right device; a warning
+  when a memory saved before v0.12.2 has no record of its fitting data, and when `design_measurements` is used
+  with a field memory (it uses the scalar posterior only).
+- `provenance()` marks a run as having unconfirmed changes also when an untracked `.py` file exists in the
+  source folders.
+- New tests: `tests/test_v0123_audit.py`.
+
+Analysis and experiments:
+- `analysis/stats.py --h1-sensitivity`: post hoc H1 sensitivity analysis without the seeds on which a base
+  failed to train (unadapted error above twice the median of the ensemble base): 17 of 19 pairs non-inferior or
+  better; glucose with FNO and with Transolver no longer meet the margin (`results/confirmatory/h1_sensitivity.json`).
+- `exp_real_cgmacros.py`: the fine-tuning grid (now 0-100 steps, three learning rates) is chosen on training
+  participants held out from an auxiliary base (nested), not on participants the base was trained on; a
+  last-meal baseline; paired comparison over participants with a bootstrap CI (aggregates only; per-participant
+  errors are written under the ignored `runs/`). Output `real_cgmacros_v0123_s*.json`. No default data path.
+- `exp_cgmacros_naive.py`: model-free baselines (patient mean, last meal) on the same queries.
+- `.gitignore` excludes `*.pt`, `*.npz`, `*.csv`, `*.parquet` (derived real data).
+- `pyproject.toml`: SPDX licence expression, build-system table, `paper` extra (matplotlib).
+
+Paper: abstract rewritten (150 words; fine-tuning comparison first, PDE non-certification stated, real data marked
+exploratory); FNO with out-of-bag selection reported with the decision rule that Fig. 3c draws (4 of 20 seeds
+certified, 7 failures among 74 accepted); Fig. 4b shows the context sentinel that the composite rule uses,
+besides the held-out-measurement and ensemble sentinels, and the text reports all four domains; Fig. 2 and
+Extended Data Table 1 show the H1 sensitivity analysis.
+
 ## v0.12.2 (7 December 2026): external code review and theory review
 Code review (all four P1 findings reproduced on v0.12.1 and covered by `tests/test_v0122_review.py`, which fails on
 the old code):

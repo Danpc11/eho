@@ -1,0 +1,414 @@
+{
+ "advdiff1d": {
+  "eho": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.24302567541599274,
+   "relative_delta_pct": -9.916431277564323,
+   "upper_limit": -0.0040356195422741135,
+   "margin": 0.012242504219710829,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "eho_no_core": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.24302567541599274,
+   "relative_delta_pct": -7.920976631050052,
+   "upper_limit": -0.002624708450710867,
+   "margin": 0.011062797906994822,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "fno": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.24302567541599274,
+   "relative_delta_pct": -23.745357996106776,
+   "upper_limit": -0.023363015567297897,
+   "margin": 0.012640618437528612,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "transolver": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.24302567541599274,
+   "relative_delta_pct": -40.28771094614645,
+   "upper_limit": -0.055316261741861814,
+   "margin": 0.01504410465359688,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "deeponet": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.24302567541599274,
+   "relative_delta_pct": -12.355512874979949,
+   "upper_limit": -0.014518711183626996,
+   "margin": 0.015090739157795902,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  }
+ },
+ "bloodcos": {
+  "eho": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [
+    1006
+   ],
+   "threshold_unadapted": 0.05917586013674736,
+   "relative_delta_pct": -72.32068980465239,
+   "upper_limit": -0.014766282311471316,
+   "margin": 0.002595009278713001,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "eho_no_core": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.05917586013674736,
+   "relative_delta_pct": -64.51731955277018,
+   "upper_limit": -0.01153316066618882,
+   "margin": 0.002187976185977459,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "transolver": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.05917586013674736,
+   "relative_delta_pct": -69.03365409084947,
+   "upper_limit": -0.010704636447975285,
+   "margin": 0.0019934528153389692,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "deeponet": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1004,
+    1005,
+    1006,
+    1008,
+    1009
+   ],
+   "excluded": [
+    1003,
+    1007
+   ],
+   "threshold_unadapted": 0.05917586013674736,
+   "relative_delta_pct": -61.93956389879295,
+   "upper_limit": -0.007183245727509167,
+   "margin": 0.0015251239035278558,
+   "verdict_all": "non-inferior",
+   "verdict_kept": "better"
+  }
+ },
+ "burgers1d": {
+  "eho": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.641250491142273,
+   "relative_delta_pct": -16.90735599390997,
+   "upper_limit": -0.03483331444063277,
+   "margin": 0.029498539358377464,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "eho_no_core": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.641250491142273,
+   "relative_delta_pct": -23.015650023361502,
+   "upper_limit": -0.0636796279502306,
+   "margin": 0.03460738809704781,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "fno": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.641250491142273,
+   "relative_delta_pct": -34.33882315205557,
+   "upper_limit": -0.08236698890627146,
+   "margin": 0.027405523169040675,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "transolver": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.641250491142273,
+   "relative_delta_pct": -25.32746123940923,
+   "upper_limit": -0.06733300671089681,
+   "margin": 0.032854772758483884,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "deeponet": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 0.641250491142273,
+   "relative_delta_pct": -26.600255691118587,
+   "upper_limit": -0.06840626232643342,
+   "margin": 0.03198944375514984,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  }
+ },
+ "glucose": {
+  "eho": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 2.61137855052948,
+   "relative_delta_pct": -62.82037441705049,
+   "upper_limit": -0.7136601415152974,
+   "margin": 0.12403984310626984,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "eho_no_core": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008,
+    1009
+   ],
+   "excluded": [],
+   "threshold_unadapted": 2.61137855052948,
+   "relative_delta_pct": -63.285644260520534,
+   "upper_limit": -0.6888748956698729,
+   "margin": 0.13530055809021,
+   "verdict_all": "better",
+   "verdict_kept": "better"
+  },
+  "fno": {
+   "seeds_kept": [
+    1002,
+    1003,
+    1005,
+    1008,
+    1009
+   ],
+   "excluded": [
+    1000,
+    1001,
+    1004,
+    1006,
+    1007
+   ],
+   "threshold_unadapted": 2.61137855052948,
+   "relative_delta_pct": 11.304874197818362,
+   "upper_limit": 0.21823526552240108,
+   "margin": 0.04320662927627564,
+   "verdict_all": "better",
+   "verdict_kept": "not shown"
+  },
+  "transolver": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1003,
+    1004,
+    1007,
+    1009
+   ],
+   "excluded": [
+    1002,
+    1005,
+    1006,
+    1008
+   ],
+   "threshold_unadapted": 2.61137855052948,
+   "relative_delta_pct": 6.734677517810348,
+   "upper_limit": 0.23372381099786918,
+   "margin": 0.052610684365034105,
+   "verdict_all": "better",
+   "verdict_kept": "not shown"
+  },
+  "deeponet": {
+   "seeds_kept": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004,
+    1005,
+    1006,
+    1007,
+    1008
+   ],
+   "excluded": [
+    1009
+   ],
+   "threshold_unadapted": 2.61137855052948,
+   "relative_delta_pct": -30.790317060434585,
+   "upper_limit": -0.09249502931145609,
+   "margin": 0.04216391353474724,
+   "verdict_all": "not shown",
+   "verdict_kept": "better"
+  }
+ }
+}

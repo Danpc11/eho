@@ -249,6 +249,49 @@ def system():
                   f"{phrase_ni(V(b, 'bayes', 5, 'scalars_MAE'), V(b, 'own', 5, 'scalars_MAE'))}")
 
 
+def h1_sensitivity(write=True):
+    """v0.12.3, post hoc sensitivity analysis of H1 (not preregistered). Some neural-operator bases failed to train
+    on some seeds (unadapted error several times that of the other seeds), and an adaptation that can repair a bad
+    base then wins by default. Rule, fixed before looking at the result of the test: a seed is excluded for a base
+    if its unadapted error (k = 0) exceeds twice the median unadapted error of the default ensemble base ("eho") in
+    that domain over the confirmatory seeds. The preregistered test is then repeated on the remaining seeds (margin
+    = 10 % of the mean reference error over those seeds; at least 5 seeds needed)."""
+    data = load(DIR + "/system_*_s*.json")
+    out = {}
+    print("\n### H1 sensitivity: seeds whose base failed to train excluded (post hoc)\n")
+    print("| Domain | Base | seeds kept | Δ (k=2, % of reference) | upper limit | margin | verdict (all seeds → kept) |")
+    print("| --- | --- | --- | --- | --- | --- | --- |")
+    for dom, per_seed in sorted(data.items()):
+        seeds = sorted(per_seed)
+        ref0 = np.median([per_seed[s]["bases"]["eho"]["bayes"]["k=0"]["scalars_MAE"] for s in seeds])
+        for b, v in per_seed[seeds[0]]["bases"].items():
+            if "not_applicable" in v:
+                continue
+            V = lambda a, k: {s: per_seed[s]["bases"][b][a][f"k={k}"]["scalars_MAE"] for s in seeds}
+            z = V("bayes", 0)
+            kept = [s for s in seeds if z[s] <= 2 * ref0]
+            B, O = V("bayes", 2), V("own", 2)
+            verdict = lambda ss: (lambda r: None if r["no_inferior"] is None else
+                                  ("better" if r["upper_limit"] < 0 else "non-inferior" if r["no_inferior"] else "not shown"))(
+                non_inferiority({s: B[s] for s in ss}, {s: O[s] for s in ss},
+                                0.10 * np.mean([O[s] for s in ss]))) if len(ss) >= 5 else "too few seeds"
+            r = non_inferiority({s: B[s] for s in kept}, {s: O[s] for s in kept},
+                                0.10 * np.mean([O[s] for s in kept])) if len(kept) >= 5 else None
+            rel = 100 * np.mean([B[s] - O[s] for s in kept]) / np.mean([O[s] for s in kept])
+            out.setdefault(dom, {})[b] = {"seeds_kept": kept, "excluded": [s for s in seeds if s not in kept],
+                                          "threshold_unadapted": float(2 * ref0), "relative_delta_pct": float(rel),
+                                          "upper_limit": r["upper_limit"] if r else None,
+                                          "margin": r["margin"] if r else None,
+                                          "verdict_all": verdict(seeds), "verdict_kept": verdict(kept)}
+            o = out[dom][b]
+            print(f"| {dom} | {NAMES_LB.get(b, b)} | {len(kept)}/{len(seeds)} | {rel:+.1f} | "
+                  f"{o['upper_limit'] if o['upper_limit'] is None else round(o['upper_limit'], 4)} | "
+                  f"{o['margin'] if o['margin'] is None else round(o['margin'], 4)} | {o['verdict_all']} → {o['verdict_kept']} |")
+    if write:
+        json.dump(out, open(os.path.join(DIR, "h1_sensitivity.json"), "w"), indent=1)
+    return out
+
+
 def bayes_memory():
     data = load(DIR + "/bayes_memory_*_s*.json")
     for dom, per_seed in sorted(data.items()):
@@ -351,7 +394,12 @@ def ecology():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", default=DIR, help="campaign folder (the one the grid used)")
-    DIR = ap.parse_args().dir
+    ap.add_argument("--h1-sensitivity", action="store_true", help="only the post hoc H1 sensitivity analysis")
+    args = ap.parse_args()
+    DIR = args.dir
+    if args.h1_sensitivity:
+        h1_sensitivity()
+        raise SystemExit
     novelty()
     budget()
     few_shot()

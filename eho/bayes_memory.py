@@ -84,9 +84,11 @@ class BayesianMemory(SpanishAliases, nn.Module):
     # ------------------------------------------------------------------ measurement design
     def eig(self, Sigma, Jx):
         """Expected information gain about z from measuring at x (Jx [D, r]) given Σ."""
-        L = torch.linalg.cholesky(Sigma + 1e-9 * torch.eye(self.r, dtype=Sigma.dtype))
-        M = L.T @ Jx.T @ torch.diag(1.0 / self.R.to(Jx.dtype)) @ Jx @ L
-        return 0.5 * torch.logdet(torch.eye(self.r, dtype=Sigma.dtype) + M)
+        eye = torch.eye(self.r, dtype=Sigma.dtype, device=Sigma.device)
+        # v0.12.3: jitter relative to the scale of Σ (1e-9 absolute is below float32 resolution) and on its device
+        L = torch.linalg.cholesky(0.5 * (Sigma + Sigma.T) + 1e-6 * float(torch.trace(Sigma).abs()) / self.r * eye)
+        M = L.T @ Jx.T @ torch.diag(1.0 / self.R.to(device=Jx.device, dtype=Jx.dtype)) @ Jx @ L
+        return 0.5 * torch.logdet(eye + M)
 
     def delta_G(self, Sigma, Jx, Jt):
         """Reduction of the total variance of the target (Jt [T, D, r]) from measuring at x (Jx [D, r])."""

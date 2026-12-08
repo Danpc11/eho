@@ -32,6 +32,9 @@ def provenance() -> dict:
     except Exception as e:                                   # no preregistration file
         pre = {"fingerprint": None, "confirmed": False, "error": str(e)}
     commit, dirty = _git("rev-parse", "HEAD"), bool(_git("status", "--porcelain", "--untracked-files=no"))
+    # v0.12.3: an untracked source file (new module or script) also makes the run not reproducible from the commit
+    untracked = _git("ls-files", "--others", "--exclude-standard", "--", "eho", "experiments", "analysis", "scripts")
+    dirty = dirty or any(f.endswith(".py") for f in (untracked or "").splitlines())
     definitive = os.environ.get("EHO_DEFINITIVE") == "1"
     if definitive:
         if not pre["confirmed"]:

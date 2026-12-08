@@ -181,6 +181,12 @@ class Twin(SpanishAliases):
         learning = list(self.training_data or [])
         for per_agent in getattr(self, "_accumulated", None) or []:
             learning.extend(per_agent)
+        if not learning and getattr(self, "deployment_only", False) and any(
+                d is not None for d in (calib, getattr(self, "evolution", None))):
+            # v0.12.3: a deployment file carries no training data, so calibration patients could not be checked
+            # against them and the guarantee would rest on trust. Calibrate before saving, or save with mode="resume".
+            raise RuntimeError("Cannot audit calibration data against the training data of a model loaded from a "
+                               "DEPLOYMENT file: calibrate before saving, or load a file saved with mode='resume'.")
         for i, tr in enumerate(learning):
             for name, ds in parts.items():
                 if ds is not None:
@@ -383,6 +389,10 @@ class Twin(SpanishAliases):
         """v0.12.2: the patients used to fit the Bayesian memory cannot calibrate its certificate or sentinel
         (the guarantee needs calibration patients the memory has not seen)."""
         h = getattr(self, "_bayes_mem_hashes", None)
+        if ds is not None and h is None and getattr(self, "mem_bayes", None) is not None:
+            import warnings
+            warnings.warn("the Bayesian memory has no record of its fitting data (saved before v0.12.2): "
+                          f"{name} cannot be checked against it", stacklevel=3)
         if ds is None or h is None:
             return
         from .domains.base import episode_hashes, sample_hashes
@@ -499,7 +509,9 @@ class Twin(SpanishAliases):
             Rc = features(mb, self.agents, context)
             everything = torch.arange(k)
             if cert is not None:
-                use_fields = cert.use_fields
+                # v0.12.3: the posterior follows the protocol the certificate was CALIBRATED with (fields used or
+                # not); before, cert.use_fields was taken even when the calibration data had no fields
+                use_fields = cert.needs_fields(mb)
             m, S = posterior_de(mb, Rc, context["scalars"], everything, context.get("fields"), use_fields)
             if cert is not None:
                 p_cen = cert.p_sentinel(mb, Rc, context["scalars"], everything, context.get("fields"))
@@ -536,9 +548,15 @@ class Twin(SpanishAliases):
         target: conditions whose prediction is of interest. Chooses n candidates by expected reduction of the
         target uncertainty per unit cost ("target"), by information about the latent state
         ("d_optimal") or at random. It does not need the measured values: in the linear-Gaussian model the
-        uncertainty after measuring does not depend on what is measured. Returns indices into `candidates`."""
+        uncertainty after measuring does not depend on what is measured. Returns indices into `candidates`.
+        Uses the scalar part of the memory only: with a field memory the measured curves (and the "curve"
+        observation model) are not taken into account, so the design is approximate there (v0.12.3: warned)."""
         from .bayes_memory import base_and_features, choose_measurements
         mb = self._mb()
+        if hasattr(mb, "Jf"):
+            import warnings
+            warnings.warn("design_measurements uses the scalar posterior only; measured fields are ignored",
+                          stacklevel=2)
         Jp = mb.J(base_and_features(self.agents, candidates)[1])
         Jt = mb.J(base_and_features(self.agents, target)[1]) if target is not None else None
         S0 = None

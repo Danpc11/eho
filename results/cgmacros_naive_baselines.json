@@ -1,0 +1,45 @@
+{
+ "data": "CGMacros 1.0.0 (exploratory)",
+ "participants": 45,
+ "query_meals": 716,
+ "Q0": 5,
+ "baselines": {
+  "patient_mean": {
+   "k=2": {
+    "MAE_2h_glucose": 1.921799659729004,
+    "MAE_iAUC": 2.2652807235717773
+   },
+   "k=5": {
+    "MAE_2h_glucose": 1.6204283237457275,
+    "MAE_iAUC": 2.1008901596069336
+   }
+  },
+  "last_meal": {
+   "k=2": {
+    "MAE_2h_glucose": 2.137924909591675,
+    "MAE_iAUC": 2.405748128890991
+   },
+   "k=5": {
+    "MAE_2h_glucose": 2.0442590713500977,
+    "MAE_iAUC": 2.593738079071045
+   }
+  }
+ },
+ "provenance": {
+  "version": "0.12.2",
+  "commit": "e51b15207c15c81c124595f0667d205b0f8dc54d",
+  "unconfirmed_changes": false,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.14.1+cu130",
+  "python": "3.12.16",
+  "device": "auto",
+  "gpu": "NVIDIA RTX A4000",
+  "cpu_threads": 40,
+  "environment": {},
+  "date_utc": "2026-12-08T23:16:52+00:00"
+ }
+}

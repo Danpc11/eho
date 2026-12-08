@@ -29,16 +29,16 @@
 \maketitle
 
 \begin{abstract}
-\noindent Surrogate models of physiology predict the average patient, yet clinical use needs predictions for one
-patient from few measurements, and to know when not to trust them. We introduce a closed-form layer that turns
-any trained surrogate into a patient-specific predictor with certified abstention. A low-rank Bayesian memory
-adapts predictions from two measurements without retraining; a Learn-then-Test certificate bounds the error rate
-of accepted predictions; and a conformal sentinel flags patients outside the training population. In
-preregistered experiments on postprandial glucose, blood rheology and two PDEs, the layer matched or beat
-the predictor's own adaptation in 18 of 19 predictor--domain pairs. It certified 84--93\% of patients at risk 0.10, against
-13--24\% for an ensemble baseline, and cut the risk on shifted populations from 0.10--0.15 to 0.01--0.03. In 45
-real participants with glucose monitors, two earlier meals improved later 2-h glucose predictions beyond the
-patient's own mean. Inaccurate base models were never certified.
+\noindent Surrogate models of physiology predict the average patient; clinical use needs predictions for one patient
+from few measurements, and knowing when not to trust them. We introduce a closed-form Bayesian layer that
+personalizes a frozen surrogate and certifies when to abstain. A Bayesian memory adapts predictions from
+two measurements; a Learn-then-Test certificate bounds the error rate of accepted predictions;
+and a conformal sentinel flags patients unlike the training population. In preregistered experiments on
+glucose, blood rheology and two partial differential equations, the layer matched or beat
+fine-tuning in 10 of 11 predictor--domain pairs (9 of 11 excluding failed base training). In two physiological simulators it certified 84--93\% of
+patients at risk 0.10, against 13--24\% for an ensemble baseline; where the base failed in a third of
+cases, nothing was certified. In 45 people wearing glucose monitors
+(exploratory), two earlier meals improved 2-h glucose predictions beyond the patient's own mean.
 \end{abstract}
 
 %=====================================================================
@@ -101,8 +101,8 @@ on a separate group of patients and then frozen, combining it with the certifica
 
 Fig.~\ref{fig:concept}c shows the layer on a simulated patient with T2D who was not used for training, chosen by a
 rule fixed in advance (the median gain among such patients). Before any measurement, the population's 95\%
-predictive band for a new meal is about $\pm7$--9~mmol/L wide; after two meals of the same patient the posterior over
-$z$ shrinks to a small region (Fig.~\ref{fig:concept}a), the memory's band narrows to about $\pm1.7$~mmol/L and
+predictive band for a new meal has a half-width of about 6.5--9~mmol/L; after two meals of the same patient the posterior over
+$z$ shrinks to a small region (Fig.~\ref{fig:concept}a), the memory's half-width narrows to about 1.7~mmol/L and
 contains the observed curve over the whole 4~h, and the mean error over the curve falls from 0.88 to 0.62~mmol/L
 (Fig.~\ref{fig:concept}c).
 
@@ -133,29 +133,39 @@ parameters chosen on validation patients; for the two ensemble predictors it was
 95\% upper limit of the paired difference over ten seeds). It held in 18 of 19 domain--predictor pairs, and in 17
 of them the memory was strictly better (Fig.~\ref{fig:adapt}a; Extended Data Table~\ref{tab:h1}). Against
 fine-tuning alone it held in 10 of 11 pairs. The exception, glucose with DeepONet, was better on average but too
-variable across seeds. Against the unadapted predictor the memory was better in all 19. Most of the gain comes from
-the first two measurements (Fig.~\ref{fig:adapt}b): with a Transolver base, two glucose measurements reduce the
-error to about a fifth of the unadapted error, against four-fifths for fine-tuning.
+variable across seeds. Against the unadapted predictor the memory was better in all 19.
+
+Part of the glucose result reflects training failures of the base, not adaptation. On 4--5 of 10 seeds the FNO and
+Transolver bases did not train (unadapted error 4--10~mmol/L against about 1.3 on the other seeds); the same
+happened on one seed for DeepONet in glucose, and on two seeds for DeepONet and one for the ensemble in blood. The memory
+largely repairs such a base, whereas 10--30 steps of fine-tuning do not. In a post hoc sensitivity analysis that
+excluded these seeds (unadapted error above twice the median of the ensemble base in that domain; Extended Data
+Table~\ref{tab:h1}), the memory was non-inferior or better in 17 of 19 pairs: glucose with DeepONet became better,
+and glucose with FNO and with Transolver no longer met the margin, where the memory and fine-tuning reached similar
+errors (Fig.~\ref{fig:adapt}b). In the PDEs, where every base trained, the memory was better than fine-tuning
+with every base, by 12--40\%.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig2.pdf}
-\caption{\textbf{Two measurements adapt the base predictor in 18 of 19 predictor--domain pairs.} \textbf{a}, Difference in error between the
+\caption{\textbf{Two measurements adapt the base predictor in 18 of 19 predictor--domain pairs (preregistered test).} \textbf{a}, Difference in error between the
 Bayesian memory and the predictor's own adaptation (tuned fine-tuning; for the two ensemble predictors, marked *,
 their built-in in-context readout), both with $k=2$ measurements of a patient from an unseen regime, as a percentage
 of the reference error; mean over 10 confirmatory seeds and 90\% confidence
 interval (its upper end is the preregistered one-sided 95\% limit). Dashed line, non-inferiority margin. Filled,
 upper limit below zero; open blue, below the margin; grey, neither. FNO is not applicable to blood (irregular
 inputs). ``Ensemble (EHO)'' is the ensemble predictor used as the default base; ``no core'' removes its
-associative layer. \textbf{b}, Error of the memory and of tuned fine-tuning of a Transolver base with $k=0$, 2 and 5
-measurements, relative to the unadapted Transolver (100\%); means over 10 seeds. All base predictors, with
+associative layer. Grey diamonds, post hoc: the same comparison without the seeds on which the base failed to train (unadapted error
+above twice the median of the ensemble base in that domain). \textbf{b}, Error of the memory and of tuned
+fine-tuning of a Transolver base with $k=0$, 2 and 5 measurements, relative to the unadapted Transolver (100\%);
+means over the seeds on which the Transolver trained (all 10, except 6 in glucose). All base predictors, with
 confidence intervals: Extended Data Fig.~\ref{fig:ed_adapt}.}
 \label{fig:adapt}
 \end{figure}
 
 \subsection*{Certified abstention covers most patients at a controlled risk}
 On patients from the training population, the certificate requested a risk of 0.10 with $\delta=0.10$. In both
-physiological simulators it was granted in 10 of 10 seeds and accepted 84\% of glucose patients (95\% confidence
+physiological simulators it was granted in 10 of 10 seeds and accepted on average 84\% of glucose patients (95\% confidence
 interval 70--98\%) and 93\% of blood patients (88--98\%), against 24\% and 13\% for an ensemble-vote baseline
 that abstains when the members of the ensemble disagree (Fig.~\ref{fig:certify}a). The observed risk among
 accepted predictions was 0.011 and 0.000, below the requested level in every seed (Fig.~\ref{fig:certify}b).
@@ -167,8 +177,8 @@ tolerance in 35--37\% of patients, and no ranking of its predictions can then gu
 available calibration set. Fig.~\ref{fig:certify}c shows that this is a property of the base predictor and not of
 the domain. Across all runs, certificates appear only where the failure rate of the base predictor is near or
 below the requested risk. In exploratory runs, a Fourier neural operator with out-of-bag epoch selection lowered
-the failure rate in Burgers from 0.35 to 0.19 and was certified in 4 of 10 seeds, with 11 failures among 81
-accepted predictions; advection--diffusion stayed uncertifiable.
+the failure rate in Burgers from 0.35 to 0.17--0.19 and was certified in 4 of 20 seeds, with 7 failures among 74
+accepted predictions (9.5\%); advection--diffusion stayed uncertifiable.
 
 \begin{figure}[t]
 \centering
@@ -178,7 +188,7 @@ it.} \textbf{a}, Fraction of known patients whose prediction is accepted by the 
 $\alpha=0.10$, $\delta=0.10$, $k=2$), for the Bayesian memory and for ensemble-vote abstention. Points, seeds
 (10 confirmatory seeds, 48 test patients each, 400 calibration patients); bars, medians. \textbf{b}, Fraction of
 accepted predictions that miss the tolerance; n.d., nothing accepted. \textbf{c}, Certified coverage of the memory
-against the failure rate of the base predictor without abstention, per seed: filled, confirmatory runs with the
+against the failure rate of the adapted prediction without abstention, per seed: filled, confirmatory runs with the
 ensemble base in the four domains; open, exploratory runs with an FNO (squares) and with an FNO whose training epoch
 was chosen on out-of-bag episodes (triangles) in Burgers and advection--diffusion. Dashed line, requested risk.}
 \label{fig:certify}
@@ -193,12 +203,15 @@ of accepted predictions in glucose and 10.1\% in blood (Fig.~\ref{fig:shift}a). 
 well reduced them to 3.0\% (95\% CI 0--6\%) and 1.1\% (0--2\%), while still accepting 66\% and 54\% of the mixed
 population. In the PDEs nothing was accepted, so there was nothing to protect.
 
-The sentinel alone kept its false alarms near the nominal 10\% in every domain and detected visible shifts in the
-physiological domains in 95--99\% of patients (Fig.~\ref{fig:shift}b). It detected the hidden shift of blood in
-99\% of patients, against 36\% for an earlier sentinel based on ensemble disagreement, but only 32\% of the hidden
-shift of glucose. The reason is instructive. The memory \emph{absorbs} the insulin deficiency into the patient
-state when it adapts to the two context meals, so the residuals that the sentinel tests stay small; the shift is
-visible in the inferred state itself. In an exploratory analysis on fresh seeds, adding a conformal test on how
+The context sentinel used by the rule, which sees only the two context measurements, kept its false alarms near the
+nominal 10\% in every domain (9--12\%) and flagged 96--98\% of visibly shifted patients and 93\% of the hidden shift
+of blood, against 36\% for an ensemble-disagreement sentinel (Fig.~\ref{fig:shift}b). It was weaker elsewhere. In
+the PDEs it flagged 39--53\% of visibly shifted and 58--61\% of hiddenly shifted patients, where the ensemble
+sentinel, which looks at the inputs through its members' disagreement, flagged 94--100\% of visible shifts; a
+Bayesian sentinel given further held-out measurements of the patient recovered part of the gap (76--82\%). And it
+flagged only 31\% of the hidden shift of glucose, as did the other two sentinels. The reason is instructive: the
+memory takes the insulin deficiency up into the patient state when it adapts to the two context meals, so the
+residuals that the sentinel tests stay small; the shift is visible in the inferred state itself. In an exploratory analysis on fresh seeds, adding a conformal test on how
 atypical the inferred state is (Methods) raised detection of the glucose hidden shift to 58\% and of the PDE hidden
 shifts to 88--100\%, with false alarms of 6--8\%. This test was defined after the confirmatory analysis and remains
 a hypothesis.
@@ -209,11 +222,12 @@ a hypothesis.
 \caption{\textbf{Requiring the sentinel restores the risk on a population with shifted patients.} \textbf{a},
 Fraction of accepted predictions that miss the tolerance on a population of 48 known, 16 visibly shifted and 16
 hiddenly shifted patients per seed, with the certificate alone and with the composite rule (certificate and
-context sentinel). Points, 10 confirmatory seeds; bars, medians. \textbf{b}, Alarm rate of the Bayesian sentinel
-and of an earlier ensemble-disagreement sentinel at $\alpha_c=0.10$ (dashed) on known patients (Kn., open
-markers: false alarms), visibly shifted (Vis.) and hiddenly shifted (Hid.) patients; means over 10 seeds with 95\%
-confidence intervals, 40 patients per
-population and seed; the Bayesian sentinel is calibrated on 300 patients, the earlier sentinel on 200 of them
+context sentinel). Points, 10 confirmatory seeds; bars, medians. \textbf{b}, Alarm rate at $\alpha_c=0.10$ (dashed) on known patients
+(Kn., open markers: false alarms), visibly shifted (Vis.) and hiddenly shifted (Hid.) patients, for three sentinels:
+the context sentinel used by the composite rule, which sees only the $k=2$ context measurements (48/16/16 patients
+per population and seed, as in a); a Bayesian sentinel given further held-out measurements of each patient; and an
+ensemble-disagreement sentinel (40 patients per population and seed). Means over 10 confirmatory seeds with 95\%
+confidence intervals. The Bayesian sentinels are calibrated on 300 patients, the ensemble sentinel on 200 of them
 (it holds out the other 100 to set its reference).}
 \label{fig:shift}
 \end{figure}
@@ -237,7 +251,7 @@ expected reduction in squared error is $\Delta(x^*,C)=\operatorname{tr}[J^*(I-\S
 every pair of a participant's first five meals as context, $\Delta$ tracked the realized reduction when pooled over
 participants and pairs (Spearman correlation 0.35 and 0.19 for the two bases; Extended Data Fig.~\ref{fig:ed_delta}), which mostly reflects differences
 between participants, but not between pairs of meals of the same participant (mean within-participant correlation
-0.02 and 0.08), and it overstated the realized reduction two- to fourfold. On real meals, therefore,
+0.02 and 0.08), and it overstated the realized reduction about 1.7- to 4-fold. On real meals, therefore,
 the memory's own estimate says which patients will benefit, not which meals to measure, and it is optimistic.
 
 Three limits are clear. The error remained above the preregistered tolerance (1.67 versus 1.23~mmol/L), so a
@@ -246,7 +260,7 @@ the participants with T2D, the memory did not tell them apart by the surprise of
 predictive distribution (area under the curve 0.48 and 0.38),
 because their responses overlap those of prediabetes and fasting glucose is already an input. And treating the 2-h
 glucose and iAUC as summaries of the measured curve, rather than as additional observations (Methods), did not
-help: it raised the error (1.77 and 2.20~mmol/L with two meals) without improving coverage.
+help: it raised the error (2.20 and 1.77~mmol/L with two meals for the FNO and MLP bases) without improving coverage.
 
 \begin{figure}[t]
 \centering
@@ -368,8 +382,8 @@ $p_C=(\#\{i:z_{C,i}\ge z_C\}+1)/(n_c+1)$ and an alarm is raised when $p_C\le\alp
 bounds the false-alarm rate by $\alpha_c$ (ref.~\citenum{vovk2005}). The composite rule accepts a prediction only if
 $p_C>\alpha_c$ and $a(x^*)\ge\lambda$. Because the sentinel is calibrated on a third, disjoint group of patients and
 frozen, the gated signal ($a$ without alarm, $-10^9$ with one) is a fixed function of each patient and
-Learn-then-Test remains valid; the grid is restricted to thresholds that no alarmed patient can pass. The Bayesian
-sentinel of Fig.~\ref{fig:shift}b uses held-out measurements of the patient, with the score averaged over them under
+Learn-then-Test remains valid; the grid is restricted to thresholds that no alarmed patient can pass. The held-out-measurement
+sentinel of Fig.~\ref{fig:shift}b, reported for comparison, uses further measurements of the patient beyond the context, with the score averaged over them under
 the posterior predictive; the earlier sentinel uses the leave-one-measurement-out error of the ensemble normalized by
 the spread of its members. The exploratory state test uses $m_k\tr(I-\Sigma_k)^{-1}m_k/r$, which is
 $\chi^2_r/r$-distributed under the prior without tempering (approximately so with $\tau<1$; the conformal $p$-value
@@ -487,7 +501,7 @@ All simulated data are generated by the code. CGMacros is available from PhysioN
 for every figure and table are in the repository.
 
 \section*{Code availability}
-Code, preregistration and result files: \url{https://github.com/Danpc11/eho} (version 0.12.2), under the PolyForm
+Code, preregistration and result files: \url{https://github.com/Danpc11/eho} (version 0.12.3), under the PolyForm
 Noncommercial License 1.0.0. An archived release with a DOI will be deposited before publication.
 
 \section*{Acknowledgements}
@@ -748,21 +762,44 @@ Information Processing Systems 32} (2019). arXiv:1912.01703
 
 \begin{table}[h]
 \centering
-\caption{\textbf{Adaptation with $k=2$ (H1), confirmatory.} Memory versus the predictor's own adaptation (tuned
-fine-tuning; for the ensemble predictors, their in-context readout); scalar error on an unseen regime, 10 seeds. ``Better'': upper one-sided 95\% limit of the paired difference
-below zero; ``non-inferior'': below the margin (10\% of the reference error). For glucose, mean difference and upper
-limit in parentheses.}
+\caption{\textbf{Adaptation with $k=2$ (H1), confirmatory, and a post hoc sensitivity analysis.} Memory versus
+the predictor's own adaptation (tuned fine-tuning; $^*$for the ensemble predictors, their in-context readout); scalar
+error on an unseen regime. $\Delta$: mean paired difference over seeds as a percentage of the mean reference error;
+UL: one-sided 95\% upper limit, same units. ``Better'': UL below zero; ``non-inferior'': UL below the margin
+($+10\%$). Preregistered test: all 10 seeds. Sensitivity (not preregistered): seeds on which the base failed to train
+(unadapted error above twice the median unadapted error of the ensemble base in that domain) excluded; ``same'': no
+seed excluded. FNO is not applicable to blood. Computed by \texttt{analysis/stats.py --h1-sensitivity}.}
 \label{tab:h1}
-\small
-\begin{tabular}{lccccc}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrlcrrl}
 \toprule
-Domain & Ensemble (EHO) & Ensemble, no core & FNO & Transolver & DeepONet\\
+ & & \multicolumn{3}{c}{Preregistered (10 seeds)} & \multicolumn{4}{c}{Failed bases excluded}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-9}
+Domain & Base & $\Delta$ (\%) & UL (\%) & Verdict & Seeds & $\Delta$ (\%) & UL (\%) & Verdict\\
 \midrule
-Glucose & better & better & better & better & not established\\
-        & ($-0.78$, $-0.71$) & ($-0.86$, $-0.69$) & ($-1.67$, $-0.50$) & ($-2.13$, $-0.29$) & ($-0.46$, $+0.15$)\\
-Blood & better & better & n/a & better & non-inferior\\
-Burgers & better & better & better & better & better\\
-Adv.--diff. & better & better & better & better & better\\
+Glucose & Ensemble (EHO)$^*$ & $-63$ & $-58$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & Ensemble, no core$^*$ & $-63$ & $-51$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & FNO & $-69$ & $-21$ & better & 5 & $+11$ & $+51$ & not shown\\
+ & Transolver & $-76$ & $-11$ & better & 6 & $+7$ & $+44$ & not shown\\
+ & DeepONet & $-60$ & $+19$ & not shown & 9 & $-31$ & $-22$ & better\\
+\addlinespace
+Blood & Ensemble (EHO)$^*$ & $-78$ & $-32$ & better & 9 & $-72$ & $-57$ & better\\
+ & Ensemble, no core$^*$ & $-65$ & $-53$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & Transolver & $-69$ & $-54$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & DeepONet & $-88$ & $+4$ & non-inferior & 8 & $-62$ & $-47$ & better\\
+\addlinespace
+Burgers & Ensemble (EHO)$^*$ & $-17$ & $-12$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & Ensemble, no core$^*$ & $-23$ & $-18$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & FNO & $-34$ & $-30$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & Transolver & $-25$ & $-20$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & DeepONet & $-27$ & $-21$ & better & 10 & \multicolumn{3}{c}{same}\\
+\addlinespace
+Adv.--diff. & Ensemble (EHO)$^*$ & $-10$ & $-3$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & Ensemble, no core$^*$ & $-8$ & $-2$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & FNO & $-24$ & $-18$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & Transolver & $-40$ & $-37$ & better & 10 & \multicolumn{3}{c}{same}\\
+ & DeepONet & $-12$ & $-10$ & better & 10 & \multicolumn{3}{c}{same}\\
 \bottomrule
 \end{tabular}
 \end{table}

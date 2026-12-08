@@ -164,7 +164,11 @@ class ContextSentinel(SpanishAliases):
         R = features(mb, agents, calib)
         z = [context_surprise(mb, R, calib["scalars"], ctx, calib.get("fields"), self.use_fields)
              for ctx, _ in _split(calib, self.k, seed)]
-        self.cal = torch.tensor(z).sort().values
+        z = torch.tensor(z, dtype=torch.float64)
+        # v0.12.3: a non-finite calibration score is dropped (as BayesSentinel does); kept, it sorted last and made
+        # every later p-value too small. At deployment a NaN score still counts as an alarm.
+        self.n_dropped = int((~torch.isfinite(z)).sum())
+        self.cal = z[torch.isfinite(z)].sort().values
         if self.cal.numel() < 1.0 / self.alpha - 1:
             raise ValueError(f"context sentinel: {self.cal.numel()} patients are not enough for α = {self.alpha}")
         self.fingerprint = system_fingerprint(agents, mb, self.description())
@@ -226,6 +230,8 @@ class BayesCertificate(SpanishAliases):
         self.use_fields, self.sentinel = use_fields, sentinel
         if not (failure in ("mean", "max") or (isinstance(failure, int) and not isinstance(failure, bool))):
             raise ValueError(f"failure must be 'mean', 'max' or an output index, not {failure!r}")
+        if isinstance(failure, int) and not isinstance(failure, bool) and failure < 0:
+            raise ValueError("failure: an output index must be ≥ 0")
         self.failure = failure
         if sentinel is not None and sentinel.k != self.k:
             raise ValueError("the context sentinel must have the same k as the certificate")
@@ -332,7 +338,9 @@ class BayesCertificate(SpanishAliases):
         """Bool per query. False if there is no certificate or if agents or memory changed. With the composite
         rule, p_sentinel is the context sentinel's p-value for this patient. pred (v0.12.2): the predicted
         scalars; a query whose prediction is not finite is never accepted."""
-        ok = (self.support(std, p_sentinel) >= self.threshold) & torch.isfinite(std).all(-1)
+        # v0.12.3: compared in double, as in calibration (colony.ltt_threshold), so a support equal to the
+        # threshold after float32 rounding is decided the same way in both
+        ok = (self.support(std, p_sentinel).double() >= self.threshold) & torch.isfinite(std).all(-1)
         if pred is not None:
             ok = ok & torch.isfinite(pred).all(-1)
         current = self.info.get("certificate", False) and self.fingerprint == system_fingerprint(agents, mb, self.description())

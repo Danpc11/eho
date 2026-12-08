@@ -26,7 +26,8 @@ ENS = "#f47230"        # ensemble-vote abstention / ensemble sentinel (the earli
 FT = "#00b894"         # tuned fine-tuning
 PAT = "#4d4d4d"        # the patient's own mean
 POP = "#a6a6a6"        # population mean / unadapted prediction / certificate alone
-CUR = "#8e5cc4"        # Bayesian memory with the curve-only observation model (Extended Data)
+CUR = "#8e5cc4"
+MEM2 = "#8fbdf0"   # lighter memory shade (held-out-measurement sentinel; iAUC in Fig. 5)
 TEXT, META = "#1a1a1a", "#666666"
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
@@ -38,8 +39,8 @@ plt.rcParams.update({
 DOMAINS = [("glucose", "Glucose"), ("bloodcos", "Blood"), ("burgers1d", "Burgers"), ("advdiff1d", "Adv.–diff.")]
 PREDICTORS = [("eho", "Ensemble (EHO)*"), ("eho_no_core", "Ensemble, no core*"), ("fno", "FNO"),
               ("transolver", "Transolver"), ("deeponet", "DeepONet")]
-T975 = {9: 2.262}
-T95_ONE_SIDED = {9: 1.833}   # t(0.95, 9)
+T975 = {4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8: 2.306, 9: 2.262}   # t(0.975, df)
+T95_ONE_SIDED = {4: 2.132, 5: 2.015, 6: 1.943, 7: 1.895, 8: 1.860, 9: 1.833}   # t(0.95, df)
 
 
 def load(pattern):
@@ -209,20 +210,28 @@ def fig2():
     fig = plt.figure(figsize=(FULL, 3.8))
     ax = fig.add_axes([0.20, 0.15, 0.30, 0.74])
     rows = []
+    SENS = json.load(open(os.path.join(ROOT, "results", "confirmatory", "h1_sensitivity.json")))   # analysis/stats.py --h1-sensitivity
+
+    def rel_ci(R, seeds=None):
+        R = [r for r in R if seeds is None or r["seed"] in seeds]
+        mem = [r["bases"][p]["bayes"]["k=2"]["scalars_MAE"] for r in R]
+        ft = [r["bases"][p]["own"]["k=2"]["scalars_MAE"] for r in R]
+        ref = st.mean(ft)
+        d = [(a - b) / ref for a, b in zip(mem, ft)]
+        m = st.mean(d)
+        h = T95_ONE_SIDED[len(d) - 1] * st.stdev(d) / math.sqrt(len(d))   # analysis/stats.py: one-sided 95 %
+        return m, m - h, m + h
+
     for dom, dlab in DOMAINS:
         R = load(f"confirmatory/system_{dom}_s10*.json")
         for p, plab in PREDICTORS:
             if "bayes" not in R[0]["bases"].get(p, {}):
                 continue
-            mem = [r["bases"][p]["bayes"]["k=2"]["scalars_MAE"] for r in R]
-            ft = [r["bases"][p]["own"]["k=2"]["scalars_MAE"] for r in R]
-            ref = st.mean(ft)
-            d = [(a - b) / ref for a, b in zip(mem, ft)]
-            m = st.mean(d)
-            h = T95_ONE_SIDED[len(d) - 1] * st.stdev(d) / math.sqrt(len(d))   # analysis/stats.py: one-sided 95 %
-            rows.append((dlab, plab, m, m - h, m + h))
+            kept = SENS[dom][p]["seeds_kept"]
+            sens = rel_ci(R, set(kept)) if len(kept) < len(R) else None
+            rows.append((dlab, plab, *rel_ci(R), sens))
     y, yt, ytl = 0, [], []
-    for i, (dlab, plab, m, lo, hi) in enumerate(rows):
+    for i, (dlab, plab, m, lo, hi, sens) in enumerate(rows):
         if i == 0 or rows[i - 1][0] != dlab:
             y += 0.3 if i else 0
             yt.append(y)
@@ -232,6 +241,10 @@ def fig2():
         col = MEM if kind != "not established" else POP
         ax.plot([100 * lo, 100 * hi], [y, y], color=col, lw=1.2)
         ax.plot([100 * m], [y], "o", color=col if kind == "better" else "white", mec=col, ms=4, mew=1)
+        if sens is not None:           # post hoc: seeds whose base failed to train excluded
+            ms_, lo_, hi_ = sens
+            ax.plot([100 * lo_, 100 * hi_], [y + 0.38] * 2, color=META, lw=0.8)
+            ax.plot([100 * ms_], [y + 0.38], "D", color="white", mec=META, ms=2.8, mew=0.8)
         yt.append(y)
         ytl.append(plab)
         y += 1
@@ -244,7 +257,8 @@ def fig2():
             lab.set_fontweight("bold")
     ax.tick_params(axis="y", length=0, labelsize=7)
     ax.invert_yaxis()
-    ax.set_xticks([-150, -100, -50, 0])
+    ax.set_xticks([-150, -100, -50, 0, 50])
+    ax.set_xlim(-215, 62)
     ax.set_xlabel("Memory − own adaptation at k = 2\n(% of the reference error; 90% CI)")
     fig.text(0.035, 0.955, "Two measurements adapt 18 of 19 predictor–domain pairs", fontsize=8, va="bottom")
     ax.text(12, -0.9, "margin", fontsize=7, ha="left", va="bottom")
@@ -252,18 +266,19 @@ def fig2():
     ax.plot([], [], "o", color=MEM, ms=4, label="better")
     ax.plot([], [], "o", color="white", mec=MEM, ms=4, label="non-inferior")
     ax.plot([], [], "o", color="white", mec=POP, ms=4, label="not established")
+    ax.plot([], [], "D", color="white", mec=META, ms=2.8, label="failed-base seeds\nexcluded (post hoc)")
     ax.legend(loc="lower left", bbox_to_anchor=(0.0, 0.0), handletextpad=0.2, fontsize=7)
     fig.text(0.008, 0.955, "a", fontsize=9, fontweight="bold", va="bottom", ha="left")
     # b: error vs k with the ensemble base, one small panel per domain
     gs = fig.add_gridspec(2, 2, left=0.64, right=0.99, bottom=0.15, top=0.78, wspace=0.45, hspace=0.70)
     for j, (dom, dlab) in enumerate(DOMAINS):
         a = fig.add_subplot(gs[j // 2, j % 2])
-        R = load(f"confirmatory/system_{dom}_s10*.json")
+        R = [r for r in load(f"confirmatory/system_{dom}_s10*.json") if r["seed"] in SENS[dom]["transolver"]["seeds_kept"]]
         base = st.mean([r["bases"]["transolver"]["bayes"]["k=0"]["scalars_MAE"] for r in R])
         for key, col, lab in (("bayes", MEM, "Memory"), ("own", FT, "Fine-tuning")):
             ys = [100 * st.mean([r["bases"]["transolver"][key][f"k={k}"]["scalars_MAE"] for r in R]) / base for k in (0, 2, 5)]
             a.plot([0, 2, 5], ys, "o-", color=col, ms=3, lw=1.3, label=lab)
-        a.set_title(dlab, fontsize=8)
+        a.set_title(dlab if len(R) == 10 else f"{dlab} ({len(R)} seeds)", fontsize=8)
         a.set_xticks([0, 2, 5])
         a.set_ylim(0, 110)
         a.set_yticks([0, 50, 100])
@@ -277,6 +292,7 @@ def fig2():
     fig.text(0.61, 0.955, "Transolver base (all bases: Extended Data Fig. 1)", fontsize=8, va="bottom")
     save(fig, "fig2")
     return [(r[0], r[1], round(100 * r[4], 1)) for r in rows]
+
 
 
 # --------------------------------------------------------------------------------------- Figure 3
@@ -326,7 +342,7 @@ def fig3():
             cv = [r["decisions"]["memory"]["per_population"]["known"]["coverage"] for r in R]
             c.scatter(fw, cv, s=11, marker=mk, color=MEM if conf else "white", edgecolor=MEM, lw=0.7, alpha=0.85)
     c.axvline(0.10, color=TEXT, lw=0.7, ls="--")
-    c.set_xlabel("Base failure rate (no abstention)")
+    c.set_xlabel("Failure rate of the adapted prediction\n(no abstention)")
     c.set_ylabel("Certified coverage")
     c.set_title("Certifiable only if the base\nrarely misses the tolerance")
     for mk, lab, filled in (("o", "Ensemble (confirm.)", True), ("s", "FNO (explor.)", False),
@@ -363,10 +379,14 @@ def fig4():
     x, ticks, tl = 0, [], []
     for dom, dlab in DOMAINS:
         R = load(f"confirmatory/twin_bayes_{dom}_s10*.json")
+        RC = load(f"confirmatory/composite_{dom}_s10*.json")
         x0 = x
         for p, plab in pops:
-            for off, key, col in ((-0.16, "bayes_sentinel", MEM), (0.16, "sentinel_v08", ENS)):
-                m, lo, hi = ci95([r["C_alarm_rate"][key][p] for r in R])
+            series = ((-0.24, [r["decisions"]["composite"]["per_population"][p]["sentinel_alarm"] for r in RC], MEM),
+                      (0.0, [r["C_alarm_rate"]["bayes_sentinel"][p] for r in R], MEM2),
+                      (0.24, [r["C_alarm_rate"]["sentinel_v08"][p] for r in R], ENS))
+            for off, vals, col in series:
+                m, lo, hi = ci95(vals)
                 b.plot([x + off] * 2, [max(lo, 0), min(hi, 1)], color=col, lw=1.0)
                 b.plot([x + off], [m], "o", ms=3.8, mew=1, color=col if p != "known" else "white", mec=col)
             ticks.append(x)
@@ -375,21 +395,22 @@ def fig4():
         b.text((x0 + x - 1) / 2, -0.15, dlab, ha="center", va="top", fontsize=8,
                transform=b.get_xaxis_transform())
         if dom != DOMAINS[-1][0]:
-            b.axvline(x - 0.2, color="#dddddd", lw=0.5)
+            b.axvline(x - 0.2, ymax=0.81, color="#dddddd", lw=0.5)
         x += 0.6
     b.axhline(0.10, color=TEXT, lw=0.7, ls="--")
     b.text(x - 0.55, 0.115, "α", fontsize=7, ha="right", va="bottom")
     b.set_xticks(ticks)
     b.set_xticklabels(tl)
     b.set_xlim(-0.5, x - 0.5)
-    b.set_ylim(-0.02, 1.32)
+    b.set_ylim(-0.02, 1.30)
     b.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
     b.set_ylabel("Alarm rate")
-    b.set_title("Hidden shift: caught in blood, mostly missed in glucose")
-    b.plot([], [], "o", ms=3.8, color=MEM, label="Bayesian sentinel")
-    b.plot([], [], "o", ms=3.8, color=ENS, label="Ensemble sentinel")
-    b.plot([], [], "o", ms=3.8, color="white", mec=META, label="open: known patients (false alarms)")
-    b.legend(loc="upper left", ncol=3, bbox_to_anchor=(0.0, 1.02), handletextpad=0.2, columnspacing=1.0)
+    b.set_title("Sentinels: false alarms near α; detection varies by domain")
+    b.plot([], [], "o", ms=3.8, color=MEM, label="context sentinel (used by the rule)")
+    b.plot([], [], "o", ms=3.8, color=MEM2, label="held-out-measurement sentinel")
+    b.plot([], [], "o", ms=3.8, color=ENS, label="ensemble sentinel")
+    b.plot([], [], "o", ms=3.8, color="white", mec=META, label="open: false alarms")
+    b.legend(loc="upper left", ncol=2, bbox_to_anchor=(0.0, 1.03), handletextpad=0.2, columnspacing=1.0)
     letter(b, "b", dx=-0.1)
     fig.tight_layout(w_pad=2.5)
     save(fig, "fig4")

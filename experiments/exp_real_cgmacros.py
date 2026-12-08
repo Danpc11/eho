@@ -12,8 +12,11 @@ A. Adaptation (H1 on real patients). 5-fold cross-validation BY PARTICIPANT: the
      patient mean           mean of the patient's own k context meals (what a clinician would do by hand)
      base predictor         the trained operator, without the patient's meals
      residual offset        base + mean residual of the k context meals (v0.12.2)
-     tuned fine-tuning      gradient steps on the k meals (grid chosen on training participants with the
-                            same chronological protocol)
+     tuned fine-tuning      gradient steps on the k meals; v0.12.3: grid (0-100 steps, 3 learning rates) chosen
+                            on training participants HELD OUT from an auxiliary base trained on the others
+                            (nested), with the same chronological protocol (before: chosen on participants the
+                            base had been trained on, and without the 0-step option)
+     last meal              v0.12.3: the most recent context meal (model-free baseline)
      Bayesian memory        low-rank memory, closed form, with its 95 % interval (coverage per output);
                             also with the "curve" observation model (v0.12.2, no double counting)
    Theory check (v0.12.2, docs/THEORY.md §2.5): for every pair of the first 5 meals as k = 2 context, the
@@ -44,11 +47,12 @@ from eho.bayes_memory import fit_bayes_field_memory, predict_bayes_fields, base_
 from eho.model import sample_losses
 from eho import to_device
 
-SRC = os.environ.get("EHO_CGMACROS", "/scratch/home/dperez/GPIB/T2D/data/derived/cgmacros")
+SRC = os.environ.get("EHO_CGMACROS")      # folder written by scripts/prepare_cgmacros.py (outside the repo)
 BASES = os.environ.get("EHO_BASES", "fno,mlp_per_point").split(",")
 KS = (0, 2, 5)
 FOLDS = 5
-GRID = [dict(steps=st, lr=lr) for st in (10, 30) for lr in (1e-3, 3e-3)]
+# v0.12.3: wider grid that includes "do not adapt" (0 steps) and longer runs (review: the 2x2 grid sat at its edge)
+GRID = [dict(steps=0, lr=0.0)] + [dict(steps=st, lr=lr) for st in (10, 30, 100) for lr in (3e-4, 1e-3, 3e-3)]
 Q0 = 5                     # v0.12.2: queries = meals from index 5 on (time order), common to every k and method
 TOL = torch.tensor([1.23, 1.00])   # preregistered glucose tolerances (2-h glucose, iAUC): only to weight the grid
 OBSERVATIONS = tuple(os.environ.get("EHO_OBSERVATIONS", "independent,curve").split(","))
@@ -57,6 +61,8 @@ if os.environ.get("EHO_THREADS"):
 
 
 def load_all():
+    if not SRC:
+        sys.exit("Set EHO_CGMACROS to the folder written by scripts/prepare_cgmacros.py (see README, Real data).")
     parts = []
     for g, reg in enumerate(("healthy", "prediabetes", "t2d")):
         d = torch.load(f"{SRC}/cgmacros_{reg}.pt", weights_only=True)
@@ -142,10 +148,14 @@ def adaptation(ds, dom, base, epochs, seed):
     acc = {}                                                      # method -> k -> per-meal errors
     design = []                                                   # Δ(x*, C) vs realized gain (k = 2 pairs)
     hyper = {}
+    current = [None]
+
+    per_participant = {}                                          # (method, k) -> participant -> mean 2-h error
 
     def add(method, k, es, ef, cov=None):
         a = acc.setdefault(method, {}).setdefault(k, {"s": [], "f": [], "cov": []})
         a["s"].append(es); a["f"].append(ef)
+        per_participant.setdefault(f"{method}|k={k}", {})[int(current[0])] = float(es[:, 0].mean())
         if cov is not None:
             a["cov"].append(cov)
 
@@ -153,15 +163,21 @@ def adaptation(ds, dom, base, epochs, seed):
         train_eps = eps[~torch.isin(eps, test_eps)]
         tr_all = by_episodes(ds, train_eps)
         ntr = train_eps.numel()
-        va_t = by_episodes(ds, train_eps[: max(4, ntr // 5)])       # for the fine-tuning grid (training people)
+        # v0.12.3: nested choice of the fine-tuning grid. An auxiliary base is trained on the training participants
+        # minus an inner validation set; the grid is chosen on that inner set (people the auxiliary base never saw)
+        # and then applied to the base trained on all training participants. The test participants are not used.
+        inner = train_eps[: max(4, ntr // 5)]
+        va_t = by_episodes(ds, inner)
+        m_aux = train_base(base, dom, by_episodes(ds, train_eps[max(4, ntr // 5):]), epochs, seed + i + 1000)
         te = by_episodes(ds, test_eps)
         m = train_base(base, dom, tr_all, epochs, seed + i)
         mbs = {obs: fit_bayes_field_memory([m], tr_all, r=4, steps=400, seed=seed + i, observation=obs)
                for obs in OBSERVATIONS}
         pop_s, pop_f = tr_all["scalars"].mean(0), tr_all["fields"].mean(0)
-        best = {k: choose_finetune(m, va_t, k) for k in KS if k}
+        best = {k: choose_finetune(m_aux, va_t, k) for k in KS if k}
         hyper[f"fold{i}"] = {f"k={k}": h for k, h in best.items()}
         for e in te["episode"].unique():
+            current[0] = int(e)
             ix = chrono(te, e)
             if ix.numel() <= Q0:                 # v0.12.2: no query meal left after the first Q0 (none in CGMacros)
                 continue
@@ -196,6 +212,8 @@ def adaptation(ds, dom, base, epochs, seed):
                 if k:
                     es, ef = errors(c["scalars"].mean(0).expand(n, -1), c["fields"].mean(0).expand(n, -1, -1), q)
                     add("patient_mean", k, es, ef)
+                    es, ef = errors(c["scalars"][-1].expand(n, -1), c["fields"][-1].expand(n, -1, -1), q)
+                    add("last_meal", k, es, ef)
                     with torch.no_grad():                          # base + mean residual of the k context meals
                         oc = m(c)
                     off_s = (c["scalars"] - oc["scalars"]).mean(0)
@@ -235,7 +253,27 @@ def adaptation(ds, dom, base, epochs, seed):
                 C = torch.cat(a["cov"])
                 row["coverage_95_2h"], row["coverage_95_iAUC"] = float(C[:, 0].mean()), float(C[:, 1].mean())
             out[method][f"k={k}"] = row
-    return out, design, hyper
+    return out, design, hyper, per_participant
+
+
+def paired_participants(pp, ref="bayesian_memory", B=5000, seed=0):
+    """v0.12.3: paired comparison over PARTICIPANTS (not seeds) of the 2-h glucose error: for each comparator and k,
+    mean difference (comparator − memory, positive = memory better), percentile bootstrap 95 % CI over the
+    participants and the number of participants for whom the memory is better. Aggregates only."""
+    g = torch.Generator().manual_seed(seed)
+    out = {}
+    for key, vals in pp.items():
+        method, k = key.split("|")
+        if method == ref or f"{ref}|{k}" not in pp or k == "k=0" and method != "base":
+            continue
+        mem = pp[f"{ref}|{k}"]
+        ids = sorted(set(vals) & set(mem))
+        d = torch.tensor([vals[i] - mem[i] for i in ids], dtype=torch.float64)
+        bs = d[torch.randint(0, d.numel(), (B, d.numel()), generator=g)].mean(1)
+        out[f"{method}|{k}"] = {"n_participants": d.numel(), "mean_difference": float(d.mean()),
+                                "ci95": [float(bs.quantile(0.025)), float(bs.quantile(0.975))],
+                                "memory_better": int((d > 0).sum())}
+    return out
 
 
 def design_summary(design):
@@ -302,8 +340,13 @@ def main():
     res = {"data": "CGMacros 1.0.0 (exploratory)", "seed": seed, "epochs": epochs,
            "participants": int(ds["episode"].unique().numel()), "meals": int(ds["episode"].numel()), "bases": {}}
     for base in BASES:
-        ad, design, hyper = adaptation(ds, dom, base, epochs, seed)
+        ad, design, hyper, pp = adaptation(ds, dom, base, epochs, seed)
+        # per-participant errors stay OUTSIDE the repository (derived real data, PhysioNet terms): runs/ is ignored
+        ppdir = os.path.join(os.path.dirname(RES), "runs", "cgmacros_participants")
+        os.makedirs(ppdir, exist_ok=True)
+        json.dump(pp, open(os.path.join(ppdir, f"{base}_s{seed}.json"), "w"))
         res["bases"][base] = {"adaptation": ad, "design_check": design_summary(design),
+                              "paired_over_participants": paired_participants(pp),
                               "finetune_hyperparameters": hyper,
                               "out_of_distribution": out_of_distribution(ds, dom, base, epochs, seed)}
         print(base, json.dumps({mth: {k: round(v.get("scalars_MAE", float("nan")), 3) for k, v in row.items()}
@@ -311,8 +354,9 @@ def main():
               res["bases"][base]["out_of_distribution"]["auroc_t2d_vs_known"], flush=True)
     res["seconds"] = round(time.time() - t0, 1)
     res["provenance"] = provenance()
-    # v0.12.2: new name, the v0.12.1 files (random context, mixed weighting) stay as they were
-    json.dump(res, open(f"{RES}/real_cgmacros_v0122_s{seed}.json", "w"), ensure_ascii=False, indent=1)
+    # v0.12.3: new name (nested fine-tuning grid, last-meal baseline, paired comparison over participants);
+    # the v0.12.2 files stay as they were
+    json.dump(res, open(f"{RES}/real_cgmacros_v0123_s{seed}.json", "w"), ensure_ascii=False, indent=1)
     print("done", res["seconds"], "s")
 
 

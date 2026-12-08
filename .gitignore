@@ -18,3 +18,9 @@ modelos/
 results/logs/
 /runs/
 corridas/
+# derived real data must never be committed (PhysioNet terms)
+*.pt
+*.npz
+*.csv
+*.parquet
+cgmacros*/
