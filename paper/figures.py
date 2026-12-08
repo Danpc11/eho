@@ -26,6 +26,7 @@ ENS = "#f47230"        # ensemble-vote abstention / ensemble sentinel (the earli
 FT = "#00b894"         # tuned fine-tuning
 PAT = "#4d4d4d"        # the patient's own mean
 POP = "#a6a6a6"        # population mean / unadapted prediction / certificate alone
+CUR = "#8e5cc4"        # Bayesian memory with the curve-only observation model (Extended Data)
 TEXT, META = "#1a1a1a", "#666666"
 plt.rcParams.update({
     "font.family": "DejaVu Sans", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
@@ -85,59 +86,116 @@ def arrow(ax, a, b, color=META):
 
 
 def fig1():
+    import numpy as np
+    from matplotlib.patches import Ellipse
     E = load("example_patient_s3*.json")[0]
-    fig = plt.figure(figsize=(FULL, 4.4))
-    ax = fig.add_axes([0.0, 0.50, 1.0, 0.50])
-    ax.set_xlim(0, 1)
-    ax.set_ylim(-0.04, 1.0)
-    ax.axis("off")
-    letter(ax, "a", dx=0.012, dy=0.92)
-    box(ax, 0.02, 0.56, 0.17, 0.30, "Trained surrogate\n(any predictor, frozen)\n" + r"$\mu(x)$" + ", features", POP)
-    box(ax, 0.02, 0.10, 0.17, 0.30, "Two measurements\nof the patient\n" + r"$(x_1, y_1), (x_2, y_2)$", PAT)
-    box(ax, 0.25, 0.20, 0.23, 0.56, "Bayesian memory\n" + r"$y=\mu(x)+J(x)\,z+\varepsilon$" +
-        "\nclosed-form posterior over\nthe patient state " + r"$z$" + " (no retraining)\n\n" +
-        "personalized prediction\n" + r"$\hat y(x^*) \pm s(x^*)$", MEM, fill="#eaf2fc")
-    arrow(ax, (0.19, 0.71), (0.25, 0.62))
-    arrow(ax, (0.19, 0.25), (0.25, 0.34))
-    box(ax, 0.54, 0.56, 0.21, 0.32, "Certificate (Learn-then-Test)\nis " + r"$s/t$" + " small enough?\n" +
-        "risk among accepted " + r"$\leq \alpha$", MEM)
-    box(ax, 0.54, 0.08, 0.21, 0.32, "Context sentinel\nare the two measurements\nconsistent with each other?", MEM)
-    arrow(ax, (0.48, 0.62), (0.54, 0.70))
-    arrow(ax, (0.48, 0.34), (0.54, 0.26))
-    box(ax, 0.82, 0.70, 0.16, 0.22, "Abstain", POP)
-    box(ax, 0.82, 0.38, 0.16, 0.22, "Use the prediction\n(only if both say yes)", MEM, fill="#eaf2fc")
-    box(ax, 0.82, 0.04, 0.16, 0.22, "Flag: unlike the\ntraining population", ENS)
-    arrow(ax, (0.75, 0.78), (0.82, 0.81))
-    arrow(ax, (0.75, 0.64), (0.82, 0.53))
-    arrow(ax, (0.75, 0.32), (0.82, 0.45))
-    arrow(ax, (0.75, 0.16), (0.82, 0.15))
-    for (x, y, t) in ((0.785, 0.85, "no"), (0.772, 0.545, "yes"), (0.772, 0.43, "yes"), (0.785, 0.10, "no")):
-        ax.text(x, y, t, fontsize=7, color=META, ha="center", va="center")
-
-    # b: one simulated T2D patient, chosen by a rule fixed before looking at the curves:
-    # the T2D patient with the median gain in 2-h glucose error
     gain = lambda p: abs(p["base_scalars"][0] - p["observed_scalars"][0]) - abs(p["memory_scalars"][0] - p["observed_scalars"][0])
     T = sorted((p for p in E["patients"] if p["regime"] == "t2d"), key=gain)
-    P = T[len(T) // 2]
+    P = T[len(T) // 2]          # rule fixed before looking: the T2D patient with the median 2-h gain
+    fig = plt.figure(figsize=(FULL, 5.0))
+
+    # a: the latent state before and after two meals (95 % regions, projected on the two most informed directions)
+    ax = fig.add_axes([0.035, 0.57, 0.20, 0.36])
+    S = np.array(P["posterior_cov"])
+    w, V = np.linalg.eigh(S)
+    U = V[:, [-1, -2]]                             # the two directions that stay most uncertain after the meals
+    wl = w[[-1, -2]]
+    m2 = U.T @ np.array(P["posterior_mean"])
+    c95 = math.sqrt(5.991)
+    ax.add_patch(Ellipse((0, 0), 2 * c95, 2 * c95, fc="#f2f2f2", ec=POP, lw=1.0, ls="--"))
+    ax.add_patch(Ellipse(tuple(m2), 2 * c95 * math.sqrt(wl[0]), 2 * c95 * math.sqrt(wl[1]), fc=MEM, ec=MEM, lw=0.6))
+    ax.plot([0], [0], "+", color=POP, ms=6, mew=1)
+    ax.text(0, -c95 - 0.35, "population (prior)", ha="center", va="top", fontsize=7, color=META)
+    lim = c95 + 1.1
+    ax.set_xlim(-lim, lim)
+    ax.set_ylim(-lim, lim)
+    ax.set_aspect("equal")
+    # zoom on the posterior, ×10
+    half = 0.42
+    ins = ax.inset_axes([0.60, 0.60, 0.38, 0.38])
+    ins.add_patch(Ellipse(tuple(m2), 2 * c95 * math.sqrt(wl[0]), 2 * c95 * math.sqrt(wl[1]), fc="#d6e6fa", ec=MEM, lw=1.1))
+    ins.plot([m2[0]], [m2[1]], "o", color=MEM, ms=2)
+    ins.set_xlim(m2[0] - half, m2[0] + half)
+    ins.set_ylim(m2[1] - half, m2[1] + half)
+    ins.set_aspect("equal")
+    ins.set_xticks([])
+    ins.set_yticks([])
+    for sp in ins.spines.values():
+        sp.set_visible(True)
+        sp.set_color(MEM)
+        sp.set_linewidth(0.6)
+    ax.indicate_inset_zoom(ins, edgecolor=MEM, lw=0.5, alpha=0.8)
+    ax.text(0.02, 0.99, "after two\nmeals (inset,\n×%d)" % round(lim / half * 0.38), transform=ax.transAxes, fontsize=7,
+            color=MEM, va="top", ha="left", linespacing=1.1)
+    ax.set_xticks([-2, 0, 2])
+    ax.set_yticks([-2, 0, 2])
+    ax.set_xlabel("patient state $z$, direction 1")
+    ax.set_ylabel("direction 2")
+    ax.set_title("Two meals locate the patient")
+    letter(ax, "a", dx=-0.12, dy=1.03)
+
+    # b: the decision flow
+    fx = fig.add_axes([0.29, 0.56, 0.71, 0.40])
+    fx.set_xlim(-0.015, 1.015)
+    fx.set_ylim(0, 1)
+    fx.axis("off")
+    box(fx, -0.005, 0.30, 0.215, 0.40, "Frozen predictor " + r"$\mu(x)$" + "\n+ two measurements\nof the patient", PAT)
+    box(fx, 0.25, 0.22, 0.24, 0.56, "Bayesian memory\n" + r"$y=\mu(x)+J(x)\,z+\varepsilon$" +
+        "\nclosed-form posterior\n" + r"$(m,\ \Sigma)$" + " over " + r"$z$" + "\n\nprediction " + r"$\hat y(x^*)\pm s(x^*)$",
+        MEM, fill="#eaf2fc")
+    box(fx, 0.55, 0.58, 0.22, 0.34, "Certificate\n(Learn-then-Test)\n" + r"$s/t$" + " below " + r"$\hat\lambda$" + "?", MEM)
+    box(fx, 0.55, 0.08, 0.22, 0.34, "Context sentinel\nare the two meals\nconsistent?", MEM)
+    box(fx, 0.83, 0.70, 0.17, 0.24, "Abstain", POP)
+    box(fx, 0.83, 0.38, 0.17, 0.24, "Use it\n(both say yes)", MEM, fill="#eaf2fc")
+    box(fx, 0.83, 0.06, 0.17, 0.24, "Flag: unlike\ntraining patients", ENS)
+    arrow(fx, (0.21, 0.50), (0.25, 0.50))
+    arrow(fx, (0.49, 0.62), (0.55, 0.72))
+    arrow(fx, (0.49, 0.38), (0.55, 0.28))
+    arrow(fx, (0.77, 0.82), (0.83, 0.82))
+    arrow(fx, (0.77, 0.66), (0.83, 0.54))
+    arrow(fx, (0.77, 0.34), (0.83, 0.46))
+    arrow(fx, (0.77, 0.18), (0.83, 0.18))
+    for (x, y, t) in ((0.80, 0.86, "no"), (0.785, 0.555, "yes"), (0.785, 0.445, "yes"), (0.80, 0.14, "no")):
+        fx.text(x, y, t, fontsize=7, color=META, ha="center", va="center")
+    fx.text(-0.015, 0.93, "b", fontsize=9, fontweight="bold", va="bottom", ha="left")
+
+    # c: context meals (left) and the prediction of a new meal (right)
     n = len(P["observed_field"])
     t = [240 * i / (n - 1) for i in range(n)]
-    axb = fig.add_axes([0.08, 0.08, 0.62, 0.34])
-    for j, c in enumerate(P["context_fields"]):
-        axb.plot(t, c, color=PAT, lw=0.8, alpha=0.6, ls=":", label="Two context meals" if j == 0 else None)
-    axb.plot(t, P["base_field"], color=POP, lw=1.4, ls="--", label="Population prediction")
+    cx = fig.add_axes([0.075, 0.08, 0.17, 0.36])
+    for c in P["context_fields"]:
+        cx.plot(t, c, color=PAT, lw=1.0)
+    cx.set_xticks([0, 120, 240])
+    cx.set_xlabel("Time (min)")
+    cx.set_ylabel("Glucose (mmol/L)")
+    cx.set_title("Two earlier meals")
+    letter(cx, "c", dx=-0.32, dy=1.03)
+    px = fig.add_axes([0.30, 0.08, 0.69, 0.36], sharey=cx)
+    if P.get("prior_field_std"):
+        lo = [m - 1.96 * s for m, s in zip(P["base_field"], P["prior_field_std"])]
+        hi = [m + 1.96 * s for m, s in zip(P["base_field"], P["prior_field_std"])]
+        px.fill_between(t, lo, hi, color=POP, alpha=0.18, lw=0)
+    px.plot(t, P["base_field"], color=POP, lw=1.3, ls="--")
     lo = [m - 1.96 * s for m, s in zip(P["memory_field"], P["memory_field_std"])]
     hi = [m + 1.96 * s for m, s in zip(P["memory_field"], P["memory_field_std"])]
-    axb.fill_between(t, lo, hi, color=MEM, alpha=0.15, lw=0, label="Memory, 95% band")
-    axb.plot(t, P["memory_field"], color=MEM, lw=1.6, label="Memory after two meals")
-    axb.plot(t, P["observed_field"], color=TEXT, lw=1.0, label="Observed (new meal)")
-    axb.axvline(120, color=META, lw=0.5, alpha=0.6)
-    axb.set_xlabel("Time after the meal (min)")
-    axb.set_ylabel("Glucose (mmol/L)")
-    axb.set_xticks([0, 60, 120, 180, 240])
-    axb.margins(x=0.01)
-    axb.set_title("Two meals move the prediction toward a new patient's response (simulated, T2D)")
-    axb.legend(loc="upper left", bbox_to_anchor=(1.02, 1.0))
-    letter(axb, "b", dx=-0.08)
+    px.fill_between(t, lo, hi, color=MEM, alpha=0.22, lw=0)
+    px.plot(t, P["memory_field"], color=MEM, lw=1.7)
+    px.plot(t, P["observed_field"], color=TEXT, lw=1.0)
+    px.axvline(120, color=META, lw=0.5, alpha=0.6)
+    from matplotlib.patches import Patch
+    from matplotlib.lines import Line2D
+    px.legend(handles=[Line2D([], [], color=TEXT, lw=1.0, label="observed"),
+                       Line2D([], [], color=MEM, lw=1.7, label="memory after two meals"),
+                       Line2D([], [], color=POP, lw=1.3, ls="--", label="population prediction"),
+                       Patch(color=MEM, alpha=0.3, label="95% band, memory"),
+                       Patch(color=POP, alpha=0.25, label="95% band, population")],
+              loc="upper left", ncol=2, handlelength=1.5, columnspacing=0.8, labelspacing=0.3)
+    px.set_xticks([0, 60, 120, 180, 240])
+    px.set_xlim(0, 240)
+    px.set_xlabel("Time after a new meal (min)")
+    px.tick_params(labelleft=False)
+    px.set_title("New meal: the band narrows around the patient")
+
     save(fig, "fig1")
     return {"accepted": P["accepted"], "obs": P["observed_scalars"][0], "base": P["base_scalars"][0],
             "memory": P["memory_scalars"][0], "sd": P["memory_scalars_std"][0]}
@@ -216,7 +274,7 @@ def fig2():
         if j == 0:
             a.legend(loc="lower left", bbox_to_anchor=(-0.1, 1.22), ncol=2, handlelength=1.5)
     fig.text(0.585, 0.955, "b", fontsize=9, fontweight="bold", va="bottom", ha="left")
-    fig.text(0.61, 0.955, "Transolver base: error relative to unadapted", fontsize=8, va="bottom")
+    fig.text(0.61, 0.955, "Transolver base (all bases: Extended Data Fig. 1)", fontsize=8, va="bottom")
     save(fig, "fig2")
     return [(r[0], r[1], round(100 * r[4], 1)) for r in rows]
 
@@ -284,7 +342,6 @@ def fig3():
 
 # --------------------------------------------------------------------------------------- Figure 4
 def fig4():
-    from matplotlib.patches import Patch
     fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.8), gridspec_kw={"width_ratios": [1, 2.4]})
     for i, (dom, dlab) in enumerate(DOMAINS[:2]):
         R = load(f"confirmatory/composite_{dom}_s10*.json")
@@ -308,25 +365,31 @@ def fig4():
         R = load(f"confirmatory/twin_bayes_{dom}_s10*.json")
         x0 = x
         for p, plab in pops:
-            for off, key, col in ((-0.15, "bayes_sentinel", MEM), (0.15, "sentinel_v08", ENS)):
-                v = st.mean([r["C_alarm_rate"][key][p] for r in R])
-                b.bar(x + off, v, width=0.28, color=col if p != "known" else "white", edgecolor=col, lw=0.8)
+            for off, key, col in ((-0.16, "bayes_sentinel", MEM), (0.16, "sentinel_v08", ENS)):
+                m, lo, hi = ci95([r["C_alarm_rate"][key][p] for r in R])
+                b.plot([x + off] * 2, [max(lo, 0), min(hi, 1)], color=col, lw=1.0)
+                b.plot([x + off], [m], "o", ms=3.8, mew=1, color=col if p != "known" else "white", mec=col)
             ticks.append(x)
             tl.append(plab)
             x += 1
-        b.text((x0 + x - 1) / 2, -0.25, dlab, ha="center", va="top", fontsize=8,
+        b.text((x0 + x - 1) / 2, -0.15, dlab, ha="center", va="top", fontsize=8,
                transform=b.get_xaxis_transform())
+        if dom != DOMAINS[-1][0]:
+            b.axvline(x - 0.2, color="#dddddd", lw=0.5)
         x += 0.6
     b.axhline(0.10, color=TEXT, lw=0.7, ls="--")
+    b.text(x - 0.55, 0.115, "α", fontsize=7, ha="right", va="bottom")
     b.set_xticks(ticks)
     b.set_xticklabels(tl)
-    b.set_ylim(0, 1.3)
+    b.set_xlim(-0.5, x - 0.5)
+    b.set_ylim(-0.02, 1.32)
     b.set_yticks([0, 0.25, 0.5, 0.75, 1.0])
-    b.set_ylabel("Alarm rate (α = 0.10)")
-    b.set_title("Sentinel: hidden shift caught in blood, missed in glucose")
-    b.legend(handles=[Patch(color=MEM, label="Bayesian sentinel"), Patch(color=ENS, label="Ensemble sentinel"),
-                      Patch(facecolor="white", edgecolor=META, label="Known patients (false alarms)")],
-             loc="upper left", ncol=3, bbox_to_anchor=(0.0, 1.02), handlelength=1.2, columnspacing=1.0)
+    b.set_ylabel("Alarm rate")
+    b.set_title("Hidden shift: caught in blood, mostly missed in glucose")
+    b.plot([], [], "o", ms=3.8, color=MEM, label="Bayesian sentinel")
+    b.plot([], [], "o", ms=3.8, color=ENS, label="Ensemble sentinel")
+    b.plot([], [], "o", ms=3.8, color="white", mec=META, label="open: known patients (false alarms)")
+    b.legend(loc="upper left", ncol=3, bbox_to_anchor=(0.0, 1.02), handletextpad=0.2, columnspacing=1.0)
     letter(b, "b", dx=-0.1)
     fig.tight_layout(w_pad=2.5)
     save(fig, "fig4")
@@ -336,13 +399,14 @@ def fig4():
 def fig5():
     # v0.12.2: chronological protocol (context = first k meals, queries = meals 6 onwards, same for every method)
     R = load("real_cgmacros_v0122_s*.json")
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(FULL, 3.1), gridspec_kw={"width_ratios": [1.35, 1.25, 0.9]})
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(FULL, 2.75), gridspec_kw={"width_ratios": [1.35, 1.25, 0.9]})
     A = [r["bases"]["fno"]["adaptation"] for r in R]
     get = lambda m, k: [x[m][f"k={k}"]["MAE_2h_glucose"] for x in A if f"k={k}" in x[m]]
     series = [("Population mean", POP, "--", (0, 2, 5), "population_mean"), ("Fine-tuning", FT, "-", (2, 5), "tuned_finetune"),
               ("Patient's own mean", PAT, "-", (2, 5), "patient_mean"),
               ("Offset (base + mean residual)", PAT, ":", (2, 5), "residual_offset"),
               ("Bayesian memory", MEM, "-", (0, 2, 5), "bayesian_memory")]
+    fig.set_size_inches(FULL, 2.8)
     for lab, col, ls, ks, m in series:
         d = {k: get(m, k) for k in ks}
         a.plot(ks, [st.mean(d[k]) for k in ks], ls=ls, marker="o", ms=3.5, color=col, label=lab,
@@ -354,47 +418,188 @@ def fig5():
     a.set_ylabel("2-h glucose error (mmol/L)")
     a.set_title("Memory is best with two meals")
     a.set_ylim(1.35, 3.4)
-    a.legend(loc="upper center", ncol=2, fontsize=7, handlelength=1.8, columnspacing=0.8,
-             bbox_to_anchor=(0.5, -0.27))
-    letter(a, "a", dx=-0.2)
+    a.set_yticks([1.5, 2.0, 2.5, 3.0])
+    h, l = a.get_legend_handles_labels()
+    fig.legend(h, l, loc="lower left", ncol=5, fontsize=7, handlelength=1.8, columnspacing=1.2,
+               handletextpad=0.4, bbox_to_anchor=(0.02, -0.01))
+    letter(a, "a", dx=-0.27)
     refs = (("patient_mean", PAT, "own mean"), ("residual_offset", PAT, "offset"), ("tuned_finetune", FT, "fine-tuning"))
-    ticks, labels = [], []
-    for i, (base, blab) in enumerate((("fno", "FNO"), ("mlp_per_point", "MLP"))):
+    for i, (base, mk) in enumerate((("fno", "o"), ("mlp_per_point", "s"))):
         Ab = [r["bases"][base]["adaptation"] for r in R]
         for j, (ref, col, tl) in enumerate(refs):
-            x0 = 3.6 * i + j
-            strip(b, x0, [x["bayesian_memory"]["k=2"]["MAE_2h_glucose"] - x[ref]["k=2"]["MAE_2h_glucose"]
-                          for x in Ab], col, w=0.12)
-            ticks.append(x0); labels.append(tl)
-        b.text(3.6 * i + 1, -0.42, f"{blab} base", ha="center", va="top", fontsize=8,
-               transform=b.get_xaxis_transform())
+            v = [x["bayesian_memory"]["k=2"]["MAE_2h_glucose"] - x[ref]["k=2"]["MAE_2h_glucose"] for x in Ab]
+            x0 = j + (-0.18 if i == 0 else 0.18)
+            b.scatter([x0 + d for d in jitter(len(v), 0.08)], v, s=8, marker=mk, color=col if i == 0 else "white",
+                      edgecolor=col, lw=0.6, alpha=0.8)
+            b.plot([x0 - 0.1, x0 + 0.1], [st.median(v)] * 2, color=col, lw=1.8)
+    ticks, labels = [0, 1, 2], [r[2] for r in refs]
     b.axhline(0, color=META, lw=0.6)
     b.set_xticks(ticks)
-    b.set_xticklabels(labels, fontsize=7, rotation=40, ha="right", rotation_mode="anchor")
+    b.set_xticklabels(labels, fontsize=7)
+    b.set_xlim(-0.5, 2.5)
+    b.set_yticks([0, -0.5, -1.0, -1.5, -2.0])
+    b.scatter([], [], s=8, marker="o", color=META, label="FNO base")
+    b.scatter([], [], s=8, marker="s", color="white", edgecolor=META, label="MLP base")
+    b.legend(loc="lower left", fontsize=7, handletextpad=0.2)
     b.set_ylabel("Memory − comparator\n(2-h glucose error, mmol/L)")
     b.set_title("Better in 10 of 10 seeds (k = 2)")
     letter(b, "b", dx=-0.36)
-    for base, mk, blab in (("fno", "o", "FNO"), ("mlp_per_point", "s", "MLP")):
+    OUT2 = {"coverage_95_2h": (MEM, "2-h glucose"), "coverage_95_iAUC": ("#8fbdf0", "iAUC")}
+    for base, mk in (("fno", "o"), ("mlp_per_point", "s")):
         Ab = [r["bases"][base]["adaptation"] for r in R]
-        for key, ls, olab in (("coverage_95_2h", "-", "2-h glucose"), ("coverage_95_iAUC", ":", "iAUC")):
+        for key, (col, olab) in OUT2.items():
             cv = [100 * st.mean([x["bayesian_memory"][f"k={k}"][key] for x in Ab]) for k in (0, 2, 5)]
-            c.plot([0, 2, 5], cv, marker=mk, ms=3.5, color=MEM, lw=1.2, ls=ls, label=f"{blab}, {olab}")
+            c.plot([0, 2, 5], cv, marker=mk, ms=3.2, color=col, lw=1.2, mfc=col if base == "fno" else "white")
     c.axhline(95, color=TEXT, lw=0.6, ls="--")
-    c.text(5.2, 95.3, "nominal", fontsize=7, ha="right", va="bottom")
+    c.text(5.3, 95.3, "nominal 95%", fontsize=7, ha="right", va="bottom")
     c.set_ylim(85, 100)
     c.set_yticks([85, 90, 95, 100])
     c.set_xticks([0, 2, 5])
-    c.set_xlabel("k")
+    c.set_xlim(-0.4, 5.4)
+    c.set_xlabel("Earlier meals (k)")
     c.set_ylabel("Meals in 95% interval (%)")
     c.set_title("Slightly under-covers")
-    c.legend(loc="lower left", fontsize=6.5)
-    letter(c, "c", dx=-0.42)
-    fig.tight_layout(w_pad=1.6)
+    for key, (col, olab) in OUT2.items():
+        c.plot([], [], "-", color=col, lw=1.2, label=olab)
+    c.legend(loc="lower center", ncol=2, fontsize=7, handlelength=1.4, labelspacing=0.3, handletextpad=0.4,
+             columnspacing=0.8)
+    letter(c, "c", dx=-0.36)
+    fig.tight_layout(w_pad=1.6, rect=(0, 0.07, 1, 1))
     save(fig, "fig5")
+
+
+# --------------------------------------------------------------------------------------- Extended Data
+def ed1():
+    """All base predictors: error at k = 2 and 5 relative to the unadapted predictor (confirmatory)."""
+    fig, axs = plt.subplots(2, 2, figsize=(FULL, 4.2), sharey=True)
+    for j, (dom, dlab) in enumerate(DOMAINS):
+        a = axs[j // 2][j % 2]
+        R = load(f"confirmatory/system_{dom}_s10*.json")
+        xs, names = [], []
+        for i, (p, plab) in enumerate([q for q in PREDICTORS if "bayes" in R[0]["bases"].get(q[0], {})]):
+            base = [r["bases"][p]["bayes"]["k=0"]["scalars_MAE"] for r in R]
+            for off, key, col in ((-0.14, "bayes", MEM), (0.14, "own", FT)):
+                for k, filled in ((2, True), (5, False)):
+                    v = [100 * r["bases"][p][key][f"k={k}"]["scalars_MAE"] / b0 for r, b0 in zip(R, base)]
+                    m, lo, hi = ci95(v)
+                    xo = i + off + (0.06 if k == 5 else -0.06)
+                    a.plot([xo, xo], [lo, hi], color=col, lw=0.9)
+                    a.plot([xo], [m], "o", ms=3.4, color=col if filled else "white", mec=col, mew=0.9)
+            xs.append(i)
+            names.append(plab.replace("Ensemble (EHO)*", "Ensemble\n(EHO)*").replace("Ensemble, no core*", "Ensemble,\nno core*"))
+        a.axhline(100, color=META, lw=0.6)
+        a.set_xticks(xs)
+        a.set_xticklabels(names, fontsize=7)
+        a.set_xlim(-0.5, len(xs) - 0.5)
+        a.set_title(dlab)
+        a.set_ylim(0, 125)
+        if j % 2 == 0:
+            a.set_ylabel("Error relative to unadapted (%)")
+        letter(a, "abcd"[j], dx=-0.17 if j % 2 == 0 else -0.04, dy=1.08)
+    for col, lab in ((MEM, "Bayesian memory"), (FT, "Predictor's own adaptation")):
+        axs[0][0].plot([], [], "o", ms=3.4, color=col, label=lab)
+    axs[0][0].plot([], [], "o", ms=3.4, color=META, label="k = 2")
+    axs[0][0].plot([], [], "o", ms=3.4, color="white", mec=META, label="k = 5")
+    fig.legend(*axs[0][0].get_legend_handles_labels(), loc="lower center", ncol=4, bbox_to_anchor=(0.5, -0.01))
+    fig.tight_layout(rect=(0, 0.05, 1, 1), h_pad=1.5)
+    save(fig, "edfig1")
+
+
+def ed2():
+    """Which event is certified (exp_failure_rule, exploratory, simulated glucose, k = 2)."""
+    R = load("failure_rule_s3*.json")
+    rules = [("mean", "mean"), ("max", "worse output"), ("0", "2-h only")]
+    events = [("mean", "mean"), ("max", "worse output"), ("2h", "2-h only")]
+    fig, axs = plt.subplots(1, 3, figsize=(FULL, 2.5), gridspec_kw={"width_ratios": [1, 1.6, 1.6]})
+    a = axs[0]
+    for i, (mem, col) in enumerate((("independent", MEM), ("curve", CUR))):
+        for j, (ev, elab) in enumerate(events):
+            v = [r["memories"][mem]["unconditional_failure"][ev] for r in R]
+            strip(a, j + (-0.17 if i == 0 else 0.17), v, col)
+    a.set_xticks(range(3))
+    a.set_xticklabels(["mean", "worse\noutput", "2-h\nonly"], fontsize=7)
+    a.set_ylabel("Failure rate, no abstention")
+    a.scatter([], [], s=9, color=MEM, label="independent")
+    a.scatter([], [], s=9, color=CUR, label="curve-only")
+    a.legend(loc="upper left", handletextpad=0.1, bbox_to_anchor=(-0.02, 1.03), labelspacing=0.3)
+    a.set_ylim(-0.01, 0.45)
+    a.set_yticks([0, 0.1, 0.2, 0.3, 0.4])
+    a.set_title("Base failures by event")
+    a.axhline(0.10, color=TEXT, lw=0.7, ls="--")
+    letter(a, "a", dx=-0.3)
+    for k, (mem, col, title) in enumerate((("independent", MEM, "Independent model (default)"),
+                                           ("curve", CUR, "Curve-only model"))):
+        ax = axs[k + 1]
+        for i, (rule, rlab) in enumerate(rules):
+            for j, (ev, elab) in enumerate(events):
+                v = [r["memories"][mem]["certificates"][rule]["selective_risk"][ev] for r in R
+                     if r["memories"][mem]["certificates"][rule]["certified"]]
+                x = i + (j - 1) * 0.25
+                if v:
+                    ax.scatter([x + d for d in jitter(len(v), 0.06)], v, s=7, color=col, alpha=0.7, lw=0,
+                               marker="os^"[j])
+                    ax.plot([x - 0.09, x + 0.09], [st.median(v)] * 2, color=col, lw=1.6)
+            n = sum(r["memories"][mem]["certificates"][rule]["certified"] for r in R)
+            ax.text(i, 0.33, f"{n}/{len(R)}", ha="center", fontsize=7, color=META)
+        ax.axhline(0.10, color=TEXT, lw=0.7, ls="--")
+        ax.set_xticks(range(3))
+        ax.set_xticklabels(["certify\nmean", "certify\nworse\noutput", "certify\n2-h only"], fontsize=7)
+        ax.set_ylim(-0.01, 0.36)
+        ax.set_title(title)
+        if k == 0:
+            ax.set_ylabel("Failures among accepted")
+            for j, (ev, elab) in enumerate(events):
+                ax.scatter([], [], s=9, color=META, marker="os^"[j], label=f"event: {elab}")
+            ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.92), handletextpad=0.1)
+        letter(ax, "bc"[k], dx=-0.14)
+    fig.tight_layout(w_pad=1.0)
+    save(fig, "edfig2")
+
+
+def ed3():
+    """Expected gain Δ versus the realized gain on CGMacros (per seed; exploratory)."""
+    R = load("real_cgmacros_v0122_s*.json")
+    fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.5), gridspec_kw={"width_ratios": [1.3, 1]})
+    combos = [("fno", "o", "FNO"), ("mlp_per_point", "s", "MLP")]
+    for i, (base, mk, blab) in enumerate(combos):
+        for j, (obs, col) in enumerate((("independent", MEM), ("curve", CUR))):
+            D = [r["bases"][base]["design_check"][obs] for r in R]
+            for q, key in enumerate(("spearman_pooled", "spearman_within_participant_mean")):
+                x = q * 2.6 + i * 1.1 + (j - 0.5) * 0.4
+                v = [d[key] for d in D]
+                a.scatter([x + d for d in jitter(len(v), 0.08)], v, s=8, marker=mk, color=col if mk == "o" else "white",
+                          edgecolor=col, lw=0.6, alpha=0.8)
+                a.plot([x - 0.12, x + 0.12], [st.median(v)] * 2, color=col, lw=1.6)
+            b.scatter([d["mean_delta_pred"] for d in D], [d["mean_gain_memory"] for d in D], s=10, marker=mk,
+                      color=col if mk == "o" else "white", edgecolor=col, lw=0.7, alpha=0.85)
+    a.axhline(0, color=META, lw=0.6)
+    a.set_xticks([0.55, 3.15])
+    a.set_xticklabels(["across participants\n(pooled)", "within participant\n(mean)"], fontsize=7)
+    a.set_ylabel("Spearman(Δ, realized gain)")
+    a.set_title("Δ ranks participants, not meal pairs")
+    a.text(-0.35, 0.83, "per base: FNO (left), MLP (right)", fontsize=7, color=META)
+    a.set_ylim(-0.45, 0.95)
+    letter(a, "a", dx=-0.14)
+    lim = max(max(r["bases"][bs]["design_check"][o]["mean_delta_pred"] for r in R for bs, _, _ in combos
+                  for o in ("independent", "curve")), 2.5)
+    b.plot([0, lim], [0, lim], color=META, lw=0.6, ls="--")
+    b.text(lim * 0.97, lim * 0.9, "realized = expected", fontsize=7, color=META, ha="right", va="top", rotation=0)
+    b.axhline(0, color=META, lw=0.4)
+    b.set_xlabel("Expected gain Δ (mean per seed)")
+    b.set_ylabel("Realized gain (mean per seed)")
+    b.set_title("Δ is optimistic")
+    for col, lab in ((MEM, "independent"), (CUR, "curve-only")):
+        b.scatter([], [], s=10, color=col, label=lab)
+    b.scatter([], [], s=10, marker="o", color=META, label="FNO base")
+    b.scatter([], [], s=10, marker="s", color="white", edgecolor=META, label="MLP base")
+    b.legend(loc="upper left", handletextpad=0.1, labelspacing=0.3)
+    letter(b, "b", dx=-0.2)
+    fig.tight_layout(w_pad=1.5)
+    save(fig, "edfig3")
 
 
 if __name__ == "__main__":
     import sys
-    which = sys.argv[1:] or ["1", "2", "3", "4", "5"]
+    which = sys.argv[1:] or ["1", "2", "3", "4", "5", "ed1", "ed2", "ed3"]
     for w in which:
-        print(w, {"1": fig1, "2": fig2, "3": fig3, "4": fig4, "5": fig5}[w]())
+        print(w, {"1": fig1, "2": fig2, "3": fig3, "4": fig4, "5": fig5, "ed1": ed1, "ed2": ed2, "ed3": ed3}[w]())

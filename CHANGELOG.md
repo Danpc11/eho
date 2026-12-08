@@ -33,7 +33,7 @@ Theory review (`docs/THEORY.md`):
   summaries add no information; a separate scalar reading does). `fit_bayes_field_memory(observation=...)`,
   `Twin.fit_bayesian_memory(observation=...)`, saved in both formats. Decisive test in `tests/test_v0122_theory.py`.
 - §3 certified event: `BayesCertificate(failure="mean"|"max"|j)`, `Twin.calibrate_bayes(failure=...)` (default
-  "mean", preregistered, same fingerprints). `experiments/exp_failure_rule.py` (exploratory, seeds 3001-3005, reported in `RESULTS.md`).
+  "mean", preregistered, same fingerprints). `experiments/exp_failure_rule.py` (exploratory, seeds 3001-3015, reported in `RESULTS.md` and Extended Data Fig. 2).
 - §4 the LTT theorem is stated with its protocol (i.i.d. patients, calibration independent of fitting, context and
   query rules, observation model, event).
 - §5 the conditional false-alarm rate of the sentinel is Beta(ℓ, n + 1 − ℓ) (the parameters were swapped).
@@ -56,6 +56,16 @@ Repository review (after the two reviews above):
 - The χ²_r/r null of the latent score holds exactly only without tempering (docstring and paper qualified).
 - Paper: three preregistration deviations made explicit (reference set of 12, H2 signal, H3 metric); figure and
   caption counts corrected. `RESULTS.md` notes that part B of `exp_twin_bayes` is not a paired comparison.
+
+Figures and presentation:
+- Fig. 1 redrawn: the patient's latent state before and after two meals (posterior ellipse), the decision flow, and
+  the example meal with the population and memory 95% bands. `exp_example_patient.py` now also saves the prior band,
+  the posterior (m, Σ) and the Learn-then-Test scan (rerun, seed 3000). The scan was not drawn: with 3 grid thresholds
+  and no failures among accepted it shows nothing.
+- Algorithm 1 (fit, calibrate, predict) in Methods.
+- Fig. 4b as points with 95% intervals; Fig. 5 with a one-row legend, bases as marker shapes and two-colour coverage.
+- Extended Data Figs. 1-3: adaptation for every base predictor; the certified event (exp_failure_rule, 15 seeds);
+  Δ against the realized gain on CGMacros (per-seed aggregates only).
 
 ## v0.12.1 (4 December 2026): corrections after the confirmatory analysis
 - `BayesSentinel(score=...)` (gpib-07): `scalars` (default, unchanged, same fingerprints), `fields`, `scalars+fields`, `latent` (how atypical the patient's inferred state is, χ²_r / r under the prior) and `all` (residual and latent conformal tests, Bonferroni). Exposed in `Twin.calibrate_bayes_sentinel(score=...)` and `python -m eho memory --sentinel-score`; saved in both formats. `experiments/exp_sentinel_fields.py`.

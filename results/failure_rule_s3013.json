@@ -1,0 +1,127 @@
+{
+ "seed": 3013,
+ "k": 2,
+ "tolerance": [
+  1.23,
+  1.0
+ ],
+ "risk": 0.1,
+ "delta": 0.1,
+ "n_test_patients": 400,
+ "memories": {
+  "independent": {
+   "unconditional_failure": {
+    "mean": 0.0024999999441206455,
+    "max": 0.012500000186264515,
+    "2h": 0.0024999999441206455
+   },
+   "coverage_95": {
+    "2h": 0.987500011920929,
+    "iAUC": 0.9900000095367432
+   },
+   "mean_sd": {
+    "2h": 0.4193960130214691,
+    "iAUC": 0.44129058718681335
+   },
+   "certificates": {
+    "mean": {
+     "certified": true,
+     "threshold": -0.4592603203456065,
+     "coverage": 0.8824999928474426,
+     "selective_risk": {
+      "mean": 0.0,
+      "max": 0.00566572230309248,
+      "2h": 0.00283286115154624
+     }
+    },
+    "max": {
+     "certified": true,
+     "threshold": -0.5051868851000627,
+     "coverage": 0.8675000071525574,
+     "selective_risk": {
+      "mean": 0.0028818442951887846,
+      "max": 0.005763688590377569,
+      "2h": 0.0
+     }
+    },
+    "0": {
+     "certified": true,
+     "threshold": -0.44554134072299334,
+     "coverage": 0.949999988079071,
+     "selective_risk": {
+      "mean": 0.0,
+      "max": 0.005263158120214939,
+      "2h": 0.0026315790601074696
+     }
+    }
+   }
+  },
+  "curve": {
+   "unconditional_failure": {
+    "mean": 0.1875,
+    "max": 0.29499998688697815,
+    "2h": 0.13249999284744263
+   },
+   "coverage_95": {
+    "2h": 0.9750000238418579,
+    "iAUC": 0.8899999856948853
+   },
+   "mean_sd": {
+    "2h": 0.979002833366394,
+    "iAUC": 0.961402177810669
+   },
+   "certificates": {
+    "mean": {
+     "certified": true,
+     "threshold": -0.5815607607364655,
+     "coverage": 0.42750000953674316,
+     "selective_risk": {
+      "mean": 0.04093567281961441,
+      "max": 0.12280701845884323,
+      "2h": 0.005847953259944916
+     }
+    },
+    "max": {
+     "certified": false,
+     "threshold": Infinity,
+     "coverage": 0.0,
+     "selective_risk": {
+      "mean": null,
+      "max": null,
+      "2h": null
+     }
+    },
+    "0": {
+     "certified": true,
+     "threshold": -0.6171990931034088,
+     "coverage": 0.6575000286102295,
+     "selective_risk": {
+      "mean": 0.045627377927303314,
+      "max": 0.13688212633132935,
+      "2h": 0.011406844481825829
+     }
+    }
+   }
+  }
+ },
+ "seconds": 4008.8,
+ "provenance": {
+  "version": "0.12.2",
+  "commit": "48e65b8d226ca18e9797833d43c600906948a6ea",
+  "unconfirmed_changes": true,
+  "definitive": false,
+  "preregistration": {
+   "fingerprint": "70e19ed86979b384f252d975d6616cde57f7c5e7f6aaf79071f1571925f3a3b8",
+   "confirmed": true
+  },
+  "torch": "2.14.1+cu130",
+  "python": "3.12.16",
+  "device": "auto",
+  "gpu": "NVIDIA RTX A4000",
+  "cpu_threads": 8,
+  "environment": {
+   "EHO_THREADS": "8"
+  },
+  "date_utc": "2026-12-08T22:19:43+00:00"
+ }
+}

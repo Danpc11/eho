@@ -9,6 +9,8 @@
 \usepackage[numbers,super,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
 \usepackage{setspace}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
 \onehalfspacing
 
 \newcommand{\R}{\mathbb{R}}
@@ -69,7 +71,7 @@ its estimate and look confident, and shifts in the patient population are a reco
 fail silently\cite{finlayson2021,rabanser2019}.
 
 Here we show that a single object, the posterior over a low-dimensional patient state, solves the three problems
-on top of any trained predictor (Fig.~\ref{fig:concept}a). Its mean personalizes the prediction in closed form
+on top of any trained predictor (Fig.~\ref{fig:concept}a,b). Its mean personalizes the prediction in closed form
 and without retraining; its covariance is the signal that a Learn-then-Test certificate\cite{ltt2021} uses to
 decide which predictions to accept at a chosen risk; and the consistency of the patient's own measurements under
 it is the score of a conformal sentinel\cite{bates2023outliers} that flags patients outside the training
@@ -89,32 +91,36 @@ $z\in\R^r$ with $r=4$, acting linearly on the frozen features of the trained pre
 $y(x)=\mu(x)+J(x)z+\varepsilon$, where $\mu(x)$ is the population prediction at condition $x$ (a meal) and the
 sensitivity matrix $J(x)$ is produced by a small network (Methods). Given $k$ measurements of a patient, the
 posterior over $z$ is Gaussian and closed-form, so personalizing a prediction costs a few matrix products and
-returns a predictive variance. The same posterior drives two decisions (Fig.~\ref{fig:concept}a). A prediction is
+returns a predictive variance. The same posterior drives two decisions (Fig.~\ref{fig:concept}b). A prediction is
 accepted only if its uncertainty, relative to the clinical tolerance, is below a threshold chosen by Learn-then-Test
 so that the fraction of accepted predictions that miss the tolerance stays below the requested risk $\alpha$ with
 probability $1-\delta$, a form of selective prediction\cite{geifman2017} with a distribution-free guarantee. And a prediction is accepted only if the context sentinel, which checks whether each of
 the patient's measurements is predicted well from the others, raises no alarm. Because the sentinel is calibrated
 on a separate group of patients and then frozen, combining it with the certificate preserves the guarantee
-(Methods).
+(Methods; the three steps are in Algorithm~\ref{alg:layer}).
 
-Fig.~\ref{fig:concept}b shows the layer on a simulated patient with T2D who was not used for training, chosen by a
-rule fixed in advance (the median gain among such patients). The population prediction is nearly flat; after two
-meals of the same patient, the memory's prediction of a third meal reproduces the rise of the observed curve, and
-its 95\% band contains it over the whole 4~h.
+Fig.~\ref{fig:concept}c shows the layer on a simulated patient with T2D who was not used for training, chosen by a
+rule fixed in advance (the median gain among such patients). Before any measurement, the population's 95\%
+predictive band for a new meal is about $\pm7$--9~mmol/L wide; after two meals of the same patient the posterior over
+$z$ shrinks to a small region (Fig.~\ref{fig:concept}a), the memory's band narrows to about $\pm1.7$~mmol/L and
+contains the observed curve over the whole 4~h, and the mean error over the curve falls from 0.88 to 0.62~mmol/L
+(Fig.~\ref{fig:concept}c).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{fig1.pdf}
 \caption{\textbf{One posterior over a patient state adapts the prediction, certifies it and flags unfamiliar
-patients.} \textbf{a}, The layer sits on top of any trained predictor, which is not modified. Two measurements of
-a patient give a closed-form posterior over a low-dimensional patient state $z$; its mean personalizes the
-prediction, its covariance feeds a Learn-then-Test certificate that accepts or abstains at a requested risk, and
-the consistency of the two measurements under it is the score of a conformal sentinel. A prediction is used only
-if both pass. \textbf{b}, A simulated patient with T2D not seen in training (Dalla Man meal
-model\cite{dallaman2007}; exploratory seed 3000): 0--4-h glucose after a new meal, observed (black), predicted for
-the population (grey dashed) and by the memory after two other meals of the same patient (blue; band, 95\%
-predictive interval); dotted, the two context meals; vertical line, 2~h. The patient is the one with the median
-gain in 2-h glucose error among three simulated patients with T2D, a rule fixed before the curves were drawn.}
+patients.} \textbf{a}, Two meals of a simulated patient with T2D locate the patient's latent state $z$: 95\% region
+before any measurement (grey, the population prior) and after two meals (blue; magnified in the inset), projected on the
+two directions that remain most uncertain after the meals. \textbf{b}, The layer sits on top of any trained predictor, which is not modified. The posterior
+mean personalizes the prediction; its covariance gives the uncertainty $s$ that a Learn-then-Test certificate
+compares with the tolerance $t$; and the consistency of the measurements under it is the score of a conformal
+sentinel. A prediction is used only if both pass (Algorithm~\ref{alg:layer}). \textbf{c}, The same patient, not seen in
+training (Dalla Man meal model\cite{dallaman2007}; exploratory seed 3000): the two context meals (left) and 0--4-h
+glucose after a new meal (right), observed (black), predicted for the population (grey dashed; grey band, 95\%
+prior predictive interval) and by the memory after the two meals (blue; band, 95\% predictive interval); vertical
+line, 2~h. The patient is the one with the median gain in 2-h glucose error among three simulated patients with T2D,
+a rule fixed before the curves were drawn.}
 \label{fig:concept}
 \end{figure}
 
@@ -142,7 +148,8 @@ interval (its upper end is the preregistered one-sided 95\% limit). Dashed line,
 upper limit below zero; open blue, below the margin; grey, neither. FNO is not applicable to blood (irregular
 inputs). ``Ensemble (EHO)'' is the ensemble predictor used as the default base; ``no core'' removes its
 associative layer. \textbf{b}, Error of the memory and of tuned fine-tuning of a Transolver base with $k=0$, 2 and 5
-measurements, relative to the unadapted Transolver (100\%); means over 10 seeds.}
+measurements, relative to the unadapted Transolver (100\%); means over 10 seeds. All base predictors, with
+confidence intervals: Extended Data Fig.~\ref{fig:ed_adapt}.}
 \label{fig:adapt}
 \end{figure}
 
@@ -203,8 +210,9 @@ a hypothesis.
 Fraction of accepted predictions that miss the tolerance on a population of 48 known, 16 visibly shifted and 16
 hiddenly shifted patients per seed, with the certificate alone and with the composite rule (certificate and
 context sentinel). Points, 10 confirmatory seeds; bars, medians. \textbf{b}, Alarm rate of the Bayesian sentinel
-and of an earlier ensemble-disagreement sentinel at $\alpha_c=0.10$ (dashed) on known patients (Kn., open bars:
-false alarms), visibly shifted (Vis.) and hiddenly shifted (Hid.) patients; means over 10 seeds, 40 patients per
+and of an earlier ensemble-disagreement sentinel at $\alpha_c=0.10$ (dashed) on known patients (Kn., open
+markers: false alarms), visibly shifted (Vis.) and hiddenly shifted (Hid.) patients; means over 10 seeds with 95\%
+confidence intervals, 40 patients per
 population and seed; the Bayesian sentinel is calibrated on 300 patients, the earlier sentinel on 200 of them
 (it holds out the other 100 to set its reference).}
 \label{fig:shift}
@@ -227,7 +235,7 @@ covered 92--93\% of real 2-h glucose values and 91--92\% of iAUC values (Fig.~\r
 The model also predicts, before anything is measured, how much a context should help. Under its assumptions the
 expected reduction in squared error is $\Delta(x^*,C)=\operatorname{tr}[J^*(I-\Sigma_C)J^{*\top}]$ (Methods). Taking
 every pair of a participant's first five meals as context, $\Delta$ tracked the realized reduction when pooled over
-participants and pairs (Spearman correlation 0.35 and 0.19 for the two bases), which mostly reflects differences
+participants and pairs (Spearman correlation 0.35 and 0.19 for the two bases; Extended Data Fig.~\ref{fig:ed_delta}), which mostly reflects differences
 between participants, but not between pairs of meals of the same participant (mean within-participant correlation
 0.02 and 0.08), and it overstated the realized reduction two- to fourfold. On real meals, therefore,
 the memory's own estimate says which patients will benefit, not which meals to measure, and it is optimistic.
@@ -247,9 +255,10 @@ help: it raised the error (1.77 and 2.20~mmol/L with two meals) without improvin
 \textbf{a}, Mean absolute error of the 2-h glucose as a function of the number $k$ of the participant's earliest
 meals given as context, FNO base; every method predicts the same later meals (the sixth onwards). Offset, base
 prediction plus the mean residual of the context meals. Lines, means over 10 seeds; points, seeds. \textbf{b},
-Paired difference at $k=2$ between the memory and each comparator, per seed, for two base predictors; bars, medians.
+Paired difference at $k=2$ between the memory and each comparator, per seed, with the FNO (filled circles) and
+MLP (open squares) bases; bars, medians.
 \textbf{c}, Fraction of real 2-h glucose and iAUC (0--2-h incremental area under the curve) values inside the
-memory's 95\% predictive interval. 45 participants, 716 predicted meals, 5-fold cross-validation by participant.}
+memory's 95\% predictive interval, FNO (circles) and MLP (squares) bases; means over 10 seeds. 45 participants, 716 predicted meals, 5-fold cross-validation by participant.}
 \label{fig:real}
 \end{figure}
 
@@ -342,11 +351,12 @@ $m$ the number accepted; thresholds are scanned from the strictest and testing s
 threshold is the last rejected one; if none is, the system abstains on everything. When several numbers of
 measurements are certified, $\delta$ is split among them. The certificate is bound to a hash of the predictor and
 the memory, and refuses to accept if either changes. The guarantee covers only the event it was calibrated for. In an
-exploratory check on simulated glucose ($k=2$, five seeds, 400 test patients each), certificates for the mean
+exploratory check on simulated glucose ($k=2$, 15 seeds, 400 test patients each), certificates for the mean
 error, the worse of the two outputs and the 2-h glucose alone were issued on every seed, with a risk among
 accepted predictions of at most 0.048 under any of the three events. With the curve-only observation model the
-choice mattered: a 2-h certificate accepted 72--92\% of patients, but 13--26\% of those missed the worse-output
-event.
+choice mattered: a 2-h certificate (issued on 12 of 15 seeds) accepted 51--96\% of patients, but 10--26\% of those
+missed the worse-output event. A certificate exceeded the requested risk under its own event once in 73
+(Extended Data Fig.~\ref{fig:ed_event}).
 
 \subsection*{Context sentinel and composite rule}
 With only the $k$ context measurements, each is predicted from the posterior of the other $k-1$ and
@@ -365,6 +375,53 @@ the spread of its members. The exploratory state test uses $m_k\tr(I-\Sigma_k)^{
 $\chi^2_r/r$-distributed under the prior without tempering (approximately so with $\tau<1$; the conformal $p$-value
 does not depend on it), with its own conformal $p$-value, combined with the residual test by a
 Bonferroni correction.
+
+\begin{algorithm}[t]
+\caption{\textbf{Fit, calibrate and predict.} Equation numbers refer to Methods. The predictor $\mu$ is frozen
+throughout; fitting, sentinel calibration and certificate calibration use three disjoint groups of patients.}
+\label{alg:layer}
+\small
+\textbf{1. Fit the memory} (once, offline)
+\begin{algorithmic}[1]
+\Require frozen predictor $\mu$ and its features; training episodes
+\For{400 Adam steps}
+  \State draw an episode, $k\in\{1,\dots,5\}$ context measurements $C$ and its other measurements $Q$
+  \State $(m_C,\Sigma_C)\gets$ closed-form posterior from $C$ (equations 2--3)
+  \State loss $\gets-\log\mathcal N\!\big(e_Q;\,J_Qm_C,\ J_Q\Sigma_CJ_Q\tr+R\big)$; update $J,J_f,R,\sigma_f,\tau$
+\EndFor
+\end{algorithmic}
+\smallskip
+\textbf{2. Calibrate} (once per number of measurements $k$)
+\begin{algorithmic}[1]
+\Require memory; sentinel patients $S$; calibration patients $1,\dots,n$; grid $\lambda_1>\lambda_2>\dots$; $\alpha,\delta,\alpha_c$
+\State compute the context surprise $z_C$ of every patient in $S$ and freeze it
+\For{each calibration patient $i$}
+  \State draw $k$ context measurements and one query; predict with step 3, lines 1--3
+  \State $a_i\gets-\frac1D\sum_js_{ij}/t_j$ if $p_{C,i}>\alpha_c$, else $-10^9$;\quad $f_i\gets\mathbf 1\big[\frac1D\sum_j|\hat y_{ij}-y_{ij}|/t_j>1\big]$
+\EndFor
+\State $\hat\lambda\gets+\infty$
+\For{$\lambda=\lambda_1,\lambda_2,\dots$}\Comment{fixed sequence, strictest first}
+  \State $m\gets\#\{i:a_i\ge\lambda\}$;\quad $\ell\gets\#\{i:a_i\ge\lambda,\ f_i=1\}$
+  \If{$P(\mathrm{Bin}(m,\alpha)\le\ell)>\delta$} \textbf{break} \EndIf
+  \State $\hat\lambda\gets\lambda$
+\EndFor
+\State \Return $\hat\lambda$ (no certificate if $\hat\lambda=+\infty$), bound to a hash of $\mu$ and the memory
+\end{algorithmic}
+\smallskip
+\textbf{3. Predict} (per patient, no retraining)
+\begin{algorithmic}[1]
+\Require $k$ context measurements $C$ of the patient; query $x^*$
+\State $(m_C,\Sigma_C)\gets$ closed-form posterior from $C$
+\State $\hat y(x^*)\gets\mu(x^*)+J^*m_C$;\quad $s(x^*)^2\gets\operatorname{diag}(J^*\Sigma_CJ^{*\top}+R)$;\quad optionally $\Delta\gets\operatorname{tr}[J^*(I-\Sigma_C)J^{*\top}]$
+\State $p_C\gets$ conformal $p$-value of $z_C$ against $S$
+\If{the certificate's protocol is not met (fields missing or non-finite, other observation model, changed hash)}
+  \State accept $\gets$ false
+\Else
+  \State accept $\gets\big(p_C>\alpha_c\big)\wedge\big(a(x^*)\ge\hat\lambda\big)$
+\EndIf
+\State \Return $\hat y(x^*)\pm s(x^*)$, accept, alarm $=(p_C\le\alpha_c)$
+\end{algorithmic}
+\end{algorithm}
 
 \subsection*{Base predictors}
 The default base is an ensemble of ten predictors trained on bootstrap resamples of the training episodes for 20
@@ -420,7 +477,7 @@ confirmatory run\cite{nosek2018}; the glucose domain has an addendum confirmed t
 seen but with the tolerance set by the unchanged rule. Every result file records the hash of both files and the clean
 commit it was produced from. The confirmatory analysis comprised 120 runs (3 experiments, 4 domains, 10 seeds). H1
 used a paired $t$ test over seeds (one-sided 95\% upper limit, margin 10\% of the reference error). Intervals in the
-text are two-sided 95\% $t$ intervals over the 10 seeds. Analyses on seeds 0--9, 2000--2009 and 3000 are exploratory
+text are two-sided 95\% $t$ intervals over the 10 seeds. Analyses on seeds 0--9, 2000--2009 and 3000--3015 are exploratory
 and are labelled as such. Experiments ran on CPUs and NVIDIA GPUs with PyTorch\cite{paszke2019}.
 
 %=====================================================================
@@ -759,5 +816,48 @@ MLP + memory, curve observation & 2.08 [1.94] & 1.95 [1.77] & 1.89 [1.69]\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\clearpage
+\renewcommand{\figurename}{Extended Data Fig.}
+\setcounter{figure}{0}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{edfig1.pdf}
+\caption{\textbf{Adaptation for every base predictor and domain (confirmatory).} Scalar error of the Bayesian memory
+(blue) and of the predictor's own adaptation (green; tuned fine-tuning, or the in-context readout for the ensemble
+predictors marked *) with $k=2$ (filled) and $k=5$ (open) measurements of a patient from an unseen regime, relative to
+the same predictor without adaptation (100\%, grey line). Mean over 10 confirmatory seeds and 95\% confidence
+interval. FNO is not applicable to blood.}
+\label{fig:ed_adapt}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{edfig2.pdf}
+\caption{\textbf{The certificate covers the event it was calibrated for (exploratory).} Simulated glucose, $k=2$, $\alpha=\delta=0.10$, 400 test
+patients per seed, 15 seeds (3001--3015). Three failure events: mean scaled error above 1 (preregistered), the
+worse of the two outputs above 1, and the 2-h glucose alone above 1. \textbf{a}, Failure rate without abstention
+under each event, for the memory with the preregistered (independent, blue) and the curve-only (purple) observation
+models. \textbf{b},\textbf{c}, Failures among accepted predictions for certificates calibrated for each event
+(columns), evaluated under each event (marker shape); numbers, seeds on which the certificate was issued; bars,
+medians; dashed, requested risk. With the independent model every certificate controls every event; with the
+curve-only model, certificates for the mean or the 2-h value do not control the worse-output event.}
+\label{fig:ed_event}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{edfig3.pdf}
+\caption{\textbf{The expected gain $\Delta$ on real meals (CGMacros, exploratory).} Every pair of a participant's
+first five meals is used as a $k=2$ context (450 contexts per seed) to predict that participant's later meals.
+\textbf{a}, Spearman correlation between $\Delta$ and the realized reduction in squared scaled error, pooled over
+participants and pairs or computed within each participant and averaged; per seed (points) and median (bars), for
+the FNO (filled circles) and MLP (open squares) bases and the two observation models (blue, independent, the
+preregistered default; purple, curve-only). \textbf{b}, Mean $\Delta$ against the mean realized gain per seed;
+dashed, equality. $\Delta$ distinguishes participants, not pairs of meals of the same participant, and overstates
+the gain.}
+\label{fig:ed_delta}
+\end{figure}
 
 \end{document}
