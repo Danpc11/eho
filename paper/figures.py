@@ -328,7 +328,7 @@ def fig3():
     b.text(3.45, 0.104, "requested risk", fontsize=7, ha="right", va="bottom")
     b.set_ylabel("Failures among accepted")
     b.set_ylim(-0.01, 0.22)
-    b.set_title("Risk stays below the request")
+    b.set_title("Memory: risk below the request")
     letter(b, "b", dx=-0.25)
     cfgs = [("confirmatory/composite_{d}_s10*.json", "o", True), ("composite_{d}_fno_s[0-9].json", "s", False),
             ("composite_{d}_fno_oob_s[0-9].json", "^", False), ("v0.12.1/composite_{d}_fno_oob_s*.json", "^", False)]
@@ -344,7 +344,7 @@ def fig3():
     c.axvline(0.10, color=TEXT, lw=0.7, ls="--")
     c.set_xlabel("Failure rate of the adapted prediction\n(no abstention)")
     c.set_ylabel("Certified coverage")
-    c.set_title("Certifiable only if the base\nrarely misses the tolerance")
+    c.set_title("Certifiable only if predictions\nrarely miss the tolerance")
     for mk, lab, filled in (("o", "Ensemble (confirm.)", True), ("s", "FNO (explor.)", False),
                             ("^", "FNO + OOB (explor.)", False)):
         c.scatter([], [], marker=mk, s=12, color=MEM if filled else "white", edgecolor=MEM, label=lab)
@@ -418,19 +418,23 @@ def fig4():
 
 # --------------------------------------------------------------------------------------- Figure 5
 def fig5():
-    # v0.12.2: chronological protocol (context = first k meals, queries = meals 6 onwards, same for every method)
-    R = load("real_cgmacros_v0122_s*.json")
+    # v0.12.3: chronological protocol (context = first k meals, queries = meals 6 onwards, same for every method),
+    # fine-tuning grid chosen by nested validation, last-meal baseline, paired comparison over participants
+    R = load("real_cgmacros_v0123_s*.json")
+    PP = json.load(open(os.path.join(ROOT, "results", "real_cgmacros_v0123_participants.json")))["bases"]
     fig, (a, b, c) = plt.subplots(1, 3, figsize=(FULL, 2.75), gridspec_kw={"width_ratios": [1.35, 1.25, 0.9]})
     A = [r["bases"]["fno"]["adaptation"] for r in R]
     get = lambda m, k: [x[m][f"k={k}"]["MAE_2h_glucose"] for x in A if f"k={k}" in x[m]]
-    series = [("Population mean", POP, "--", (0, 2, 5), "population_mean"), ("Fine-tuning", FT, "-", (2, 5), "tuned_finetune"),
-              ("Patient's own mean", PAT, "-", (2, 5), "patient_mean"),
-              ("Offset (base + mean residual)", PAT, ":", (2, 5), "residual_offset"),
-              ("Bayesian memory", MEM, "-", (0, 2, 5), "bayesian_memory")]
+    series = [("Population mean", POP, "--", (0, 2, 5), "population_mean", "o"),
+              ("Fine-tuning", FT, "-", (2, 5), "tuned_finetune", "o"),
+              ("Patient's own mean", PAT, "-", (2, 5), "patient_mean", "o"),
+              ("Last meal", PAT, "--", (2, 5), "last_meal", "^"),
+              ("Offset (base + mean residual)", PAT, ":", (2, 5), "residual_offset", "s"),
+              ("Bayesian memory", MEM, "-", (0, 2, 5), "bayesian_memory", "o")]
     fig.set_size_inches(FULL, 2.8)
-    for lab, col, ls, ks, m in series:
+    for lab, col, ls, ks, m, mk in series:
         d = {k: get(m, k) for k in ks}
-        a.plot(ks, [st.mean(d[k]) for k in ks], ls=ls, marker="o", ms=3.5, color=col, label=lab,
+        a.plot(ks, [st.mean(d[k]) for k in ks], ls=ls, marker=mk, ms=3.5, color=col, label=lab,
                lw=2 if col == MEM else 1.2, zorder=3)
         for k in ks:
             a.scatter([k + j for j in jitter(len(d[k]), 0.15)], d[k], s=3, color=col, alpha=0.35, lw=0, zorder=2)
@@ -438,32 +442,31 @@ def fig5():
     a.set_xlabel("Earlier meals given as context (k)")
     a.set_ylabel("2-h glucose error (mmol/L)")
     a.set_title("Memory is best with two meals")
-    a.set_ylim(1.35, 3.4)
+    a.set_ylim(1.35, 3.15)
     a.set_yticks([1.5, 2.0, 2.5, 3.0])
     h, l = a.get_legend_handles_labels()
-    fig.legend(h, l, loc="lower left", ncol=5, fontsize=7, handlelength=1.8, columnspacing=1.2,
+    fig.legend(h, l, loc="lower left", ncol=6, fontsize=7, handlelength=1.8, columnspacing=1.2,
                handletextpad=0.4, bbox_to_anchor=(0.02, -0.01))
     letter(a, "a", dx=-0.27)
-    refs = (("patient_mean", PAT, "own mean"), ("residual_offset", PAT, "offset"), ("tuned_finetune", FT, "fine-tuning"))
+    refs = (("patient_mean", PAT, "own\nmean"), ("last_meal", PAT, "last\nmeal"), ("residual_offset", PAT, "offset"),
+            ("tuned_finetune", FT, "fine-\ntuning"))
     for i, (base, mk) in enumerate((("fno", "o"), ("mlp_per_point", "s"))):
-        Ab = [r["bases"][base]["adaptation"] for r in R]
         for j, (ref, col, tl) in enumerate(refs):
-            v = [x["bayesian_memory"]["k=2"]["MAE_2h_glucose"] - x[ref]["k=2"]["MAE_2h_glucose"] for x in Ab]
-            x0 = j + (-0.18 if i == 0 else 0.18)
-            b.scatter([x0 + d for d in jitter(len(v), 0.08)], v, s=8, marker=mk, color=col if i == 0 else "white",
-                      edgecolor=col, lw=0.6, alpha=0.8)
-            b.plot([x0 - 0.1, x0 + 0.1], [st.median(v)] * 2, color=col, lw=1.8)
-    ticks, labels = [0, 1, 2], [r[2] for r in refs]
+            row = PP[base]["methods"][f"{ref}|k=2"]
+            x0 = j + (-0.15 if i == 0 else 0.15)
+            lo, hi = row["ci95"]
+            b.plot([x0, x0], [lo, hi], color=col, lw=1.0)
+            b.plot([x0], [row["difference_vs_memory"]], marker=mk, ms=3.8, color=col if i == 0 else "white", mec=col, mew=0.9)
+    ticks, labels = [0, 1, 2, 3], [r[2] for r in refs]
     b.axhline(0, color=META, lw=0.6)
     b.set_xticks(ticks)
     b.set_xticklabels(labels, fontsize=7)
-    b.set_xlim(-0.5, 2.5)
-    b.set_yticks([0, -0.5, -1.0, -1.5, -2.0])
-    b.scatter([], [], s=8, marker="o", color=META, label="FNO base")
-    b.scatter([], [], s=8, marker="s", color="white", edgecolor=META, label="MLP base")
-    b.legend(loc="lower left", fontsize=7, handletextpad=0.2)
-    b.set_ylabel("Memory − comparator\n(2-h glucose error, mmol/L)")
-    b.set_title("Better in 10 of 10 seeds (k = 2)")
+    b.set_xlim(-0.5, 3.5)
+    b.plot([], [], "o", ms=3.8, color=META, label="FNO base")
+    b.plot([], [], "s", ms=3.8, color="white", mec=META, label="MLP base")
+    b.legend(loc="upper left", fontsize=7, handletextpad=0.2)
+    b.set_ylabel("Comparator − memory, 2-h error\n(mmol/L; > 0: memory better)")
+    b.set_title("45 participants, k = 2 (95% CI)")
     letter(b, "b", dx=-0.36)
     OUT2 = {"coverage_95_2h": (MEM, "2-h glucose"), "coverage_95_iAUC": ("#8fbdf0", "iAUC")}
     for base, mk in (("fno", "o"), ("mlp_per_point", "s")):
@@ -579,7 +582,7 @@ def ed2():
 
 def ed3():
     """Expected gain Δ versus the realized gain on CGMacros (per seed; exploratory)."""
-    R = load("real_cgmacros_v0122_s*.json")
+    R = load("real_cgmacros_v0123_s*.json")
     fig, (a, b) = plt.subplots(1, 2, figsize=(FULL, 2.5), gridspec_kw={"width_ratios": [1.3, 1]})
     combos = [("fno", "o", "FNO"), ("mlp_per_point", "s", "MLP")]
     for i, (base, mk, blab) in enumerate(combos):

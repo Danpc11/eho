@@ -2,7 +2,7 @@
 
 Version history of the repository, from the most recent to the oldest. Each entry says what changed
 in the code; the numbers and their interpretation are in `RESULTS.md`, and what is missing in
-`docs/AUDIT_v0.10.md`. Dates are in 2026.
+`docs/archive/AUDIT_v0.10.md`. Dates are in 2026.
 
 
 ## 0.12.3 (8 December 2026): audit before submission
@@ -33,6 +33,13 @@ Analysis and experiments:
 - `exp_cgmacros_naive.py`: model-free baselines (patient mean, last meal) on the same queries.
 - `.gitignore` excludes `*.pt`, `*.npz`, `*.csv`, `*.parquet` (derived real data).
 - `pyproject.toml`: SPDX licence expression, build-system table, `paper` extra (matplotlib).
+
+Results and repository:
+- CGMacros rerun from the clean commit a38cf55 (`real_cgmacros_v0123_s*.json`, participants pooled in
+  `real_cgmacros_v0123_participants.json`, `analysis/cgmacros_participants.py`); Fig. 5 and Extended Data Fig. 3
+  read these files; Fig. 5b shows paired differences over the 45 participants with bootstrap CIs.
+- `REPRODUCE.md` (command behind every figure and table), `experiments/README.md` (which scripts the paper uses);
+  earlier audits and internal manuscript reviews moved to `docs/archive/`.
 
 Paper: abstract rewritten (150 words; fine-tuning comparison first, PDE non-certification stated, real data marked
 exploratory); FNO with out-of-bag selection reported with the decision rule that Fig. 3c draws (4 of 20 seeds
@@ -176,7 +183,7 @@ See the v0.10.2 section of `RESULTS.md`.
 - 14 new tests (159 in total).
 
 ## v0.10.1 (2 December 2026): own audit of v0.10.0
-See `docs/AUDIT_v0.10.md`.
+See `docs/archive/AUDIT_v0.10.md`.
 - `RESULTS.md` recovered: it had been truncated in every version since v0.9.5 (bug in the script that updated it).
 - Measured gain: the held-out cases are chosen at random and count from the round in which they arrive.
 - `predict_bayes` validates patient and samples like `predict`; the Bayesian memory is saved with the model.
@@ -184,7 +191,7 @@ See `docs/AUDIT_v0.10.md`.
 - `experiments/grid.py`: covers 8 experiments, writes to one folder per campaign (`runs/v<version>/`), blood with cosine, `--definitive`, and warns about failed jobs. `analysis/stats.py --dir`.
 
 ## v0.10.0 (27 November 2026): Bayesian memory, measurement design, measured gain, preregistration
-See `docs/v0.10_BAYESIAN_MEMORY_AND_PREREGISTRATION.md`.
+See `docs/archive/v0.10_BAYESIAN_MEMORY_AND_PREREGISTRATION.md`.
 - `eho/bayes_memory.py`: low-rank Bayesian memory with closed-form posterior; `Twin.fit_bayesian_memory`, `predict_bayes`.
 - `Twin.design_measurements`: what to measure on a patient (target-oriented, D-optimal), with cost.
 - `active.gain: measured`: the stopping rule uses the risk before and after on a held-out reference.
@@ -192,7 +199,7 @@ See `docs/v0.10_BAYESIAN_MEMORY_AND_PREREGISTRATION.md`.
 - `experiments/exp_bayes_memory.py`; strategy `colmena_medida` in `exp_budget.py`.
 
 ## v0.9.7 (27 November 2026): fourth external audit
-See `docs/EXTERNAL_AUDIT_v0.9.6.md`.
+See `docs/archive/EXTERNAL_AUDIT_v0.9.6.md`.
 - A single certified decision function (`_certify`) and a single inspection function (`context_inspection`).
 - Certificate described, bound to the model fingerprint and with joint δ; query and context from the same patient.
 - Split audit including incorporated data; budget reserved before simulating; costs validated; run identifiers; metadata kept separate.
@@ -201,7 +208,7 @@ See `docs/EXTERNAL_AUDIT_v0.9.6.md`.
 - Sentinel: three states and threshold at equal false-alarm rate. Hopfield: `armijo` mode. LTT grid with fallback.
 
 ## v0.9.6 (27 November 2026): bugs that persisted
-See `docs/PENDING_v0.9.6.md`.
+See `docs/archive/PENDING_v0.9.6.md`.
 - Safe deployment format (without pickle); `load(allow_pickle=False)`.
 - One LTT certificate per context protocol (`colony.protocols`); LTT grid informed by the reference.
 - Unique identifier and manifest per simulation; the same simulation cannot be incorporated twice.
@@ -209,7 +216,7 @@ See `docs/PENDING_v0.9.6.md`.
 - `exp_abstention.py` with risk-coverage frontier.
 
 ## v0.9.5 (27 November 2026): third external audit and own audit
-See `docs/EXTERNAL_AUDIT_v0.9.4.md`.
+See `docs/archive/EXTERNAL_AUDIT_v0.9.4.md`.
 - Network: boundary nodes with flow pass-through, `valid` with all physical checks, gradient of the parent vessel, coupled local shear.
 - Sentinel: SHA-256 fingerprint of the full state and of the protocol.
 - Data: order-invariant and per-sample fingerprints; mandatory provenance audit; loading without pickle.
@@ -219,7 +226,7 @@ See `docs/EXTERNAL_AUDIT_v0.9.4.md`.
 - `experiments/exp_abstention.py`: comparison of abstention signals with the same certification.
 
 ## v0.9.4 (27 November 2026): second external audit
-See `docs/EXTERNAL_AUDIT_v0.9.3.md`. 21 confirmed findings; 18 fixed, 3 partial. 97 tests.
+See `docs/archive/EXTERNAL_AUDIT_v0.9.3.md`. 21 confirmed findings; 18 fixed, 3 partial. 97 tests.
 - Colony: the calibrated predictor always returned the mean; now `colony.prediction` (mean | weighted | winner). The mean stays the default because the winner gives +5 % error.
 - LTT: without a certificate everything is rejected; `ltt_threshold` requires a grid; the old branch is `heuristic_threshold`.
 - Stale calibration: nothing is marked as accepted; it is invalidated before modifying the models.
@@ -231,7 +238,7 @@ See `docs/EXTERNAL_AUDIT_v0.9.3.md`. 21 confirmed findings; 18 fixed, 3 partial.
 - `evaluate_collective()`; architectures relative to the configuration; freezable ecology; missing keys; separate data and seed fingerprints.
 
 ## v0.9.3 (27 November 2026): response to the external audit
-See `docs/EXTERNAL_AUDIT_v0.9.2.md`. 13 confirmed findings; 11 fixed and 2 with a partial fix.
+See `docs/archive/EXTERNAL_AUDIT_v0.9.2.md`. 13 confirmed findings; 11 fixed and 2 with a partial fix.
 83 tests (12 new in `tests/test_v093.py`).
 - Stopping rule: stops at zero gain; invariant to batch order; inputs validated.
 - Abstention: recalibration after `incorporate()`; LTT with mandatory independent calibration and predefined grid.

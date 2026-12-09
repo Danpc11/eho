@@ -1,3 +1,95 @@
+# v0.12.3: audit before submission (8 December 2026)
+
+## CGMacros: nested fine-tuning, last-meal baseline, comparison over participants (exploratory, seeds 0-9)
+Supersedes the v0.12.2 CGMacros section below for the paper. Two changes to `exp_real_cgmacros.py`:
+- the fine-tuning grid (0, 10, 30 or 100 steps; learning rate 3e-4, 1e-3 or 3e-3) is chosen on a fifth of the
+  training participants held out from an auxiliary base trained on the others. Before, it was chosen on
+  participants the base had been trained on, from a 2x2 grid without a 0-step option;
+- a last-meal baseline, and a paired comparison over the 45 participants.
+
+Files: `results/real_cgmacros_v0123_s{0-9}.json`, from commit a38cf55 with a clean tree; pooled over
+participants in `results/real_cgmacros_v0123_participants.json` (`analysis/cgmacros_participants.py`).
+The per-participant errors stay in `runs/cgmacros_participants/`, which git ignores.
+
+2-h glucose MAE (mmol/L), same 716 query meals, mean over 10 seeds:
+
+| Method | FNO k=0 | FNO k=2 | FNO k=5 | MLP k=0 | MLP k=2 | MLP k=5 |
+|---|---|---|---|---|---|---|
+| Population mean | 2.02 | 2.02 | 2.02 | 2.02 | 2.02 | 2.02 |
+| Base | 2.31 | 2.31 | 2.31 | 1.94 | 1.94 | 1.94 |
+| Patient's own mean | | 1.92 | 1.62 | | 1.92 | 1.62 |
+| Last meal | | 2.14 | 2.04 | | 2.14 | 2.04 |
+| Offset | | 1.86 | 1.51 | | 1.86 | 1.52 |
+| Tuned fine-tuning (nested) | | 2.35 | 2.14 | | 2.03 | 1.81 |
+| Bayesian memory | 2.31 | **1.67** | **1.51** | 1.94 | **1.71** | 1.56 |
+| Memory, curve-only | 2.31 | 2.20 | 1.96 | 1.94 | 1.78 | 1.71 |
+
+- The memory at k=2 is 1.674 [1.630, 1.718] (FNO) and 1.708 [1.673, 1.744] (MLP), 95% t interval over seeds. This
+  matches v0.12.2 (1.672, 1.703).
+- Paired over participants (comparator minus memory, k=2, percentile bootstrap 95% CI):
+
+  | Comparator | FNO | MLP |
+  |---|---|---|
+  | own mean | +0.23 [0.05, 0.41], 30/45 | +0.19 [0.03, 0.37], 28/45 |
+  | last meal | +0.46 [0.28, 0.65] | +0.42 [0.25, 0.61] |
+  | offset | +0.18 [0.005, 0.38], 23/45 | +0.15 [−0.02, 0.32], 21/45 |
+  | fine-tuning | +0.66 [0.49, 0.85], 43/45 | +0.30 [0.19, 0.41], 37/45 |
+
+  At k=5 the offset ties: −0.00 [−0.10, 0.08] and −0.04 [−0.11, 0.03].
+- Per seed at k=2, the memory beats every comparator in 10 of 10 seeds with both bases. At k=5 it beats the offset
+  in 6 of 10 seeds with FNO and 1 of 10 with MLP.
+- The nested grid often picked 0 steps at k=2. Fine-tuning is still worse than the unadapted FNO base (2.35 vs
+  2.31) because the choice is made on an auxiliary base.
+- Coverage of the 95% interval at k=2: 2-h glucose 92.6% (FNO) and 91.9% (MLP); iAUC 92.0% and 91.6%.
+- Δ check: pooled Spearman 0.35 (FNO) and 0.20 (MLP); within participant 0.02 and 0.05. Mean Δ is 2.00 against a
+  realized gain of 1.14 (FNO), and 2.19 against 0.47 (MLP).
+- Out of distribution: AUROC 0.48 (FNO) and 0.38 (MLP); per-seed range 0.10-0.69. Each seed has 6 held-out
+  participants without T2D and 14 with T2D.
+- Model-free baselines on the same queries (`exp_cgmacros_naive.py`, `results/cgmacros_naive_baselines.json`):
+  own mean 1.92 and 1.62, last meal 2.14 and 2.04.
+
+## H1 sensitivity: seeds whose base failed to train (post hoc, confirmatory files)
+`python3 analysis/stats.py --dir results/confirmatory --h1-sensitivity` writes `results/confirmatory/h1_sensitivity.json`.
+
+The rule excludes a seed for a base when its unadapted error is above twice the median unadapted error of the
+ensemble base in that domain. Bases that did not train:
+
+| Domain | Base | Seeds excluded |
+|---|---|---|
+| glucose | FNO | 5 |
+| glucose | Transolver | 4 |
+| glucose | DeepONet | 1 |
+| blood | DeepONet | 2 |
+| blood | ensemble | 1 |
+
+Verdicts that change:
+- glucose FNO: better → not shown (Δ +11%, UL +51%)
+- glucose Transolver: better → not shown (Δ +7%, UL +44%)
+- glucose DeepONet: not shown → better
+- blood DeepONet: non-inferior → better
+
+Overall, 17 of 19 pairs are non-inferior or better, and 9 of 11 against fine-tuning. In the PDEs no seed was
+excluded, and the memory beats fine-tuning by 12-40%.
+
+## Corrections to earlier statements
+- **FNO with out-of-bag epoch selection, Burgers.** The text gave "certified in 4 of 10 seeds, 11 failures among
+  81" for the `memory+context` decision. Fig. 3c draws the plain `memory` decision. Over seeds 0-9 and 2000-2009
+  that decision was certified in 4 of 20 seeds, with 74 accepted and 7 failures (9.5%). The failure rate of the
+  adapted prediction was 0.17-0.19.
+- **Fig. 4b sentinel.** The composite rule uses the context sentinel, which sees only the 2 context
+  measurements. Its alarm rates, from `composite_*_s10*.json` (`decisions.composite.per_population.*.sentinel_alarm`):
+
+  | Domain | false alarms | visible shift | hidden shift |
+  |---|---|---|---|
+  | glucose | 0.12 | 0.96 | 0.31 |
+  | blood | 0.10 | 0.98 | 0.93 |
+  | Burgers | 0.11 | 0.39 | 0.58 |
+  | adv.-diff. | 0.09 | 0.53 | 0.61 |
+
+  The "Bayesian sentinel" of `twin_bayes` uses further held-out measurements and is now reported as such.
+- **H2/H3.** δ = 0.10 was applied to k=2 alone, but the preregistration splits it jointly over k=2 and 5. This
+  deviation is now stated in Methods.
+
 # v0.12.2: real patients re-analysed after the code review; theory checks (7 December 2026)
 
 ## CGMacros with a chronological protocol (exploratory, seeds 0-9)
@@ -733,7 +825,7 @@ across 3 seeds, which with so few is almost the minimum and the maximum]. Files:
 
 # Results v0.10.1: audit of v0.10.0 (2 December 2026)
 
-Details in `docs/AUDIT_v0.10.md`. One seed; CPU; synthetic data.
+Details in `docs/archive/AUDIT_v0.10.md`. One seed; CPU; synthetic data.
 
 **A result from v0.10.0 is withdrawn.** "The stopping rule with measured gain stops at 12
 simulations" (section C of v0.10, below) was produced by two defects in the reference (it always held out
@@ -754,7 +846,7 @@ Results A and B of v0.10 (Bayesian memory and what to measure) do not depend on 
 
 # Results v0.10: Bayesian memory, measurement design and measured gain (27 November 2026)
 
-Details in `docs/v0.10_BAYESIAN_MEMORY_AND_PREREGISTRATION.md`. **One seed per domain, on CPU and with
+Details in `docs/archive/v0.10_BAYESIAN_MEMORY_AND_PREREGISTRATION.md`. **One seed per domain, on CPU and with
 synthetic data: indicative.** 30 patients (half from an unseen intermediate regime); for each, 4
 target conditions and 8 candidates to be measured. Mean absolute error on the target.
 
@@ -821,7 +913,7 @@ target conditions and 8 candidates to be measured. Mean absolute error on the ta
 
 # Results v0.9.7: fourth external audit (27 November 2026)
 
-Details in `docs/EXTERNAL_AUDIT_v0.9.6.md`. This version fixes method and code errors; it
+Details in `docs/archive/EXTERNAL_AUDIT_v0.9.6.md`. This version fixes method and code errors; it
 brings no new results except two checks.
 
 ## Abstention signal chosen using only the reference (blood, seed 1)
@@ -855,7 +947,7 @@ pending regeneration.
 
 # Results v0.9.6: fixing the errors that persisted (27 November 2026)
 
-Details in `docs/PENDING_v0.9.6.md`.
+Details in `docs/archive/PENDING_v0.9.6.md`.
 
 ## Abstention signals (2 seeds per domain): AUROC for detecting failed predictions
 
@@ -924,7 +1016,7 @@ The deployment file is read without executing code and gives predictions identic
 
 # Results v0.9.5: third external audit and internal audit (27 November 2026)
 
-Details in `docs/EXTERNAL_AUDIT_v0.9.4.md`: 14 of the reviewer's findings confirmed (11 fixed,
+Details in `docs/archive/EXTERNAL_AUDIT_v0.9.4.md`: 14 of the reviewer's findings confirmed (11 fixed,
 3 partially) and 4 errors of our own found and fixed.
 
 ## Is the bee dynamics needed to abstain?
@@ -959,7 +1051,7 @@ Certification with the same procedure:
 
 (burgers1d: 34% failures, colony 37.6 ms per prediction; advdiff1d: 25% failures, colony 37.6 ms per prediction; blood: 20% failures, colony 38.5 ms per prediction.)
 
-The conclusions from this table are in `docs/EXTERNAL_AUDIT_v0.9.4.md` and must be repeated with more
+The conclusions from this table are in `docs/archive/EXTERNAL_AUDIT_v0.9.4.md` and must be repeated with more
 seeds before changing default values.
 
 ## Clarification about the v0.9.4 comparison
@@ -972,7 +1064,7 @@ of the aggregation, not certified abstention.
 
 # Results v0.9.4: second external audit (27 November 2026)
 
-97 tests pass (2 only with GPU). Point-by-point details in `docs/EXTERNAL_AUDIT_v0.9.3.md`.
+97 tests pass (2 only with GPU). Point-by-point details in `docs/archive/EXTERNAL_AUDIT_v0.9.3.md`.
 The 21 code findings were confirmed; 18 fixed and 3 with a partial fix.
 
 ## The main finding: the calibrated colony was an average
@@ -1019,7 +1111,7 @@ None of this has been rerun yet, except the comparison above.
 
 # Results v0.9.3: fixes from the external audit (27 November 2026)
 
-83 tests pass (2 only with GPU). Point-by-point detail in `docs/EXTERNAL_AUDIT_v0.9.2.md`.
+83 tests pass (2 only with GPU). Point-by-point detail in `docs/archive/EXTERNAL_AUDIT_v0.9.2.md`.
 
 All 13 code findings from the audit were confirmed. 11 are fixed; 2 have a partial fix
 (safe file format; end-to-end consistency between fields and scalars).

@@ -4,8 +4,10 @@
 
 Repository: https://github.com/Danpc11/eho · Version 0.12.3 (8 December 2026)
 
-> **Status.** Everything has been tested only on synthetic data, with 1 to 10 seeds and with the preregistration
-> unconfirmed: **no result is citable yet.** What is missing and in what order: `docs/AUDIT_v0.10.md`.
+> **Status.** The preregistered hypotheses (seeds 1000-1009) were tested in four simulated domains and are
+> reported with exploratory analyses on real CGM data (CGMacros) in the manuscript in `paper/`; every number is
+> in `RESULTS.md`, and `REPRODUCE.md` maps each figure and table to its command. Research software: no clinical
+> use.
 
 > **Names.** Code, API, CLI, config keys and files are now in English. The old Spanish names keep working as
 > aliases, so old configs, saved models and CLI commands still work.
@@ -140,29 +142,32 @@ configuration (`training_data`, `validation_data`, `calibration_data`).
 | H3: risk among accepted in a shifted population, certificate alone → composite rule | 0.15 → **0.03** | 0.10 → **0.01** | nothing accepted | nothing accepted |
 | H3: hidden-shift detection (α = 0.1), sentinel v0.8 → Bayesian | 0.34 → 0.32 | 0.36 → **0.99** | 0.44 → 0.53 | **1.00** → 0.83 |
 
-- The memory adapts better than fine-tuning on any base predictor (18 of 19 cases).
-- Its certificate holds and covers far more patients than the colony's in the two physiological domains; in the
-  PDEs the base predictor fails on 35 % of patients and nothing can be certified (with FNO and epoch selection,
-  Burgers certified in 5 of 10 exploratory seeds).
-- Out of distribution, the composite rule is what protects; the sentinel alone is not better than the old
-  one on every shift. With `score="all"` (residuals plus the patient's inferred state, v0.12.1, exploratory) it
-  detects the hidden shift of glucose in 58 % of patients instead of 29 %, with false alarms ≤ 10 %.
+- The memory adapts at least as well as the predictor's own adaptation in 18 of 19 predictor-domain pairs
+  (preregistered test). Part of the glucose advantage comes from seeds on which the neural-operator base failed
+  to train; without them, 17 of 19 (glucose with FNO and Transolver no longer meet the margin).
+- Its certificate holds and covers far more patients than ensemble-vote abstention in the two physiological
+  domains. In the PDEs the base fails on 35 % of patients and nothing can be certified. With FNO and out-of-bag
+  epoch selection, Burgers was certified in 4 of 20 exploratory seeds, with 7 failures among 74 accepted.
+- Out of distribution, the composite rule is what protects. The context sentinel catches visible shifts and the
+  hidden shift of blood, but only a third of the hidden shift of glucose and about half of the PDE shifts.
 - **Real patients** (CGMacros, 45 adults, exploratory): with two meals the memory predicts the 2-h glucose with
-  1.64 mmol/L of error, better than the population mean (2.06), the patient's own mean (1.81) and fine-tuning,
-  with a 95 % interval that covers 92-93 % of meals. Not enough participants to calibrate a certificate.
+  1.67 mmol/L of error, against 2.02 for the population mean, 1.92 for the patient's own mean, 2.14 for the
+  last meal, 1.86 for a per-patient offset and 2.35 for fine-tuning. Over participants, it beats the patient's
+  own mean by 0.23 mmol/L (95 % CI 0.05-0.41). Its 95 % interval covers 92-93 % of meals. There are not enough
+  participants to calibrate a certificate.
 
 ## Reproducing the experiments
 
+`REPRODUCE.md` gives the command behind every figure and table of the paper. Quick checks:
+
 ```bash
-PYTHONPATH=. python3 experiments/exp_twin_bayes.py blood 0         # one run (≈17 min with 4 threads)
-PYTHONPATH=. python3 experiments/exp_composite_rule.py blood 100   # composite rule (pilot seeds)
-EHO_PREDICTOR=fno EHO_EPOCH_SELECTION=oob PYTHONPATH=. python3 experiments/exp_composite_rule.py burgers1d 0 40
-python3 experiments/grid.py --gpus 0,1,2,3 --threads 4 --experiments twin_bayes --seeds 0-9
-python3 analysis/stats.py --dir runs/v0.10.4
+pytest -q                                          # 216 tests, about 10 min on CPU
+python3 paper/figures.py 1 2 3 4 5 ed1 ed2 ed3     # redraws every figure from results/ in about a minute
+PYTHONPATH=. python3 experiments/exp_composite_rule.py blood 100   # one composite-rule run (pilot seed)
 ```
 
 - Useful variables: `EHO_AGENTS` (agents in the ensemble, 10 by default), `EHO_THREADS` (CPU threads per
-  run), `EHO_RESULTS` (output folder), `EHO_DEVICE`.
+  run), `EHO_RESULTS` (output folder), `EHO_DEVICE`, `EHO_CGMACROS` (prepared real data, outside the repository).
 - **Preregistration** (`configs/preregistration.yaml`): seeds, risk, tolerances and comparisons are fixed
   before the definitive runs. `grid.py --definitive` requires it to be confirmed and the repository to
   have no uncommitted changes; every result saves the version, commit and preregistration fingerprint.
@@ -205,8 +210,8 @@ python3 analysis/stats.py --dir runs/v0.10.4
 | `docs/THEORY.md` | The math of the system and what is proven, measured or open |
 | `CHANGELOG.md` | What changed in each version, since v0.1 |
 | `RESULTS.md` | All results tables, from the most recent to the oldest |
-| `docs/AUDIT_v0.10.md` | What is missing, by priority, and which author decisions remain open |
-| `docs/EXTERNAL_AUDIT_*.md` | External audits and their responses |
+| `REPRODUCE.md` | The command behind every figure and table of the paper |
+| `docs/archive/` | Earlier audits, their responses and internal reviews of the manuscript (history only) |
 | `configs/preregistration.yaml` | Preregistered analysis (confirmed 4 December 2026; glucose addendum in `configs/preregistration_glucose.yaml`) |
 
 ## License and how to cite

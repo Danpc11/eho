@@ -1,0 +1,404 @@
+{
+ "data": "CGMacros 1.0.0 (exploratory)",
+ "unit": "participant (error averaged over seeds)",
+ "metric": "MAE of 2-h glucose, mmol/L; difference = comparator - memory (positive: memory better)",
+ "bootstrap": 10000,
+ "bases": {
+  "fno": {
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "methods": {
+    "base|k=0": {
+     "n_participants": 45,
+     "mean_error": 2.2967927875121434,
+     "difference_vs_memory": -2.0927853062858838e-08,
+     "ci95": [
+      -3.6954879734590263e-08,
+      -6.887647844659265e-09
+     ],
+     "participants_memory_better": 5
+    },
+    "base|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.2967927875121434,
+     "difference_vs_memory": 0.619732706811693,
+     "ci95": [
+      0.4286917726662425,
+      0.8168497443166043
+     ],
+     "participants_memory_better": 38
+    },
+    "base|k=5": {
+     "n_participants": 45,
+     "mean_error": 2.2967927875121434,
+     "difference_vs_memory": 0.778822890387641,
+     "ci95": [
+      0.5968553997476895,
+      0.9721784630086688
+     ],
+     "participants_memory_better": 41
+    },
+    "bayesian_memory_curve|k=0": {
+     "n_participants": 45,
+     "mean_error": 2.2967928084399967,
+     "difference_vs_memory": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "participants_memory_better": 0
+    },
+    "bayesian_memory_curve|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.1851913074652356,
+     "difference_vs_memory": 0.5081312267647848,
+     "ci95": [
+      0.3678260500000583,
+      0.6551091014246146
+     ],
+     "participants_memory_better": 35
+    },
+    "bayesian_memory_curve|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.9682459451092613,
+     "difference_vs_memory": 0.450276047984759,
+     "ci95": [
+      0.31567733997768826,
+      0.5887022381193107
+     ],
+     "participants_memory_better": 36
+    },
+    "bayesian_memory|k=0": {
+     "n_participants": 45,
+     "mean_error": 2.2967928084399967
+    },
+    "bayesian_memory|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.67706008070045
+    },
+    "bayesian_memory|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.5179698971245026
+    },
+    "last_meal|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.1338648054334852,
+     "difference_vs_memory": 0.4568047247330347,
+     "ci95": [
+      0.2771988628755014,
+      0.6507977310833002
+     ],
+     "participants_memory_better": 34
+    },
+    "last_meal|k=5": {
+     "n_participants": 45,
+     "mean_error": 2.0580882416831123,
+     "difference_vs_memory": 0.5401183445586099,
+     "ci95": [
+      0.28635104238159126,
+      0.8192869130207433
+     ],
+     "participants_memory_better": 35
+    },
+    "patient_mean|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.902806239657932,
+     "difference_vs_memory": 0.22574615895748143,
+     "ci95": [
+      0.0489126769569185,
+      0.4116665159877804
+     ],
+     "participants_memory_better": 30
+    },
+    "patient_mean|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.6140944613350763,
+     "difference_vs_memory": 0.09612456421057383,
+     "ci95": [
+      -0.031170296543174308,
+      0.22072627389431
+     ],
+     "participants_memory_better": 25
+    },
+    "population_mean|k=0": {
+     "n_participants": 45,
+     "mean_error": 2.066161291201909,
+     "difference_vs_memory": -0.23063151723808709,
+     "ci95": [
+      -0.46265179064042034,
+      -0.0057627123097579004
+     ],
+     "participants_memory_better": 21
+    },
+    "population_mean|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.066161291201909,
+     "difference_vs_memory": 0.3891012105014589,
+     "ci95": [
+      0.16711264395051534,
+      0.6187696953747008
+     ],
+     "participants_memory_better": 29
+    },
+    "population_mean|k=5": {
+     "n_participants": 45,
+     "mean_error": 2.066161291201909,
+     "difference_vs_memory": 0.548191394077407,
+     "ci95": [
+      0.3442929497874445,
+      0.7817083027942313
+     ],
+     "participants_memory_better": 35
+    },
+    "residual_offset|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.8599160461955597,
+     "difference_vs_memory": 0.18285596549510955,
+     "ci95": [
+      0.0053311826917860315,
+      0.3810002458509471
+     ],
+     "participants_memory_better": 23
+    },
+    "residual_offset|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.5170026177167892,
+     "difference_vs_memory": -0.0009672794077131656,
+     "ci95": [
+      -0.0976824626359675,
+      0.08286597478224168
+     ],
+     "participants_memory_better": 22
+    },
+    "tuned_finetune|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.340479011999236,
+     "difference_vs_memory": 0.6634189312987856,
+     "ci95": [
+      0.4907868071926964,
+      0.8451974573698309
+     ],
+     "participants_memory_better": 43
+    },
+    "tuned_finetune|k=5": {
+     "n_participants": 45,
+     "mean_error": 2.1535106136401487,
+     "difference_vs_memory": 0.635540716515647,
+     "ci95": [
+      0.47561524008711187,
+      0.7958910287320614
+     ],
+     "participants_memory_better": 38
+    }
+   }
+  },
+  "mlp_per_point": {
+   "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+   ],
+   "methods": {
+    "base|k=0": {
+     "n_participants": 45,
+     "mean_error": 1.927927493254343,
+     "difference_vs_memory": -3.5762786954052218e-09,
+     "ci95": [
+      -2.5563769861699133e-08,
+      1.8676122002113536e-08
+     ],
+     "participants_memory_better": 10
+    },
+    "base|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.927927493254343,
+     "difference_vs_memory": 0.2166003135840098,
+     "ci95": [
+      0.07490430744157897,
+      0.36074514715870215
+     ],
+     "participants_memory_better": 30
+    },
+    "base|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.927927493254343,
+     "difference_vs_memory": 0.36487021711137557,
+     "ci95": [
+      0.25100191618005424,
+      0.4887570011963446
+     ],
+     "participants_memory_better": 39
+    },
+    "bayesian_memory_curve|k=0": {
+     "n_participants": 45,
+     "mean_error": 1.9279274968306221,
+     "difference_vs_memory": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ],
+     "participants_memory_better": 0
+    },
+    "bayesian_memory_curve|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.7849654854006236,
+     "difference_vs_memory": 0.07363830573028989,
+     "ci95": [
+      0.004530922303597105,
+      0.15252335164116484
+     ],
+     "participants_memory_better": 30
+    },
+    "bayesian_memory_curve|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.7100110446744496,
+     "difference_vs_memory": 0.1469537685314814,
+     "ci95": [
+      0.06883299131691455,
+      0.25249637532068614
+     ],
+     "participants_memory_better": 31
+    },
+    "bayesian_memory|k=0": {
+     "n_participants": 45,
+     "mean_error": 1.9279274968306221
+    },
+    "bayesian_memory|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.7113271796703338
+    },
+    "bayesian_memory|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.5630572761429682
+    },
+    "last_meal|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.1338648054334852,
+     "difference_vs_memory": 0.42253762576315135,
+     "ci95": [
+      0.2507193257212638,
+      0.6116720100177658
+     ],
+     "participants_memory_better": 31
+    },
+    "last_meal|k=5": {
+     "n_participants": 45,
+     "mean_error": 2.0580882416831123,
+     "difference_vs_memory": 0.4950309655401442,
+     "ci95": [
+      0.22175039488573864,
+      0.8116769879708684
+     ],
+     "participants_memory_better": 31
+    },
+    "patient_mean|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.902806239657932,
+     "difference_vs_memory": 0.19147905998759798,
+     "ci95": [
+      0.026882409628894547,
+      0.3677146653400525
+     ],
+     "participants_memory_better": 28
+    },
+    "patient_mean|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.6140944613350763,
+     "difference_vs_memory": 0.05103718519210815,
+     "ci95": [
+      -0.05878033386336435,
+      0.16317860141065377
+     ],
+     "participants_memory_better": 25
+    },
+    "population_mean|k=0": {
+     "n_participants": 45,
+     "mean_error": 2.066161291201909,
+     "difference_vs_memory": 0.13823379437128705,
+     "ci95": [
+      -0.08029814066489538,
+      0.36196269438995243
+     ],
+     "participants_memory_better": 24
+    },
+    "population_mean|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.066161291201909,
+     "difference_vs_memory": 0.35483411153157546,
+     "ci95": [
+      0.11743801620602609,
+      0.6123468314409256
+     ],
+     "participants_memory_better": 25
+    },
+    "population_mean|k=5": {
+     "n_participants": 45,
+     "mean_error": 2.066161291201909,
+     "difference_vs_memory": 0.5031040150589413,
+     "ci95": [
+      0.2738942479474677,
+      0.7536268567774029
+     ],
+     "participants_memory_better": 31
+    },
+    "residual_offset|k=2": {
+     "n_participants": 45,
+     "mean_error": 1.8558444314532807,
+     "difference_vs_memory": 0.1445172517829471,
+     "ci95": [
+      -0.023290050135718502,
+      0.3230016111599074
+     ],
+     "participants_memory_better": 21
+    },
+    "residual_offset|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.5241731138361827,
+     "difference_vs_memory": -0.03888416230678561,
+     "ci95": [
+      -0.11165114936067004,
+      0.03333312399023106
+     ],
+     "participants_memory_better": 17
+    },
+    "tuned_finetune|k=2": {
+     "n_participants": 45,
+     "mean_error": 2.0127718272474073,
+     "difference_vs_memory": 0.3014446475770738,
+     "ci95": [
+      0.18857102096743056,
+      0.41278184368213017
+     ],
+     "participants_memory_better": 37
+    },
+    "tuned_finetune|k=5": {
+     "n_participants": 45,
+     "mean_error": 1.8172691599527995,
+     "difference_vs_memory": 0.2542118838098314,
+     "ci95": [
+      0.13234650401936635,
+      0.37430332257350274
+     ],
+     "participants_memory_better": 33
+    }
+   }
+  }
+ }
+}
